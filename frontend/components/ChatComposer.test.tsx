@@ -15,8 +15,8 @@ vi.mock('@/components/ui/dropdown-menu', async () => {
     DropdownMenuSub: pass,
     DropdownMenuSubTrigger: ({ children }: { children?: React.ReactNode }) => React.createElement('div', null, children),
     DropdownMenuSubContent: ({ children }: { children?: React.ReactNode }) => React.createElement('div', null, children),
-    DropdownMenuItem: ({ children, onClick }: { children?: React.ReactNode; onClick?: () => void }) =>
-      React.createElement('button', { type: 'button', role: 'menuitem', onClick }, children),
+    DropdownMenuItem: ({ children, onClick, role = 'menuitem', ...rest }: { children?: React.ReactNode; onClick?: () => void; role?: string; 'aria-checked'?: boolean }) =>
+      React.createElement('button', { type: 'button', role, onClick, 'aria-checked': rest['aria-checked'] }, children),
   };
 });
 
@@ -106,12 +106,12 @@ describe('ChatComposer source filter', () => {
 
     fireEvent.click(await screen.findByText('chatView.sourceFilterState.open'));
 
-    expect(setSelectedSource).toHaveBeenCalledWith({ ...jira, filters: { state: 'open' } });
+    expect(setSelectedSource).toHaveBeenCalledWith({ ...jira, filters: { state: ['open'] } });
   });
 
   it('shows the chosen status on the source chip and clears it with "all"', async () => {
     const setSelectedSource = vi.fn();
-    const focused = { ...jira, filters: { state: 'open' } };
+    const focused = { ...jira, filters: { state: ['open'] } };
     render(<ChatComposer {...props({ selectedSource: focused, filteredSources: [jira], setSelectedSource })} />);
 
     expect(screen.getByTestId('chat-source-filter-chip').textContent).toBe('chatView.sourceFilterChip');
@@ -123,24 +123,60 @@ describe('ChatComposer source filter', () => {
   it('loads assignees from the index and combines them with the status filter', async () => {
     getSourceFilterValues.mockResolvedValue({ data: { name: 'assignee', values: [{ value: 'Anna Berg', count: 4 }] } });
     const setSelectedSource = vi.fn();
-    const source = { ...jira, document_filters: { state: ['open', 'closed'], assignee: [] }, filters: { state: 'open' } };
+    const source = { ...jira, document_filters: { state: ['open', 'closed'], assignee: [] }, filters: { state: ['open'] } };
     render(<ChatComposer {...props({ selectedSource: source, filteredSources: [source], setSelectedSource })} />);
 
     fireEvent.click(await screen.findByText('Anna Berg'));
 
     expect(getSourceFilterValues).toHaveBeenCalledWith(7, 'assignee', '');
-    expect(setSelectedSource).toHaveBeenCalledWith({ ...source, filters: { state: 'open', assignee: 'Anna Berg' } });
+    expect(setSelectedSource).toHaveBeenCalledWith({ ...source, filters: { state: ['open'], assignee: ['Anna Berg'] } });
   });
 
   it('removes a single filter from the chip', async () => {
     const setSelectedSource = vi.fn();
-    const source = { ...jira, filters: { state: 'open', priority: 'High' } };
+    const source = { ...jira, filters: { state: ['open'], priority: ['High'] } };
     render(<ChatComposer {...props({ selectedSource: source, filteredSources: [jira], setSelectedSource })} />);
 
     expect(screen.getAllByTestId('chat-source-filter-chip')).toHaveLength(2);
     fireEvent.click(screen.getAllByLabelText('chatView.sourceFilterRemove')[0]);
 
-    expect(setSelectedSource).toHaveBeenCalledWith({ ...source, filters: { priority: 'High' } });
+    expect(setSelectedSource).toHaveBeenCalledWith({ ...source, filters: { priority: ['High'] } });
+  });
+
+  it('adds a second value to a filter and removes it again', async () => {
+    getSourceFilterValues.mockResolvedValue({ data: { name: 'assignee', values: [{ value: 'Anna Berg', count: 4 }, { value: 'Ben Ott', count: 2 }] } });
+    const setSelectedSource = vi.fn();
+    const source = { ...jira, document_filters: { assignee: [] }, filters: { assignee: ['Anna Berg'] } };
+    const { rerender } = render(<ChatComposer {...props({ selectedSource: source, filteredSources: [source], setSelectedSource })} />);
+
+    fireEvent.click(await screen.findByText('Ben Ott'));
+    expect(setSelectedSource).toHaveBeenLastCalledWith({ ...source, filters: { assignee: ['Anna Berg', 'Ben Ott'] } });
+
+    const both = { ...source, filters: { assignee: ['Anna Berg', 'Ben Ott'] } };
+    rerender(<ChatComposer {...props({ selectedSource: both, filteredSources: [source], setSelectedSource })} />);
+    expect(screen.getAllByRole('menuitemcheckbox').filter(item => item.getAttribute('aria-checked') === 'true')).toHaveLength(2);
+    fireEvent.click(await screen.findByText('Anna Berg'));
+    expect(setSelectedSource).toHaveBeenLastCalledWith({ ...source, filters: { assignee: ['Ben Ott'] } });
+  });
+
+  it('shows the filter button only while a source with filters is pinned, with the number of active filters', () => {
+    const { rerender } = render(<ChatComposer {...props({ selectedSource: null, filteredSources: [jira] })} />);
+    expect(document.getElementById('chat-source-filter-btn')).toBeNull();
+
+    const focused = { ...jira, filters: { state: ['open'] } };
+    rerender(<ChatComposer {...props({ selectedSource: focused, filteredSources: [jira] })} />);
+    expect(document.getElementById('chat-source-filter-btn')).not.toBeNull();
+    expect(screen.getByTestId('chat-source-filter-count').textContent).toBe('1');
+  });
+
+  it('resets all filters at once', () => {
+    const setSelectedSource = vi.fn();
+    const source = { ...jira, filters: { state: ['open'], priority: ['High'] } };
+    render(<ChatComposer {...props({ selectedSource: source, filteredSources: [jira], setSelectedSource })} />);
+
+    fireEvent.click(screen.getByText('chatView.sourceFilterReset'));
+
+    expect(setSelectedSource).toHaveBeenCalledWith({ ...source, filters: null });
   });
 
   it('offers no status filter for sources without one', async () => {
@@ -149,5 +185,6 @@ describe('ChatComposer source filter', () => {
 
     expect(screen.getByText('chatView.noKnowledgeSource')).toBeTruthy();
     expect(screen.queryByText('chatView.sourceFilterAll')).toBeNull();
+    expect(document.getElementById('chat-source-filter-btn')).toBeNull();
   });
 });

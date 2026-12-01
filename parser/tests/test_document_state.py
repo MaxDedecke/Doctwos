@@ -57,11 +57,20 @@ async def test_gitlab_issue_state_is_unified(monkeypatch):
 
 
 def test_only_known_filters_with_allowed_values_survive():
-    assert clean_filters("Jira", {"state": "open"}) == {"state": "open"}
-    assert clean_filters("Jira", {"state": "maybe", "priority": "High"}) == {"priority": "High"}
+    assert clean_filters("Jira", {"state": "open"}) == {"state": ("open",)}
+    assert clean_filters("Jira", {"state": "maybe", "priority": "High"}) == {"priority": ("High",)}
     assert clean_filters("Jira", {"assignee": "  ", "sprint": "7", "label": "x" * 201}) == {}
-    assert clean_filters("Confluence", {"state": "open", "space": "OPS"}) == {"space": "OPS"}
+    assert clean_filters("Confluence", {"state": "open", "space": "OPS"}) == {"space": ("OPS",)}
     assert clean_filters("Folder", {"state": "open"}) == {}
+
+
+def test_a_filter_can_carry_several_values():
+    assert clean_filters("Jira", {"priority": ["Major", "Critical", "Major", " "]}) == {
+        "priority": ("Major", "Critical")
+    }
+    assert clean_filters("Jira", {"state": ["open", "maybe"]}) == {"state": ("open",)}
+    assert clean_filters("Jira", {"assignee": []}) == {}
+    assert len(clean_filters("Jira", {"label": [f"l{i}" for i in range(30)]})["label"]) == 20
 
 
 def test_jira_issue_carries_assignee_priority_type_labels_and_components():

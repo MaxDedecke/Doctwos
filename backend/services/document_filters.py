@@ -37,7 +37,15 @@ _FILTER_LABELS = {
 MAX_LISTED_VALUES = 50
 
 
-def active_filters(source, filters: Optional[dict]) -> dict[str, str]:
+Filters = dict[str, tuple[str, ...]]
+
+
+def _as_values(values) -> tuple[str, ...]:
+    """Ein Wert oder eine Liste von Werten als Tupel (bereinigte Filter tragen schon Tupel)."""
+    return tuple(values) if isinstance(values, (list, tuple)) else ((values,) if values else ())
+
+
+def active_filters(source, filters: Optional[dict]) -> Filters:
     return clean_filters(getattr(source, "type", None), filters) if source is not None else {}
 
 
@@ -60,12 +68,12 @@ def _condition(source_type: Optional[str], spec: DocumentFilter, value: str):
     return condition
 
 
-def filter_clause(source_type: Optional[str], filters: dict[str, str]):
-    """SQL-Bedingung auf DocumentChunk für die bereinigten Filter (alle zugleich), None ohne Filter."""
+def filter_clause(source_type: Optional[str], filters: Filters):
+    """SQL-Bedingung für die bereinigten Filter: Werte eines Filters mit „oder“, Filter untereinander mit „und“."""
     conditions = [
-        _condition(source_type, spec, value)
-        for name, value in filters.items()
-        if (spec := filter_named(source_type, name)) is not None
+        or_(*(_condition(source_type, spec, value) for value in _as_values(values)))
+        for name, values in filters.items()
+        if (spec := filter_named(source_type, name)) is not None and _as_values(values)
     ]
     return and_(*conditions) if conditions else None
 
@@ -82,12 +90,12 @@ def _matches(meta: dict, source_type: Optional[str], spec: DocumentFilter, value
     return False
 
 
-def chunk_matches(chunk, source_type: Optional[str], filters: dict[str, str]) -> bool:
+def chunk_matches(chunk, source_type: Optional[str], filters: Filters) -> bool:
     meta = getattr(chunk, "metadata_json", None) or {}
     return all(
-        _matches(meta, source_type, spec, value)
-        for name, value in filters.items()
-        if (spec := filter_named(source_type, name)) is not None
+        any(_matches(meta, source_type, spec, value) for value in _as_values(values))
+        for name, values in filters.items()
+        if (spec := filter_named(source_type, name)) is not None and _as_values(values)
     )
 
 
@@ -133,17 +141,20 @@ def _escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def _describe(name: str, value: str) -> str:
+def _describe(name: str, values) -> str:
     label = _FILTER_LABELS.get(name, name)
-    shown = _STATE_LABELS.get(value, value) if name == "state" else value
-    return f"{label} „{shown}“"
+    shown = [
+        _STATE_LABELS.get(value, value) if name == "state" else value
+        for value in _as_values(values)
+    ]
+    return f"{label} " + " oder ".join(f"„{value}“" for value in shown)
 
 
-def prompt_note(source_name: str, filters: dict[str, str], found: int) -> str:
+def prompt_note(source_name: str, filters: Filters, found: int) -> str:
     """Hinweis an das Modell: Der Abruf ist bereits gefiltert, Live-Suchen sollen dieselben Filter nutzen."""
     if not filters:
         return ""
-    described = ", ".join(_describe(name, value) for name, value in filters.items())
+    described = "; ".join(_describe(name, values) for name, values in filters.items())
     note = (
         f"--- FILTER DER WISSENSQUELLE ---\n"
         f"Der Nutzer hat die Quelle „{source_name}“ eingeschränkt auf: {described}. "

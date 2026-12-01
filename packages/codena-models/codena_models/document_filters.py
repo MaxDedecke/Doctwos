@@ -1,4 +1,4 @@
-"""Filter, mit denen der Chat den Abruf aus einer Wissensquelle einschränkt (z. B. nur offene Tickets von Anna).
+"""Filter, mit denen der Chat den Abruf aus einer Wissensquelle einschränkt (z. B. offene Bugs von Anna oder Ben).
 
 Jeder Adapter schreibt die Merkmale eines Dokuments in ``metadata_json``; ein Filter nennt nur das Feld und ob es eine
 Liste ist. Ein weiteres System oder Merkmal kommt dazu, indem sein Adapter das Feld setzt und es hier eingetragen wird –
@@ -13,6 +13,7 @@ from dataclasses import dataclass
 STATE_FIELD = "doc_state"
 STATE_VALUES = ("open", "closed")
 MAX_VALUE_LENGTH = 200
+MAX_VALUES_PER_FILTER = 20
 
 
 @dataclass(frozen=True)
@@ -65,17 +66,26 @@ def filter_named(source_type: str | None, name: str) -> DocumentFilter | None:
     return next((spec for spec in filters_for_source_type(source_type) if spec.name == name), None)
 
 
-def clean_filters(source_type: str | None, filters: dict | None) -> dict[str, str]:
-    """Nur Filter, die der Quelltyp kennt, mit erlaubtem Wert; alles andere fällt weg."""
-    cleaned: dict[str, str] = {}
-    for name, value in (filters or {}).items():
+def clean_filters(source_type: str | None, filters: dict | None) -> dict[str, tuple[str, ...]]:
+    """Nur Filter, die der Quelltyp kennt, mit erlaubten Werten; alles andere fällt weg.
+
+    Ein Filter trägt einen Wert oder eine Liste (Mehrfachauswahl, im Abruf mit „oder“ verknüpft).
+    """
+    cleaned: dict[str, tuple[str, ...]] = {}
+    for name, raw in (filters or {}).items():
         spec = filter_named(source_type, name)
-        text = str(value).strip() if value is not None else ""
-        if not spec or not text or len(text) > MAX_VALUE_LENGTH:
+        if not spec:
             continue
-        if spec.values and text not in spec.values:
-            continue
-        cleaned[name] = text
+        values: list[str] = []
+        for value in raw if isinstance(raw, (list, tuple)) else [raw]:
+            text = str(value).strip() if value is not None else ""
+            if not text or len(text) > MAX_VALUE_LENGTH or text in values:
+                continue
+            if spec.values and text not in spec.values:
+                continue
+            values.append(text)
+        if values:
+            cleaned[name] = tuple(values[:MAX_VALUES_PER_FILTER])
     return cleaned
 
 

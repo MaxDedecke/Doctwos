@@ -49,7 +49,7 @@ export interface KnowledgeSource {
   /** Filter, die der Chat für diese Quelle anbietet: feste Werte (z. B. { state: ['open', 'closed'] }) oder [] = Werte aus dem Index laden. */
   document_filters?: Record<string, string[]>;
   /** Im Chat gewählte Filterwerte (nur Oberfläche, reist mit dem Fokus einer Frage). */
-  filters?: Record<string, string> | null;
+  filters?: Record<string, string[]> | null;
   last_synced_at?: string | null;
 }
 /** Navigation projections may omit the database ID; unresolved entities can have no source line. */
@@ -365,7 +365,8 @@ export interface ChatRequest {
   retry_of_message_id?: number;
   edit_of_message_id?: number;
   rerun_of_question_id?: number;
-  source_filters?: Record<string, string> | null;
+  /** Werte je Filter; mehrere Werte eines Filters gelten mit „oder“ (ältere Fokusse tragen Einzelwerte). */
+  source_filters?: Record<string, string | string[]> | null;
 }
 export type ChatStreamEvent =
   | { type: 'session'; session_id: number; session_uuid?: string; session_title?: string; user_message_id?: number }

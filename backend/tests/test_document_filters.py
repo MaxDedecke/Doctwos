@@ -74,7 +74,9 @@ def test_gitlab_entries_indexed_before_the_unified_state_still_filter(
 
 def test_unknown_filters_are_dropped_and_sources_announce_theirs():
     jira = SimpleNamespace(type="Jira")
-    assert document_filters.active_filters(jira, {"state": "open", "x": "y"}) == {"state": "open"}
+    assert document_filters.active_filters(jira, {"state": "open", "x": "y"}) == {
+        "state": ("open",)
+    }
     assert (
         document_filters.active_filters(SimpleNamespace(type="Confluence"), {"state": "open"}) == {}
     )
@@ -190,3 +192,35 @@ def test_the_menu_asks_the_api_for_the_values(client, db_session, test_project, 
     assert response.status_code == 200
     assert response.json() == {"name": "priority", "values": [{"value": "High", "count": 1}]}
     assert client.get(f"/knowledge-sources/{jira.id}/filter-values/space").status_code == 404
+
+
+def test_several_values_of_one_filter_are_alternatives(db_session, test_project, test_team):
+    jira = _chunks(
+        db_session,
+        test_project,
+        test_team,
+        "Jira",
+        [
+            {"doc_state": "open", "assignee": "Anna Berg", "priority": "Major", "labels": ["ui"]},
+            {"doc_state": "open", "assignee": "Ben Ott", "priority": "Critical", "labels": ["db"]},
+            {"doc_state": "closed", "assignee": "Ben Ott", "priority": "Major"},
+            {"doc_state": "open", "assignee": "Cem Aydin", "priority": "Minor", "labels": ["api"]},
+        ],
+    )
+    filters = document_filters.active_filters(jira, {"assignee": ["Anna Berg", "Ben Ott"]})
+
+    assert _paths(db_session, jira, filters) == ["ISSUE-0", "ISSUE-1", "ISSUE-2"]
+    both = document_filters.active_filters(
+        jira, {"state": "open", "priority": ["Major", "Critical"]}
+    )
+    assert _paths(db_session, jira, both) == ["ISSUE-0", "ISSUE-1"]
+    labels = document_filters.active_filters(jira, {"label": ["db", "api"]})
+    assert _paths(db_session, jira, labels) == ["ISSUE-1", "ISSUE-3"]
+    assert document_filters.chunk_matches(
+        SimpleNamespace(metadata_json={"assignee": "Ben Ott"}), "Jira", filters
+    )
+    assert not document_filters.chunk_matches(
+        SimpleNamespace(metadata_json={"assignee": "Cem Aydin"}), "Jira", filters
+    )
+    note = document_filters.prompt_note("Syncope Jira", both, 2)
+    assert "Priorität „Major“ oder „Critical“" in note and "Status „offen“" in note

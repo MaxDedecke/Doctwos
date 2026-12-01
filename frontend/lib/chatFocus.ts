@@ -9,8 +9,9 @@ export interface ChatFocusProject {
 export interface ChatFocusSource {
   id: FocusId;
   name?: string | null;
-  /** Filter der Quelle für den Abruf, z. B. { state: 'open' } (Backend: codena_models.document_filters). */
-  filters?: Record<string, string> | null;
+  /** Filter der Quelle für den Abruf, z. B. { state: ['open'], assignee: ['Anna', 'Ben'] } (Backend:
+   *  codena_models.document_filters). Vor der Mehrfachauswahl gespeicherte Fokusse tragen Einzelwerte. */
+  filters?: Record<string, string | string[]> | null;
 }
 
 export interface ChatPinnedFocus {

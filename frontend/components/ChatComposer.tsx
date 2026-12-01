@@ -4,7 +4,7 @@ import type { LlmProfile } from '@/hooks/useAiSettings';
 import type { ChatPinnedFocus } from '@/lib/chatFocus';
 import type { ChatAttachment, KnowledgeSource, Project, SearchResult } from '@/types/domain';
 import { ATTACHMENT_ACCEPT, readAttachments } from '@/lib/chatAttachments';
-import { ChatSourceFilterChips, ChatSourceFilterMenu } from './ChatSourceFilterMenu';
+import { ChatSourceFilterButton, ChatSourceFilterChips } from './ChatSourceFilterMenu';
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -60,7 +60,7 @@ export function ChatComposer({
   const availableFilters = selectedSource
     ? (filteredSources.find(source => source.id === selectedSource.id)?.document_filters ?? selectedSource.document_filters) ?? {}
     : {};
-  const setSourceFilters = (filters: Record<string, string> | null) => {
+  const setSourceFilters = (filters: Record<string, string[]> | null) => {
     if (selectedSource) setSelectedSource({ ...selectedSource, filters });
   };
   const send = () => {
@@ -264,11 +264,11 @@ export function ChatComposer({
                         {t('chatView.noKnowledgeSource')}
                       </div>
                     )}
-                    {selectedSource && (
-                      <ChatSourceFilterMenu source={selectedSource} available={availableFilters} onChange={setSourceFilters} />
-                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
+                {selectedSource && (
+                  <ChatSourceFilterButton theme={theme} source={selectedSource} available={availableFilters} onChange={setSourceFilters} />
+                )}
 
                 {sessionChatMode && (
                   <span
