@@ -224,3 +224,8 @@ def test_several_values_of_one_filter_are_alternatives(db_session, test_project,
     )
     note = document_filters.prompt_note("Syncope Jira", both, 2)
     assert "Priorität „Major“ oder „Critical“" in note and "Status „offen“" in note
+
+
+def test_the_model_learns_that_open_includes_in_progress():
+    note = document_filters.prompt_note("Syncope Jira", {"state": ("open",)}, 4)
+    assert "In Progress" in note

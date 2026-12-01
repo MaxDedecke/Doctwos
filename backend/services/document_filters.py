@@ -147,7 +147,13 @@ def _describe(name: str, values) -> str:
         _STATE_LABELS.get(value, value) if name == "state" else value
         for value in _as_values(values)
     ]
-    return f"{label} " + " oder ".join(f"„{value}“" for value in shown)
+    text = f"{label} " + " oder ".join(f"„{value}“" for value in shown)
+    if name == "state":
+        # Jira nennt offene Einträge oft „In Progress“, „Reopened“ o. ä.; ohne Hinweis verwirft das Modell sie.
+        text += (
+            " (Statuskategorie: offen = alles nicht Erledigte, auch „In Progress“ oder „Reopened“)"
+        )
+    return text
 
 
 def prompt_note(source_name: str, filters: Filters, found: int) -> str:
