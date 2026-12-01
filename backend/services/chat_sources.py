@@ -62,6 +62,7 @@ def extract_tool_sources(event: dict, agent_sources: list, source_id: Optional[i
     tool_name = event.get("name")
     if tool_name not in (
         "view_repo_file",
+        "read_document",
         "search_repo_code",
         "get_repo_entities",
         "trace_call_flow",
@@ -81,7 +82,16 @@ def extract_tool_sources(event: dict, agent_sources: list, source_id: Optional[i
     if not isinstance(result, dict):
         return
 
-    if tool_name == "view_repo_file":
+    if result.get("document_path") and tool_name in ("view_repo_file", "read_document"):
+        # Indiziertes Dokument (Jira, Confluence …): Quelle ist die Wissensquelle, nicht das Repository.
+        record_agent_source(
+            agent_sources,
+            result["document_path"],
+            result.get("start_line") or 1,
+            result.get("end_line") or result.get("start_line") or 1,
+            result.get("source_id"),
+        )
+    elif tool_name == "view_repo_file":
         if result.get("file_path"):
             record_agent_source(
                 agent_sources,

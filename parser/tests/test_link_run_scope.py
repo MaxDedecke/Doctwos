@@ -2,6 +2,8 @@
 
 import uuid
 
+import httpx
+
 import pytest
 from sqlalchemy import text
 
@@ -162,6 +164,72 @@ async def test_targeted_run_links_only_chosen_types_to_chosen_sources(workspace,
     }
     # Die Queue gehört den vollständigen Läufen; ein Ausschnitt arbeitet sie nicht ab.
     assert db.get(LinkBuilderDirtyItem, dirty_id) is not None
+
+
+@pytest.mark.anyio
+async def test_an_unusable_answer_skips_the_entity_and_the_run_continues(workspace, monkeypatch):
+    """Pilot 26.11.2026: eine Rückfrage des Modells statt Bewertungen brach den ganzen Lauf ab."""
+    db, project_id, entities, chunks, run_id, _dirty_id = workspace
+
+    async def nothing(*args, **kwargs):
+        return {}
+
+    async def review(prompt, model, **kwargs):
+        if "[program] PAYCALC" in prompt:
+            return {"error": "Please provide the list of candidate documents to evaluate."}
+        return {
+            "index": 0,
+            "confidence": 90,
+            "section": "Der Abschnitt nennt `PAYCALC` und seine Teile.",
+            "code": "Die bewertete Entity gehört zu `PAYCALC`.",
+            "uncertain": "Einzelheiten nennt der Abschnitt nicht.",
+        }
+
+    async def no_pull(model):
+        return None
+
+    monkeypatch.setattr(link_builder, "_embed_context_window", nothing)
+    monkeypatch.setattr(link_builder, "_pass_semantic", nothing)
+    monkeypatch.setattr(link_builder, "get_chat_json", review)
+    monkeypatch.setattr(link_builder, "ensure_model_pulled", no_pull)
+
+    await link_builder.compute_entity_links_async(run_id, project_id)
+
+    db.expire_all()
+    run = db.get(LinkBuilderRun, run_id)
+    assert run.status == "completed"
+    assert "1 übersprungen" in run.progress_message
+    assert run.scope_json["skipped_items"] == 1
+    assert run.scope_json["skipped_sample"][0]["name"] == "PAYCALC"
+    linked = {
+        link.entity_id
+        for link in db.query(EntityDocLink).filter(EntityDocLink.project_id == project_id)
+    }
+    assert linked == {entities["section"].id}
+
+
+@pytest.mark.anyio
+async def test_an_unreachable_model_still_fails_the_run(workspace, monkeypatch):
+    db, project_id, _entities, _chunks, run_id, _dirty_id = workspace
+
+    async def nothing(*args, **kwargs):
+        return {}
+
+    async def unreachable(prompt, model, **kwargs):
+        raise httpx.ConnectError("Verbindung abgelehnt")
+
+    async def no_pull(model):
+        return None
+
+    monkeypatch.setattr(link_builder, "_embed_context_window", nothing)
+    monkeypatch.setattr(link_builder, "_pass_semantic", nothing)
+    monkeypatch.setattr(link_builder, "get_chat_json", unreachable)
+    monkeypatch.setattr(link_builder, "ensure_model_pulled", no_pull)
+
+    await link_builder.compute_entity_links_async(run_id, project_id)
+
+    db.expire_all()
+    assert db.get(LinkBuilderRun, run_id).status == "failed"
 
 
 def test_a_targeted_run_does_not_replace_the_backfill(workspace):

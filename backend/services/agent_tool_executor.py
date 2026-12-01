@@ -25,6 +25,7 @@ from services.project_evidence import project_evidence
 from services.reviewed_evidence import fit_result
 
 from services import agent_repo_tools as repo_tools
+from services.agent_document_read import read_indexed_document
 
 from services.commit_diff import commit_diff
 from services.source_status import source_status
@@ -112,6 +113,7 @@ class AgentToolExecutor:
                 "trace_call_flow": self.project_id,
                 "show_graph_neighborhood": self.project_id,
                 "search_knowledge": self.project_id,
+                "read_document": self.project_id and self.audit_user_id is not None,
                 "inspect_change_impact": self.project_id,
                 "inspect_change_package": self.project_id,
                 "view_commit_diff": self.project_id,
@@ -167,7 +169,41 @@ class AgentToolExecutor:
                     resolved["requested_file_path"] = path_val
                     resolved["path_was_resolved"] = True
                     res = resolved
+        if res.get("error") and path_val:
+            # Kein Worktree-Pfad, aber vielleicht ein indiziertes Dokument (angeheftetes Jira-Issue `SYNCOPE-2013`).
+            document = self._read_document(path_val, start_val, end_val)
+            if document is not None:
+                res = document
         return json.dumps(res)
+
+    def _read_document(self, path: str, start_line, end_line) -> Optional[dict]:
+        try:
+            start = int(start_line or 1)
+            end = int(end_line) if end_line else None
+        except (TypeError, ValueError):
+            start, end = 1, None
+        return read_indexed_document(
+            self.db_session,
+            project_id=self.project_id,
+            user_id=self.audit_user_id,
+            path=path,
+            start_line=start,
+            end_line=end,
+        )
+
+    async def _tool_read_document(self, args: dict, tool_call_id: Optional[str]) -> str:
+        path = args.get("path")
+        if not isinstance(path, str) or not path.strip() or len(path) > 500:
+            return json.dumps({"error": "path must contain 1 to 500 characters."})
+        document = self._read_document(path, args.get("start_line", 1), args.get("end_line"))
+        if document is None:
+            return json.dumps(
+                {
+                    "error": f"No indexed document '{path}' in this project. Use search_knowledge with "
+                    "types ['document'] to find its exact path or key."
+                }
+            )
+        return json.dumps(document)
 
     async def _tool_search_repo_code(self, args: dict, tool_call_id: Optional[str]) -> str:
         query_val = args.get("query", "")

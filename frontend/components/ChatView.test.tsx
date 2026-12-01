@@ -370,6 +370,34 @@ describe('ChatView', () => {
       expect(handleRetryMessage).toHaveBeenCalledWith(1);
     });
 
+    it('erlaubt Retry nach einer fehlgeschlagenen Antwort auf die gespeicherte letzte Frage', () => {
+      const handleRetryMessage = vi.fn();
+      const chatMessages = [
+        { id: 1, role: 'user' as const, content: 'Frage' },
+        { role: 'assistant' as const, content: 'Fehler beim Abrufen der Antwort: 502 Bad Gateway', metadata: { failed: true } },
+      ];
+
+      renderChat({ chatMessages, handleRetryMessage });
+
+      fireEvent.click(screen.getByTitle('Antwort wiederholen'));
+
+      expect(handleRetryMessage).toHaveBeenCalledWith(1);
+    });
+
+    it('sperrt Retry für eine nicht gespeicherte Antwort ohne Fehler', () => {
+      const handleRetryMessage = vi.fn();
+      const chatMessages = [
+        { id: 1, role: 'user' as const, content: 'Frage' },
+        { role: 'assistant' as const, content: 'Antwort ohne ID' },
+      ];
+
+      renderChat({ chatMessages, handleRetryMessage });
+
+      fireEvent.click(screen.getByTitle('Antwort wiederholen'));
+
+      expect(handleRetryMessage).not.toHaveBeenCalled();
+    });
+
     it('deaktiviert Retry, solange noch geladen wird', () => {
       const chatMessages = [{ id: 2, role: 'assistant' as const, content: 'Antwort.' }];
 

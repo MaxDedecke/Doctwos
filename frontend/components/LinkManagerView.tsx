@@ -24,7 +24,7 @@ import {
   X,
   AlertTriangle,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KnowledgeNodeIcon } from './KnowledgeNodeIcon';
 import { TopicsPanel } from './TopicsPanel';
 import { LinkManagerToolbar, LinkManagerFilters } from './LinkManagerControls';
@@ -617,10 +617,14 @@ function ProjectLinkManagerView({
   // Vorschlagszahl brachte sonst ~1600 Karten gleichzeitig ins DOM, und jedes
   // Tippen im Suchfeld baute sie komplett neu auf.
   const listScrollRef = useRef<HTMLDivElement>(null);
+  const linkKey = useCallback((index: number) => filteredLinks[index]?.id ?? index, [filteredLinks]);
   const linkVirtualizer = useVirtualizer({
     count: filteredLinks.length,
     getScrollElement: () => listScrollRef.current,
     estimateSize: () => ESTIMATED_LINK_CARD_HEIGHT,
+    // Gemessene Höhen gehören zum Link, nicht zur Position: Während eines Laufs kommen Vorschläge hinzu und
+    // verschieben die Liste; nach Position gemerkte Höhen ließen Karten mit langer Begründung überlappen.
+    getItemKey: linkKey,
     overscan: 8,
   });
 

@@ -223,6 +223,8 @@ export interface ChatMetadata {
   telemetry?: ChatTelemetry;
   model?: string;
   provider?: string;
+  /** Die Antwort schlug fehl und wurde nicht gespeichert; die Frage lässt sich erneut beantworten. */
+  failed?: boolean;
   [key: string]: unknown;
 }
 
@@ -358,6 +360,7 @@ export interface ChatRequest {
   metadata: ChatMetadata;
   retry_of_message_id?: number;
   edit_of_message_id?: number;
+  rerun_of_question_id?: number;
 }
 export type ChatStreamEvent =
   | { type: 'session'; session_id: number; session_uuid?: string; session_title?: string; user_message_id?: number }

@@ -23,6 +23,7 @@ from codena_models.database import (
 )
 from codena_models.link_sets import LinkSet, RunSets, docs_scope
 from ollama_client import get_chat_json
+from tasks.link_review_skip import SkipTracker, unusable_answer
 from core import config
 from sqlalchemy import or_, and_
 
@@ -191,6 +192,7 @@ async def compute_knowledge_links_async(
         total_items = (
             int(scope.get("total_items") or len(chunks)) if resume_after_id else len(chunks)
         )
+        skips = SkipTracker(scope if resume_after_id else None, "Dokumentpaar")
         scope.update(total_items=total_items, processed_items=processed_before, max_items=max_items)
         run.scope_json = scope
         run.progress_message = f"{processed_before} von {total_items} Dokument-Abschnitten geprüft (Budget: {max_items})."
@@ -255,14 +257,22 @@ async def compute_knowledge_links_async(
                         target_chunk, db
                     )
 
-                    review = await _llm_review_pair(
-                        chunk,
-                        source_type_a,
-                        target_chunk,
-                        source_type_b,
-                        score,
-                        min_confidence=effective_min_confidence,
-                    )
+                    try:
+                        review = await _llm_review_pair(
+                            chunk,
+                            source_type_a,
+                            target_chunk,
+                            source_type_b,
+                            score,
+                            min_confidence=effective_min_confidence,
+                        )
+                    except RuntimeError as exc:
+                        if not unusable_answer(exc):
+                            raise
+                        title_b = (target_chunk.metadata_json or {}).get("title") or target_chunk.file_path
+                        skips.skip(f"{meta_a.get('title') or chunk.file_path} ↔ {title_b}", exc)
+                        continue
+                    skips.ok()
                     if not review["keep"]:
                         continue
 
@@ -318,12 +328,12 @@ async def compute_knowledge_links_async(
             scope = dict(run.scope_json or {})
             overall_processed = processed_before + processed_index
             scope.update(processed_items=overall_processed, resume_after_id=chunk.id)
-            run.scope_json = scope
-            run.progress_message = f"{overall_processed} von {total_items} Dokument-Abschnitten geprüft (Budget: {max_items})."
+            run.scope_json = skips.store(scope)
+            run.progress_message = f"{overall_processed} von {total_items} Dokument-Abschnitten geprüft (Budget: {max_items}).{skips.note()}"
             db.commit()
             if processed_index >= max_items and overall_processed < total_items:
                 run.status = "cancelled"
-                run.progress_message = f"Budget nach {overall_processed} von {total_items} Abschnitten erreicht; im Job Center fortsetzen."
+                run.progress_message = f"Budget nach {overall_processed} von {total_items} Abschnitten erreicht; im Job Center fortsetzen.{skips.note()}"
                 run.links_created = links_created
                 run.finished_at = datetime.now(timezone.utc)
                 db.commit()
@@ -331,7 +341,7 @@ async def compute_knowledge_links_async(
 
         logger.info("[CrossLinkBuilder] Cross-source analysis finished.")
         run.status = "completed"
-        run.progress_message = f"{links_created} neue Knowledge-Link(s) erstellt."
+        run.progress_message = f"{links_created} neue Knowledge-Link(s) erstellt.{skips.note()}"
         run.links_created = links_created
         run.finished_at = datetime.now(timezone.utc)
         db.commit()

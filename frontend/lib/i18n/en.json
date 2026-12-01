@@ -1647,6 +1647,7 @@
       "search_knowledge": "Knowledge search",
       "trace_call_flow": "Trace call chain",
       "view_repo_file": "Read file",
+      "read_document": "Read document",
       "search_repo_code": "Search code",
       "list_repo_files": "List files",
       "get_repo_entities": "Find code objects",

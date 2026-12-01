@@ -53,6 +53,7 @@ from core.doc_resolution import DOC_ENTITY_TYPES
 from chunk_reindex import content_fingerprint
 from codena_models.link_sets import LinkSet, RunSets
 from tasks.link_run_scope import KeywordCorpus, doc_chunk_conditions, select_run_entities
+from tasks.link_review_skip import SkipTracker, unusable_answer
 import httpx
 import redis
 from celery import current_app
@@ -834,7 +835,13 @@ async def _llm_review_once(
             chunk, _, link_type = top_pages[idx]
             reason = _verified_reason(r, chunk, entity, entity_context)
             if len(reason) < 40:
-                raise ValueError("LLM lieferte für einen Kandidaten keine konkrete Begründung")
+                # Nur dieser Kandidat ist unbelegt; die übrigen Bewertungen derselben Antwort bleiben gültig.
+                logger.warning(
+                    "[LinkBuilder] LLM-Bewertung für %s: Kandidat %s ohne konkrete Begründung verworfen",
+                    entity.name,
+                    idx,
+                )
+                continue
             reviewed.append((chunk, confidence / 100.0, link_type, reason))
         return reviewed
     except Exception as e:
@@ -1129,6 +1136,7 @@ async def compute_entity_links_async(
         total_items = (
             int(scope.get("total_items") or len(entities)) if resume_after_id else len(entities)
         )
+        skips = SkipTracker(scope if resume_after_id else None, "Entity")
         scope.update(
             total_items=total_items,
             processed_items=processed_before,
@@ -1263,58 +1271,64 @@ async def compute_entity_links_async(
             )
 
             for offset, ((entity, _context, _pages), reviewed) in enumerate(zip(prepared, reviews)):
-                if isinstance(reviewed, BaseException):
+                skipped = isinstance(reviewed, Exception) and unusable_answer(reviewed)
+                if isinstance(reviewed, BaseException) and not skipped:
                     raise reviewed  # frühere Entities des Fensters sind bereits gespeichert
+                if skipped:
+                    skips.skip(entity.name, reviewed)
+                else:
+                    skips.ok()
                 db.refresh(run)
                 if run.status == "cancelled":
                     logger.info(
                         f"[LinkBuilder] Run {run_id} wurde während der Berechnung abgebrochen."
                     )
                     return
-                if entity.id in orphaned_entity_ids:
-                    for link in _orphaned_links(db, project_id).filter(
-                        EntityDocLink.entity_id == entity.id
-                    ):
-                        db.delete(link)
-                    db.flush()
-                # Veraltete automatische Vorschläge nur dieser Entity ersetzen; ein begrenzter oder
-                # fehlgeschlagener Lauf lässt die Links unberührter Entities stehen.
-                if not bootstrap and (entity.id in dirty_entity_ids or dirty_chunk_ids):
-                    stale_query = db.query(EntityDocLink).filter(
-                        EntityDocLink.project_id == project_id,
-                        EntityDocLink.entity_id == entity.id,
-                        EntityDocLink.status == "pending",
-                    )
-                    if entity.id not in dirty_entity_ids:
-                        stale_query = stale_query.filter(
-                            EntityDocLink.chunk_id.in_(dirty_chunk_ids)
-                        )
-                    for link in stale_query.all():
-                        if _is_auto_link(link):
+                if not skipped:
+                    if entity.id in orphaned_entity_ids:
+                        for link in _orphaned_links(db, project_id).filter(
+                            EntityDocLink.entity_id == entity.id
+                        ):
                             db.delete(link)
-                    db.flush()
+                        db.flush()
+                    # Veraltete automatische Vorschläge nur dieser Entity ersetzen; ein begrenzter oder
+                    # fehlgeschlagener Lauf lässt die Links unberührter Entities stehen.
+                    if not bootstrap and (entity.id in dirty_entity_ids or dirty_chunk_ids):
+                        stale_query = db.query(EntityDocLink).filter(
+                            EntityDocLink.project_id == project_id,
+                            EntityDocLink.entity_id == entity.id,
+                            EntityDocLink.status == "pending",
+                        )
+                        if entity.id not in dirty_entity_ids:
+                            stale_query = stale_query.filter(
+                                EntityDocLink.chunk_id.in_(dirty_chunk_ids)
+                            )
+                        for link in stale_query.all():
+                            if _is_auto_link(link):
+                                db.delete(link)
+                        db.flush()
 
-                _store_reviewed_links(db, project_id, entity, reviewed, selected_embedding_model)
-                entity.embedding_model = selected_embedding_model
-                done_ids = dirty_by_entity.pop(entity.id, [])
-                if done_ids:
-                    db.query(LinkBuilderDirtyItem).filter(
-                        LinkBuilderDirtyItem.id.in_(done_ids)
-                    ).delete(synchronize_session=False)
+                    _store_reviewed_links(db, project_id, entity, reviewed, selected_embedding_model)
+                    entity.embedding_model = selected_embedding_model
+                    done_ids = dirty_by_entity.pop(entity.id, [])
+                    if done_ids:
+                        db.query(LinkBuilderDirtyItem).filter(
+                            LinkBuilderDirtyItem.id.in_(done_ids)
+                        ).delete(synchronize_session=False)
 
                 processed_index = position + window.index(entity) + 1
                 scope = dict(run.scope_json or {})
                 overall_processed = processed_before + processed_index
                 scope.update(processed_items=overall_processed, resume_after_id=entity.id)
-                run.scope_json = scope
-                run.progress_message = f"{overall_processed} von {total_items} Code-Entitäten geprüft (Budget: {max_items})."
+                run.scope_json = skips.store(scope)
+                run.progress_message = f"{overall_processed} von {total_items} Code-Entitäten geprüft (Budget: {max_items}).{skips.note()}"
                 db.commit()
 
             position += len(window)
             overall_processed = processed_before + position
             if position >= max_items and overall_processed < total_items:
                 run.status = "cancelled"
-                run.progress_message = f"Budget nach {overall_processed} von {total_items} Entitäten erreicht; im Job Center fortsetzen."
+                run.progress_message = f"Budget nach {overall_processed} von {total_items} Entitäten erreicht; im Job Center fortsetzen.{skips.note()}"
                 run.links_created = (
                     db.query(EntityDocLink)
                     .filter(
@@ -1343,7 +1357,7 @@ async def compute_entity_links_async(
             f"[LinkBuilder] Projekt {project_id}: fertig — {total_new} offene Empfehlung(en) gesamt."
         )
         run.status = "completed"
-        run.progress_message = f"{total_new} offene Empfehlung(en) gesamt."
+        run.progress_message = f"{total_new} offene Empfehlung(en) gesamt.{skips.note()}"
         run.links_created = total_new
         run.finished_at = datetime.now(timezone.utc)
         db.commit()

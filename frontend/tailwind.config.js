@@ -83,6 +83,11 @@ module.exports = {
       },
     },
     extend: {
+      screens: {
+        /* Breit UND hoch genug für Spalten, die jede für sich scrollen; flache Fenster (z. B. über zwei
+           Bildschirme gezogen) scrollen stattdessen als Ganzes. */
+        "lg-tall": { raw: "(min-width: 1024px) and (min-height: 640px)" },
+      },
       /* All colors live above and resolve exclusively through --ds-* tokens. */
       fontFamily: {
         sans: ["var(--font-archivo)", "system-ui", "sans-serif"],

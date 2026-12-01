@@ -595,6 +595,7 @@ def test_special_tools_are_offered_only_when_the_question_sounds_like_them():
     assert "view_commit_diff" in offered("Was hat sich zwischen den Commits geändert?")
     assert "get_source_status" in offered("Welche Dateien wurden nur teilweise analysiert?")
     assert "show_graph_neighborhood" in offered("Zeige die Abhängigkeiten als Graph")
+    assert "read_document" in offered("Was steht im Ticket SYNCOPE-2013?")
 
 
 def test_system_prompt_carries_only_the_instructions_of_offered_tools():

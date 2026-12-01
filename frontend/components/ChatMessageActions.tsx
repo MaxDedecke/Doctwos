@@ -23,6 +23,8 @@ interface ChatMessageActionsProps {
   versionIndex: number;
   onVersionChange: (index: number) => void;
   onRetry: (index: number) => void;
+  /** Wiederholen möglich; ohne Angabe nur für gespeicherte Antworten. */
+  canRetry?: boolean;
   selectedProject?: Project | null;
   showToast: ShowToast;
 }
@@ -37,6 +39,7 @@ export function ChatMessageActions({
   onToggleOriginal,
   onFeedback,
   onRetry,
+  canRetry,
   selectedProject,
   showToast,
   versionIndex,
@@ -132,7 +135,7 @@ export function ChatMessageActions({
           size="icon"
           id={`chat-action-retry-btn-${i}`}
           title={t('chatView.retryTitle')}
-          disabled={!m.id || isLoading}
+          disabled={!(canRetry ?? Boolean(m.id)) || isLoading}
           className={cn("h-7 w-7 rounded-full", theme === 'dark' ? "text-ds-zinc-500 hover:text-ds-zinc-300 hover:bg-ds-zinc-800" : "text-ds-zinc-500 hover:text-ds-zinc-800 hover:bg-ds-zinc-100")}
           onClick={() => onRetry(i)}
         >

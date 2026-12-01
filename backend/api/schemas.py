@@ -111,6 +111,8 @@ class ChatRequest(BaseModel):
     )
     # Bearbeiten: ersetzt den Text dieser (letzten) Nutzerfrage und ihre Antwort.
     edit_of_message_id: Optional[int] = None
+    # Erneut beantworten: dieselbe gespeicherte Nutzerfrage, deren Antwort fehlschlug (keine Antwort gespeichert).
+    rerun_of_question_id: Optional[int] = None
     # Anhänge einer neuen oder bearbeiteten Frage (services/chat_attachments.py).
     attachments: Optional[list[ChatAttachment]] = None
 

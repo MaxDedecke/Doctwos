@@ -17,6 +17,10 @@ _INTENT_TOOLS: dict[str, re.Pattern] = {
             r"änder|aender|chang|fachregel|verantwortlich|zuständig|zustaendig|owner|testabdeck|welche tests"
         ),
         "view_commit_diff": r"commit|\bdiff|geändert|geaendert|unterschied|vorher|nachher|\b[0-9a-f]{7,40}\b",
+        "read_document": (
+            r"issue|ticket|jira|confluence|wiki|seite|page|dokument|document|doku|pdf|handbuch|manual|"
+            r"anforderung|kommentar|comment|\b[a-z][a-z0-9]+-\d+\b"
+        ),
         "get_source_status": (
             r"bestand|analysestand|indexstand|indizier|teilweise|buildprofil|compiler|geparst|analysiert"
         ),
@@ -216,6 +220,25 @@ def local_tool_definitions(
                         "source_id": {"type": "integer", "minimum": 1},
                     },
                     "required": ["query"],
+                },
+            }
+        )
+        local_tools_def.append(
+            {
+                "name": "read_document",
+                "description": (
+                    "Reads an indexed document of the current project (Jira issue, Confluence page, PDF, uploaded "
+                    "file) by its path or key, e.g. 'SYNCOPE-2013' for a pinned issue. Returns its sections with "
+                    "line numbers. Use view_repo_file for source code."
+                ),
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": {"type": "string", "minLength": 1, "maxLength": 500},
+                        "start_line": {"type": "integer", "minimum": 1},
+                        "end_line": {"type": "integer", "minimum": 1},
+                    },
+                    "required": ["path"],
                 },
             }
         )

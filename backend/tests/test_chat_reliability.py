@@ -287,3 +287,43 @@ def test_only_the_last_question_can_be_edited(db_session, conversation):
 
     with pytest.raises(ChatInvalid):
         begin_turn(db_session, session, _edit_request(messages[2], "neu"))
+
+
+def _rerun_request(message: ChatMessage) -> SimpleNamespace:
+    return SimpleNamespace(
+        rerun_of_question_id=message.id,
+        retry_of_message_id=None,
+        message=message.content,
+        metadata={},
+        mode="evidence",
+    )
+
+
+def test_a_question_whose_answer_failed_is_answered_again_without_a_second_copy(
+    db_session, conversation
+):
+    """Pilot 26.11.2026: nach „502 Bad Gateway“ ließ sich dieselbe Frage nicht erneut stellen."""
+    session, messages, _ = conversation
+    db_session.delete(messages[5])
+    db_session.commit()
+
+    turn = begin_turn(db_session, session, _rerun_request(messages[4]))
+
+    assert turn.user_message.id == messages[4].id
+    assert turn.replaced_answer is None
+    assert [m.content for m in turn.history][-1] == "Antwort 1"
+    assert (
+        db_session.query(ChatMessage)
+        .filter(ChatMessage.session_id == session.id, ChatMessage.role == "user")
+        .count()
+        == 3
+    )
+
+
+def test_only_the_last_question_can_be_answered_again(db_session, conversation):
+    from services.chat_errors import ChatInvalid
+
+    session, messages, _ = conversation
+
+    with pytest.raises(ChatInvalid):
+        begin_turn(db_session, session, _rerun_request(messages[2]))

@@ -21,10 +21,10 @@ interface Props {
 
 const VISIBLE_ITEMS = 30;
 
-/** Spalte der Arbeitsfläche: Kopf fest, Inhalt scrollt ab breiten Bildschirmen für sich (nie in einer zweiten Scrollfläche). */
+/** Spalte der Arbeitsfläche: Kopf fest, Inhalt scrollt in breiten und hohen Fenstern für sich (nie in einer zweiten Scrollfläche). */
 function Column({ step, title, hint, children, testId, highlight }: { step?: string; title: string; hint?: string; children: ReactNode; testId?: string; highlight?: boolean }) {
   return <section data-testid={testId} aria-label={title}
-    className={cn('flex min-w-0 flex-col rounded-lg border bg-card lg:min-h-0', highlight ? 'border-primary/50' : 'border-border')}>
+    className={cn('flex min-w-0 flex-col rounded-lg border bg-card lg-tall:min-h-0', highlight ? 'border-primary/50' : 'border-border')}>
     <header className="shrink-0 border-b border-border px-4 py-3">
       <h4 className="flex items-center gap-2 text-sm font-semibold">
         {step && <span aria-hidden className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-[0.625rem] text-muted-foreground">{step}</span>}
@@ -32,7 +32,7 @@ function Column({ step, title, hint, children, testId, highlight }: { step?: str
       </h4>
       {hint && <p className="mt-1 text-xs leading-snug text-muted-foreground">{hint}</p>}
     </header>
-    <div className="space-y-4 p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">{children}</div>
+    <div className="space-y-4 p-4 lg-tall:min-h-0 lg-tall:flex-1 lg-tall:overflow-y-auto">{children}</div>
   </section>;
 }
 
@@ -91,7 +91,7 @@ export function LinkSetEditor({ side, projectId, set, kindOptions, preview, onCh
   if (set.mode === 'all') {
     return <div data-testid={`link-set-${side}`} className="flex min-h-0 flex-1 flex-col gap-4">
       {modeSwitch}
-      <div className="min-h-0 flex-1 lg:overflow-y-auto">
+      <div className="min-h-0 flex-1 lg-tall:overflow-y-auto">
         <div className="mx-auto max-w-3xl space-y-4 rounded-lg border border-border bg-card p-6">
           <p className="text-sm">{t('linkManagerView.workspace.allContents', { count: number(kindOptions?.total ?? 0), kind: kindName })}</p>
           <button type="button" onClick={() => onChange(current => withMode(current, 'custom'))}

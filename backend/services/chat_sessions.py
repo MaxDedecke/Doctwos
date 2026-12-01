@@ -286,6 +286,8 @@ def begin_turn(db: Session, session: ChatSession, request: "ChatRequest") -> Cha
     replaced = None
     if getattr(request, "edit_of_message_id", None):
         user_message, replaced = _edit_last_question(db, session, request)
+    elif getattr(request, "rerun_of_question_id", None):
+        user_message, replaced = _question_to_answer_again(db, session, request.rerun_of_question_id)
     elif request.retry_of_message_id:
         replaced = (
             db.query(ChatMessage)
@@ -336,6 +338,33 @@ def begin_turn(db: Session, session: ChatSession, request: "ChatRequest") -> Cha
     )
     history.reverse()
     return ChatTurn(session, user_message, replaced, history)
+
+
+def _question_to_answer_again(
+    db: Session, session: ChatSession, question_id: int
+) -> tuple[ChatMessage, Optional[ChatMessage]]:
+    """Gespeicherte Frage, deren Antwort fehlschlug; eine inzwischen doch gespeicherte Antwort wird ersetzt."""
+    user_message = (
+        db.query(ChatMessage)
+        .filter(
+            ChatMessage.id == question_id,
+            ChatMessage.session_id == session.id,
+            ChatMessage.role == "user",
+        )
+        .first()
+    )
+    if not user_message:
+        raise ChatNotFound("Zu beantwortende Frage nicht gefunden")
+    later = (
+        db.query(ChatMessage)
+        .filter(ChatMessage.session_id == session.id, ChatMessage.id > user_message.id)
+        .order_by(ChatMessage.id.asc())
+        .all()
+    )
+    # Eine neue Antwort wird angehängt; nach einer späteren Frage stünde sie an der falschen Stelle.
+    if any(message.role == "user" for message in later):
+        raise ChatInvalid("Nur die letzte Frage lässt sich erneut beantworten")
+    return user_message, next((m for m in later if m.role == "assistant"), None)
 
 
 def _edit_last_question(

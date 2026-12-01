@@ -423,6 +423,11 @@ def test_llm_review_retries_in_small_batches_when_the_model_answers_with_a_quest
     assert len(reviewed) == 12
 
 
+def test_llm_review_drops_only_the_candidate_without_a_concrete_reason(monkeypatch):
+    reviewed = _review_with(monkeypatch, {"index": 0, "confidence": 85, "reason": "passt"})
+    assert reviewed == []
+
+
 def test_llm_review_still_rejects_answer_without_candidates(monkeypatch):
     with pytest.raises(RuntimeError, match="keine Kandidatenbewertung"):
         _review_with(monkeypatch, {"hinweis": "nichts gefunden"})

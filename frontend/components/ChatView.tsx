@@ -984,6 +984,7 @@ export function ChatView({
                                 if (m.id != null) setVersionView(({ [m.id as number]: _shown, ...rest }) => rest);
                                 handleRetryMessage(index);
                               }}
+                              canRetry={Boolean(m.id) || Boolean(m.metadata?.failed && i === chatMessages.length - 1 && chatMessages[i - 1]?.id)}
                               selectedProject={selectedProject}
                               showToast={showToast}
                               versionIndex={versionOf(m).index}

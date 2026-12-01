@@ -111,7 +111,7 @@ export function LinkRunWorkspace(props: Props) {
       <Dialog.Overlay className="fixed inset-0 z-[110] bg-ds-black/65 backdrop-blur-sm" />
       <Dialog.Content data-testid="link-run-workspace" aria-describedby="link-run-workspace-description"
         onCloseAutoFocus={event => { event.preventDefault(); props.returnFocusRef.current?.focus(); }}
-        className="fixed inset-3 z-[111] flex flex-col overflow-hidden rounded-xl border border-border bg-background text-foreground shadow-2xl sm:inset-6">
+        className="fixed inset-3 z-[111] flex flex-col overflow-clip rounded-xl border border-border bg-background text-foreground shadow-2xl sm:inset-6">
         <header className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 border-b border-border px-5 py-3">
           <div className="min-w-0 flex-1">
             <Dialog.Title className="text-base font-semibold">{t('linkManagerView.workspace.title')}</Dialog.Title>
@@ -161,9 +161,9 @@ export function LinkRunWorkspace(props: Props) {
           </div>
 
           <div id="link-run-panel" role="tabpanel" aria-labelledby={`link-run-tab-${step}`}
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-4 lg:overflow-hidden">
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-4 lg-tall:overflow-clip">
             {step === 'run'
-              ? <div className="min-h-0 flex-1 lg:overflow-y-auto">
+              ? <div className="min-h-0 flex-1 lg-tall:overflow-y-auto">
                 <LinkRunSettings inputClass={inputClass} showEntityOptions={pairing.task_type === 'entity_links'}
                   minConfidence={workspace.minConfidence} onMinConfidence={workspace.setMinConfidence}
                   maxItems={workspace.maxItems} onMaxItems={workspace.setMaxItems}

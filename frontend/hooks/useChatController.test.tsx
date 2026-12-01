@@ -533,6 +533,32 @@ describe('useChatController', () => {
     expect(result.current.showToast).toHaveBeenCalledWith('page.toast.aiQueryFailed', 'error', expect.anything());
   });
 
+  it('answers the same stored question again after a failed answer', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(streamResponse([
+        { type: 'session', session_id: 7, user_message_id: 10 },
+        { type: 'error', error: "Server error '502 Bad Gateway'" },
+      ]))
+      .mockResolvedValueOnce(streamResponse([
+        { type: 'answer', content: 'Jetzt klappt es', agent_steps: [] },
+        { type: 'message_saved', message_id: 11 },
+      ]));
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = renderHook(() => useControllerHarness({ activeSessionId: 7, currentMessage: 'Suche ein offenes Issue' }));
+
+    await act(async () => { await result.current.controller.handleSendChat(); });
+    expect(result.current.chatMessages[0].id).toBe(10);
+    expect(result.current.chatMessages[1].metadata?.failed).toBe(true);
+
+    await act(async () => { await result.current.controller.handleRetryMessage(1); });
+
+    const body = JSON.parse(fetchMock.mock.calls[1][1].body);
+    expect(body).toMatchObject({ rerun_of_question_id: 10, message: 'Suche ein offenes Issue' });
+    expect(body.retry_of_message_id).toBeUndefined();
+    expect(result.current.chatMessages).toHaveLength(2);
+    expect(result.current.chatMessages[1]).toMatchObject({ id: 11, content: 'Jetzt klappt es' });
+  });
+
   it('collects live reasoning and compaction as steps before the answer', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(streamResponse([
       { type: 'history_compacted', messages: 6, status: 'running' },

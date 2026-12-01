@@ -273,7 +273,11 @@ export function useChatController({
     };
     const showSteps = (target: ChatMessage): ChatMessage => ({ ...target, metadata: { ...target.metadata, agent_steps: accumulatedSteps } });
     const failTurn = (text: string, cause: unknown, keepPartial = false) => {
-      updateTarget(target => previous ?? { ...target, content: keepPartial && target.content ? `${target.content}\n\n${text}` : text });
+      updateTarget(target => previous ?? {
+        ...target,
+        content: keepPartial && target.content ? `${target.content}\n\n${text}` : text,
+        metadata: { ...target.metadata, failed: true },
+      });
       if (isCurrent()) showToast(t('page.toast.aiQueryFailed'), 'error', cause);
     };
     const markStopped = () => {
@@ -575,7 +579,7 @@ export function useChatController({
 
   // Neue Antwort auf eine vorhandene Frage: Wiederholen ersetzt die Antwort, Bearbeiten zusätzlich die Frage.
   const rerunTurn = useCallback(async (
-    userIndex: number, userMsg: ChatMessage, extra: Pick<ChatRequest, 'retry_of_message_id' | 'edit_of_message_id'>,
+    userIndex: number, userMsg: ChatMessage, extra: Pick<ChatRequest, 'retry_of_message_id' | 'edit_of_message_id' | 'rerun_of_question_id'>,
     previous?: ChatMessage,
   ) => {
     const activeProfile = llmProfiles.find(p => p.id === activeProfileId);
@@ -618,9 +622,14 @@ export function useChatController({
     if (isLoading) return;
     const assistantMsg = chatMessages[index];
     const userMsg = chatMessages[index - 1];
-    if (!assistantMsg || assistantMsg.role !== 'assistant' || !assistantMsg.id) return;
+    if (!assistantMsg || assistantMsg.role !== 'assistant') return;
     if (!userMsg || userMsg.role !== 'user') return;
-    await rerunTurn(index - 1, userMsg, { retry_of_message_id: assistantMsg.id }, assistantMsg);
+    if (assistantMsg.id) {
+      await rerunTurn(index - 1, userMsg, { retry_of_message_id: assistantMsg.id }, assistantMsg);
+    } else if (assistantMsg.metadata?.failed && userMsg.id) {
+      // Fehlgeschlagene Antwort: nichts gespeichert, dieselbe gespeicherte Frage wird neu beantwortet.
+      await rerunTurn(index - 1, userMsg, { rerun_of_question_id: userMsg.id });
+    }
   }, [chatMessages, isLoading, rerunTurn]);
 
   /** Ersetzt den Text der letzten Frage und beantwortet sie neu; false, wenn das nicht geht. */
