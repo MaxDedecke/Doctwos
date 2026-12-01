@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from connectors.errors import classify_exception, record_outcome
 from connectors.registry import get_connector
 from db import SessionLocal
-from codena_models.database import KnowledgeSource
+from codena_models.database import KnowledgeSource, SourceScanFile
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +35,8 @@ async def process_knowledge_source_async(source_id: int, force_reindex: bool = F
 
     Args:
         source_id: Primärschlüssel der KnowledgeSource in der DB
-        force_reindex: Reparse all Git files even when the commit is unchanged.
+        force_reindex: Git: alle Dateien neu parsen, auch bei unverändertem Commit. Andere Quellen: alles neu
+            einlesen (der Endpunkt hat Abschnitte und Sync-Stand bereits zurückgesetzt).
     """
     db = SessionLocal()
     source = None
@@ -52,11 +53,17 @@ async def process_knowledge_source_async(source_id: int, force_reindex: bool = F
         source_type = source.type
         connector_cls = get_connector(source_type)
         connector = connector_cls(source_id)
-        if force_reindex and source_type.lower() != "git":
-            raise ValueError("Force-Reindex wird nur für Git-Wissensquellen unterstützt.")
-        if force_reindex:
+        if force_reindex and source_type.lower() == "git":
             await connector.sync(force_reindex=True)
         else:
+            if force_reindex:
+                # Der Reindex-Endpunkt hat Abschnitte und Sync-Stand schon gelöscht. Ordner- und WebDAV-Quellen
+                # merken sich zusätzlich gelesene Dateien und würden unveränderte überspringen; ohne diesen
+                # Bestand liest ein normaler Sync alles neu (Jira, Confluence, GitLab Issues: ab Anfang).
+                db.query(SourceScanFile).filter(SourceScanFile.source_id == source_id).delete(
+                    synchronize_session=False
+                )
+                db.commit()
             await connector.sync()
         # Der Connector schreibt über eine eigene Session; hier zählt der Ausgang des Laufs.
         db.refresh(source)

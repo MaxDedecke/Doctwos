@@ -261,3 +261,34 @@ async def test_a_failing_key_list_means_no_cleanup(db_session, test_source):
     with patch_http(handler), patch("asyncio.sleep", no_wait):
         [doc async for doc in connector.fetch_documents()]
     assert connector._crawl_complete is False
+
+
+@pytest.mark.anyio
+async def test_full_reindex_of_a_jira_source_reads_everything_again(
+    db_session, test_source, monkeypatch
+):
+    """„Neu indizieren“ löscht im Backend alle Abschnitte; der Parser lehnte danach jeden Nicht-Git-Reindex ab
+    und ließ die Quelle leer zurück. Jetzt folgt ein normaler, vollständiger Sync."""
+    from unittest.mock import AsyncMock, MagicMock
+
+    from codena_models.database import SourceScanFile
+    from tasks import sync
+
+    db_session.add(
+        SourceScanFile(source_id=test_source.id, file_path="SYNCOPE-1", content_hash="x" * 16)
+    )
+    db_session.commit()
+    fake = MagicMock()
+    fake.sync = AsyncMock()
+    fake.has_changes = False
+    monkeypatch.setattr(sync, "get_connector", lambda source_type: lambda source_id: fake)
+
+    await sync.process_knowledge_source_async(test_source.id, force_reindex=True)
+
+    fake.sync.assert_awaited_once_with()
+    db_session.expire_all()
+    assert db_session.get(KnowledgeSource, test_source.id).sync_status != "error"
+    assert (
+        db_session.query(SourceScanFile).filter(SourceScanFile.source_id == test_source.id).count()
+        == 0
+    )
