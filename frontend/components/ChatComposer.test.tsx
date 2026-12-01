@@ -12,9 +12,18 @@ vi.mock('@/components/ui/dropdown-menu', async () => {
     DropdownMenuContent: ({ children }: { children?: React.ReactNode }) => React.createElement('div', { role: 'menu' }, children),
     DropdownMenuLabel: ({ children }: { children?: React.ReactNode }) => React.createElement('div', null, children),
     DropdownMenuSeparator: () => React.createElement('hr'),
+    DropdownMenuSub: pass,
+    DropdownMenuSubTrigger: ({ children }: { children?: React.ReactNode }) => React.createElement('div', null, children),
+    DropdownMenuSubContent: ({ children }: { children?: React.ReactNode }) => React.createElement('div', null, children),
     DropdownMenuItem: ({ children, onClick }: { children?: React.ReactNode; onClick?: () => void }) =>
       React.createElement('button', { type: 'button', role: 'menuitem', onClick }, children),
   };
+});
+
+const getSourceFilterValues = vi.fn();
+vi.mock('@/app/services/api', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/app/services/api')>();
+  return { ...actual, api: { ...actual.api, getSourceFilterValues: (...args: unknown[]) => getSourceFilterValues(...args) } };
 });
 
 vi.mock('@/lib/i18n/LanguageContext', () => ({
@@ -109,6 +118,29 @@ describe('ChatComposer source filter', () => {
     fireEvent.click(await screen.findByText('chatView.sourceFilterAll'));
 
     expect(setSelectedSource).toHaveBeenCalledWith({ ...jira, filters: null });
+  });
+
+  it('loads assignees from the index and combines them with the status filter', async () => {
+    getSourceFilterValues.mockResolvedValue({ data: { name: 'assignee', values: [{ value: 'Anna Berg', count: 4 }] } });
+    const setSelectedSource = vi.fn();
+    const source = { ...jira, document_filters: { state: ['open', 'closed'], assignee: [] }, filters: { state: 'open' } };
+    render(<ChatComposer {...props({ selectedSource: source, filteredSources: [source], setSelectedSource })} />);
+
+    fireEvent.click(await screen.findByText('Anna Berg'));
+
+    expect(getSourceFilterValues).toHaveBeenCalledWith(7, 'assignee', '');
+    expect(setSelectedSource).toHaveBeenCalledWith({ ...source, filters: { state: 'open', assignee: 'Anna Berg' } });
+  });
+
+  it('removes a single filter from the chip', async () => {
+    const setSelectedSource = vi.fn();
+    const source = { ...jira, filters: { state: 'open', priority: 'High' } };
+    render(<ChatComposer {...props({ selectedSource: source, filteredSources: [jira], setSelectedSource })} />);
+
+    expect(screen.getAllByTestId('chat-source-filter-chip')).toHaveLength(2);
+    fireEvent.click(screen.getAllByLabelText('chatView.sourceFilterRemove')[0]);
+
+    expect(setSelectedSource).toHaveBeenCalledWith({ ...source, filters: { priority: 'High' } });
   });
 
   it('offers no status filter for sources without one', async () => {

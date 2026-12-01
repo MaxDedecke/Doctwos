@@ -46,7 +46,7 @@ export interface KnowledgeSource {
   progress_message?: string | null;
   context_note?: string | null;
   embedding_model?: string | null;
-  /** Filter, die der Chat für diese Quelle anbietet, z. B. { state: ['open', 'closed'] }. */
+  /** Filter, die der Chat für diese Quelle anbietet: feste Werte (z. B. { state: ['open', 'closed'] }) oder [] = Werte aus dem Index laden. */
   document_filters?: Record<string, string[]>;
   /** Im Chat gewählte Filterwerte (nur Oberfläche, reist mit dem Fokus einer Frage). */
   filters?: Record<string, string> | null;

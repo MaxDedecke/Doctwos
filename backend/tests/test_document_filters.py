@@ -1,4 +1,4 @@
-"""Statusfilter einer Wissensquelle im Chat-Abruf (nur offene bzw. geschlossene Tickets)."""
+"""Filter einer Wissensquelle im Chat-Abruf (Status, Bearbeiter, Labels, Confluence-Bereich …)."""
 
 from types import SimpleNamespace
 
@@ -81,9 +81,17 @@ def test_unknown_filters_are_dropped_and_sources_announce_theirs():
     assert document_filters.filter_clause("Jira", {}) is None
 
     source = KnowledgeSource(id=1, name="Jira", type="Jira")
-    assert serialize_source(source)["document_filters"] == {"state": ["open", "closed"]}
+    announced = serialize_source(source)["document_filters"]
+    assert announced["state"] == ["open", "closed"]
+    assert announced["assignee"] == [] and announced["priority"] == []
     assert (
-        serialize_source(KnowledgeSource(id=2, name="Wiki", type="Confluence"))["document_filters"]
+        "space"
+        in serialize_source(KnowledgeSource(id=2, name="Wiki", type="Confluence"))[
+            "document_filters"
+        ]
+    )
+    assert (
+        serialize_source(KnowledgeSource(id=3, name="Docs", type="Folder"))["document_filters"]
         == {}
     )
 
@@ -92,3 +100,93 @@ def test_the_model_is_told_about_the_filter_and_an_empty_result():
     note = document_filters.prompt_note("Syncope Jira", {"state": "open"}, 0)
     assert "„offen“" in note and "Neuindizierung" in note
     assert document_filters.prompt_note("Syncope Jira", {}, 3) == ""
+
+
+def test_assignee_priority_and_labels_combine_with_the_state(db_session, test_project, test_team):
+    jira = _chunks(
+        db_session,
+        test_project,
+        test_team,
+        "Jira",
+        [
+            {"doc_state": "open", "assignee": "Anna Berg", "priority": "High", "labels": ["ui"]},
+            {"doc_state": "closed", "assignee": "Anna Berg", "priority": "High"},
+            {"doc_state": "open", "assignee": "Ben Ott", "labels": ["ui", "backend"]},
+            {"doc_state": "open", "labels": "kein-array"},
+        ],
+    )
+
+    assert _paths(db_session, jira, {"assignee": "Anna Berg"}) == ["ISSUE-0", "ISSUE-1"]
+    assert _paths(db_session, jira, {"state": "open", "assignee": "Anna Berg"}) == ["ISSUE-0"]
+    assert _paths(db_session, jira, {"label": "ui"}) == ["ISSUE-0", "ISSUE-2"]
+    assert _paths(db_session, jira, {"label": "backend", "priority": "High"}) == []
+    assert document_filters.chunk_matches(
+        SimpleNamespace(metadata_json={"labels": ["ui"], "doc_state": "open"}),
+        "Jira",
+        {"label": "ui", "state": "open"},
+    )
+    assert not document_filters.chunk_matches(
+        SimpleNamespace(metadata_json={"assignee": "Ben Ott"}), "Jira", {"assignee": "Anna Berg"}
+    )
+
+
+def test_values_come_from_the_index_most_frequent_first(db_session, test_project, test_team):
+    jira = _chunks(
+        db_session,
+        test_project,
+        test_team,
+        "Jira",
+        [
+            {"assignee": "Anna Berg", "labels": ["ui"]},
+            {"assignee": "Anna Berg", "labels": ["ui", "backend"]},
+            {"assignee": "Ben Ott", "labels": "kein-array"},
+            {},
+        ],
+    )
+    # Ein zweiter Abschnitt desselben Tickets zählt nicht doppelt.
+    db_session.add(
+        DocumentChunk(
+            project_id=test_project,
+            source_id=jira.id,
+            file_path="ISSUE-2",
+            content="Ticket, Teil 2",
+            start_line=2,
+            end_line=2,
+            metadata_json={"assignee": "Ben Ott"},
+        )
+    )
+    db_session.flush()
+
+    assert document_filters.filter_values(db_session, jira, "assignee") == [
+        {"value": "Anna Berg", "count": 2},
+        {"value": "Ben Ott", "count": 1},
+    ]
+    assert document_filters.filter_values(db_session, jira, "assignee", "ott") == [
+        {"value": "Ben Ott", "count": 1}
+    ]
+    assert document_filters.filter_values(db_session, jira, "label") == [
+        {"value": "ui", "count": 2},
+        {"value": "backend", "count": 1},
+    ]
+    assert document_filters.filter_values(db_session, jira, "state") == [
+        {"value": "open", "count": None},
+        {"value": "closed", "count": None},
+    ]
+    assert document_filters.filter_values(db_session, jira, "space") is None
+
+
+def test_the_model_is_told_about_every_filter():
+    note = document_filters.prompt_note(
+        "Syncope Jira", {"state": "closed", "assignee": "Anna Berg"}, 2
+    )
+    assert "Status „geschlossen/erledigt“" in note and "Bearbeiter „Anna Berg“" in note
+
+
+def test_the_menu_asks_the_api_for_the_values(client, db_session, test_project, test_team):
+    jira = _chunks(db_session, test_project, test_team, "Jira", [{"priority": "High"}])
+    db_session.commit()
+
+    response = client.get(f"/knowledge-sources/{jira.id}/filter-values/priority")
+    assert response.status_code == 200
+    assert response.json() == {"name": "priority", "values": [{"value": "High", "count": 1}]}
+    assert client.get(f"/knowledge-sources/{jira.id}/filter-values/space").status_code == 404

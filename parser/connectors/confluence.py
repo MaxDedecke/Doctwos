@@ -33,6 +33,7 @@ import httpx
 from connectors.base import BaseConnector, Document
 from connectors.http_retry import request_with_retry
 from codena_models.database import DocumentChunk
+from codena_models.document_filters import named_values, person_name
 
 ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024  # 20 MB
 
@@ -308,7 +309,7 @@ class ConfluenceConnector(BaseConnector):
 
     # Seiten und Blogposts liegen in Confluence als getrennte Inhaltstypen.
     _CONTENT_TYPES = ("page", "blogpost")
-    _PAGE_EXPAND = "body.view,version,space,ancestors"
+    _PAGE_EXPAND = "body.view,version,space,ancestors,metadata.labels"
     _RESTRICTION_EXPAND = (
         "restrictions.read.restrictions.user,restrictions.read.restrictions.group,ancestors"
     )
@@ -689,6 +690,7 @@ class ConfluenceConnector(BaseConnector):
                 "ancestors": [
                     a.get("title") for a in page.get("ancestors") or [] if a.get("title")
                 ],
+                **_page_traits(page),
             },
             line_sections=line_sections,
         )
@@ -799,5 +801,24 @@ class ConfluenceConnector(BaseConnector):
                     "page_id": page_id,
                     "attachment_filename": filename,
                     "mime_type": mime_type,
+                    # Wie die Seite filterbar (Bereich, Seitenbaum); die Seite selbst zählt als Vorfahre.
+                    "space_key": page.get("space", {}).get("key"),
+                    "ancestors": [
+                        *(a.get("title") for a in page.get("ancestors") or [] if a.get("title")),
+                        page_title,
+                    ],
+                    **({"author": author} if (author := person_name((att.get("version") or {}).get("by"))) else {}),
                 },
             )
+
+
+def _page_traits(page: dict) -> dict:
+    """Merkmale für die Chat-Filter: Labels und wer die Seite zuletzt bearbeitet hat."""
+    traits: dict = {}
+    labels = named_values(((page.get("metadata") or {}).get("labels") or {}).get("results"))
+    if labels:
+        traits["labels"] = labels
+    author = person_name((page.get("version") or {}).get("by"))
+    if author:
+        traits["author"] = author
+    return traits

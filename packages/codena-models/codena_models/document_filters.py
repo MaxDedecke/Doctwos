@@ -1,20 +1,54 @@
-"""Filter, mit denen der Chat den Abruf aus einer Wissensquelle einschränkt (z. B. nur offene Tickets).
+"""Filter, mit denen der Chat den Abruf aus einer Wissensquelle einschränkt (z. B. nur offene Tickets von Anna).
 
-Jeder Adapter schreibt den Zustand eines Dokuments vereinheitlicht in ``metadata_json["doc_state"]``
-(``open`` oder ``closed``); der Abruf filtert nur auf dieses Feld. Ein weiteres System bekommt den Filter, indem
-sein Adapter das Feld setzt und sein Quelltyp hier eingetragen wird – der gemeinsame Teil bleibt unverändert.
-So muss weder das Modell noch die Suche erkennen, ob nach offenen oder geschlossenen Einträgen gefragt ist.
+Jeder Adapter schreibt die Merkmale eines Dokuments in ``metadata_json``; ein Filter nennt nur das Feld und ob es eine
+Liste ist. Ein weiteres System oder Merkmal kommt dazu, indem sein Adapter das Feld setzt und es hier eingetragen wird –
+Abruf, Werteliste und Chat-Menü bleiben unverändert. So muss weder das Modell noch die Suche erkennen, ob nach offenen
+Tickets oder einem bestimmten Bearbeiter gefragt ist.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 STATE_FIELD = "doc_state"
 STATE_VALUES = ("open", "closed")
+MAX_VALUE_LENGTH = 200
 
-# Filter je Quelltyp (kleingeschrieben) und ihre erlaubten Werte.
-FILTERS_BY_SOURCE_TYPE: dict[str, dict[str, tuple[str, ...]]] = {
-    "jira": {"state": STATE_VALUES},
-    "gitlabissues": {"state": STATE_VALUES},
+
+@dataclass(frozen=True)
+class DocumentFilter:
+    name: str
+    field: str
+    # Feste Werte (etwa Status offen/geschlossen); leer heißt: Werte kommen aus dem Index der Quelle.
+    values: tuple[str, ...] = ()
+    # Das Feld enthält eine Liste (Labels, mehrere Bearbeiter); ein Dokument passt, wenn der Wert darin vorkommt.
+    multi: bool = False
+
+
+STATE = DocumentFilter("state", STATE_FIELD, STATE_VALUES)
+
+# Filter je Quelltyp (kleingeschrieben), in der Reihenfolge des Chat-Menüs.
+FILTERS_BY_SOURCE_TYPE: dict[str, tuple[DocumentFilter, ...]] = {
+    "jira": (
+        STATE,
+        DocumentFilter("assignee", "assignee"),
+        DocumentFilter("priority", "priority"),
+        DocumentFilter("issue_type", "issue_type"),
+        DocumentFilter("label", "labels", multi=True),
+        DocumentFilter("component", "components", multi=True),
+    ),
+    "gitlabissues": (
+        STATE,
+        DocumentFilter("assignee", "assignees", multi=True),
+        DocumentFilter("label", "labels", multi=True),
+        DocumentFilter("milestone", "milestone"),
+    ),
+    "confluence": (
+        DocumentFilter("space", "space_key"),
+        DocumentFilter("ancestor", "ancestors", multi=True),
+        DocumentFilter("label", "labels", multi=True),
+        DocumentFilter("author", "author"),
+    ),
 }
 
 # Vor Einführung von doc_state indizierte Einträge: Rohfeld und Rohwerte je vereinheitlichtem Zustand.
@@ -23,18 +57,26 @@ LEGACY_STATE_FIELDS: dict[str, tuple[str, dict[str, tuple[str, ...]]]] = {
 }
 
 
-def filters_for_source_type(source_type: str | None) -> dict[str, tuple[str, ...]]:
-    return FILTERS_BY_SOURCE_TYPE.get((source_type or "").lower(), {})
+def filters_for_source_type(source_type: str | None) -> tuple[DocumentFilter, ...]:
+    return FILTERS_BY_SOURCE_TYPE.get((source_type or "").lower(), ())
+
+
+def filter_named(source_type: str | None, name: str) -> DocumentFilter | None:
+    return next((spec for spec in filters_for_source_type(source_type) if spec.name == name), None)
 
 
 def clean_filters(source_type: str | None, filters: dict | None) -> dict[str, str]:
     """Nur Filter, die der Quelltyp kennt, mit erlaubtem Wert; alles andere fällt weg."""
-    allowed = filters_for_source_type(source_type)
-    return {
-        name: str(value)
-        for name, value in (filters or {}).items()
-        if name in allowed and str(value) in allowed[name]
-    }
+    cleaned: dict[str, str] = {}
+    for name, value in (filters or {}).items():
+        spec = filter_named(source_type, name)
+        text = str(value).strip() if value is not None else ""
+        if not spec or not text or len(text) > MAX_VALUE_LENGTH:
+            continue
+        if spec.values and text not in spec.values:
+            continue
+        cleaned[name] = text
+    return cleaned
 
 
 def legacy_state_values(source_type: str | None, state: str) -> tuple[str, tuple[str, ...]] | None:
@@ -62,3 +104,24 @@ def gitlab_state(state: str | None) -> str | None:
     if state == "closed":
         return "closed"
     return None
+
+
+def person_name(person: dict | None) -> str | None:
+    """Anzeigename einer Person aus Jira/GitLab/Confluence (displayName, name oder username)."""
+    if not isinstance(person, dict):
+        return None
+    for key in ("displayName", "name", "username", "publicName"):
+        value = person.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
+def named_values(items) -> list[str]:
+    """Namen aus einer Liste von Strings oder Objekten mit ``name`` (Jira-Komponenten, Confluence-Labels)."""
+    names: list[str] = []
+    for item in items or []:
+        value = item.get("name") if isinstance(item, dict) else item
+        if isinstance(value, str) and value.strip() and value.strip() not in names:
+            names.append(value.strip())
+    return names

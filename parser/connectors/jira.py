@@ -28,7 +28,7 @@ import httpx
 
 from connectors.base import BaseConnector, Document
 from connectors.http_retry import request_with_retry
-from codena_models.document_filters import STATE_FIELD, jira_state
+from codena_models.document_filters import STATE_FIELD, jira_state, named_values, person_name
 
 
 class JiraConnector(BaseConnector):
@@ -176,7 +176,7 @@ class JiraConnector(BaseConnector):
             "jql": jql,
             "startAt": start,
             "maxResults": limit,
-            "fields": "summary,description,comment,status,priority,assignee",
+            "fields": "summary,description,comment,status,priority,assignee,issuetype,labels,components",
         }
         paths = (
             [self._search_path]
@@ -231,11 +231,35 @@ class JiraConnector(BaseConnector):
         status = fields.get("status") if isinstance(fields.get("status"), dict) else {}
         status_name = status.get("name") or ""
         state = jira_state(status)
+        # Merkmale für die Chat-Filter (codena_models.document_filters) und als Text für die Suche.
+        traits = {
+            "assignee": person_name(fields.get("assignee")),
+            "priority": person_name(fields.get("priority")),
+            "issue_type": person_name(fields.get("issuetype")),
+        }
+        traits = {name: value for name, value in traits.items() if value}
+        lists = {
+            "labels": named_values(fields.get("labels")),
+            "components": named_values(fields.get("components")),
+        }
+        lists = {name: values for name, values in lists.items() if values}
+        trait_lines = "".join(
+            f"{label}: {value}\n"
+            for label, value in (
+                ("Type", traits.get("issue_type")),
+                ("Priority", traits.get("priority")),
+                ("Assignee", traits.get("assignee") or "Unassigned"),
+                ("Labels", ", ".join(lists.get("labels", []))),
+                ("Components", ", ".join(lists.get("components", []))),
+            )
+            if value
+        )
 
         content = (
             f"Jira Issue: {key}\n"
             f"Summary: {summary}\n"
             f"Status: {status_name}\n"
+            f"{trait_lines}"
             f"Description: {description_text}\n"
             f"{comments_text}"
         )
@@ -252,6 +276,8 @@ class JiraConnector(BaseConnector):
                 "issue_key": key,
                 **({"status": status_name} if status_name else {}),
                 **({STATE_FIELD: state} if state else {}),
+                **traits,
+                **lists,
             },
         )
 

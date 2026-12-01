@@ -105,6 +105,36 @@ async def test_confluence_connector_fetches_page_as_plaintext(db_session, test_s
 
 
 @pytest.mark.anyio
+async def test_confluence_page_carries_labels_and_last_editor_for_the_chat_filters(
+    db_session, test_source
+):
+    connector = ConfluenceConnector(test_source.id)
+    connector.source = test_source
+    page = _page()
+    page["version"]["by"] = {"displayName": "Anna Berg"}
+    page["metadata"] = {"labels": {"results": [{"name": "runbook"}, {"name": "betrieb"}]}}
+    page["ancestors"] = [{"title": "Betrieb"}]
+
+    async def mock_get(url, **kwargs):
+        resp = MagicMock()
+        resp.raise_for_status = MagicMock()
+        resp.json = MagicMock(
+            return_value={"results": []}
+            if "child/attachment" in url
+            else {"results": [page], "_links": {}}
+        )
+        return resp
+
+    with patch_http(mock_get):
+        docs = [doc async for doc in connector.fetch_documents()]
+
+    meta = docs[0]["extra_meta"]
+    assert meta["labels"] == ["runbook", "betrieb"]
+    assert meta["author"] == "Anna Berg"
+    assert meta["space_key"] == "DOCS" and meta["ancestors"] == ["Betrieb"]
+
+
+@pytest.mark.anyio
 async def test_confluence_connector_skips_unchanged_page_since_last_sync(db_session, test_source):
     test_source.last_synced_at = datetime(2026, 7, 15, tzinfo=timezone.utc)
     db_session.add(

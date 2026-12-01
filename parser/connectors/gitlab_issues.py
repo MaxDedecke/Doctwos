@@ -6,7 +6,7 @@ import httpx
 
 from connectors.base import BaseConnector, Document
 from connectors.http_retry import request_with_retry
-from codena_models.document_filters import STATE_FIELD, gitlab_state
+from codena_models.document_filters import STATE_FIELD, gitlab_state, person_name
 
 
 class GitLabIssuesConnector(BaseConnector):
@@ -86,7 +86,8 @@ class GitLabIssuesConnector(BaseConnector):
                     title = issue.get("title") or ""
                     content = (
                         f"GitLab Issue #{iid}: {title}\nState: {issue.get('state', '')}\n"
-                        f"Labels: {', '.join(issue.get('labels') or [])}\n\n"
+                        f"Labels: {', '.join(issue.get('labels') or [])}\n"
+                        f"Assignees: {', '.join(_assignees(issue)) or 'Unassigned'}\n\n"
                         f"{issue.get('description') or ''}\n\n" + "\n\n".join(notes)
                     )
                     yield Document(
@@ -105,6 +106,16 @@ class GitLabIssuesConnector(BaseConnector):
                                 else {}
                             ),
                             "labels": issue.get("labels") or [],
+                            **(
+                                {"assignees": assignees}
+                                if (assignees := _assignees(issue))
+                                else {}
+                            ),
+                            **(
+                                {"milestone": milestone}
+                                if (milestone := (issue.get("milestone") or {}).get("title"))
+                                else {}
+                            ),
                             "updated_at": issue.get("updated_at"),
                             "comment_count": len(notes),
                         },
@@ -125,3 +136,14 @@ class GitLabIssuesConnector(BaseConnector):
         # (etwa nach einer Rechteänderung am Token) löscht nicht den ganzen Ticketbestand.
         if self._remove_orphans(self._complete_keys):
             self.has_changes = True
+
+
+def _assignees(issue: dict) -> list[str]:
+    """Namen aller Bearbeiter; ältere GitLab-Versionen liefern nur ``assignee``."""
+    people = issue.get("assignees") or ([issue["assignee"]] if issue.get("assignee") else [])
+    names: list[str] = []
+    for person in people:
+        name = person_name(person)
+        if name and name not in names:
+            names.append(name)
+    return names

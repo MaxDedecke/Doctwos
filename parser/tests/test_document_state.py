@@ -58,5 +58,60 @@ async def test_gitlab_issue_state_is_unified(monkeypatch):
 
 def test_only_known_filters_with_allowed_values_survive():
     assert clean_filters("Jira", {"state": "open"}) == {"state": "open"}
-    assert clean_filters("Jira", {"state": "maybe", "priority": "high"}) == {}
-    assert clean_filters("Confluence", {"state": "open"}) == {}
+    assert clean_filters("Jira", {"state": "maybe", "priority": "High"}) == {"priority": "High"}
+    assert clean_filters("Jira", {"assignee": "  ", "sprint": "7", "label": "x" * 201}) == {}
+    assert clean_filters("Confluence", {"state": "open", "space": "OPS"}) == {"space": "OPS"}
+    assert clean_filters("Folder", {"state": "open"}) == {}
+
+
+def test_jira_issue_carries_assignee_priority_type_labels_and_components():
+    raw = _jira_issue({"name": "Offen", "statusCategory": {"key": "new"}})
+    raw["fields"].update(
+        assignee={"displayName": "Anna Berg", "name": "aberg"},
+        priority={"name": "High"},
+        issuetype={"name": "Bug"},
+        labels=["ui", "ui", "login"],
+        components=[{"name": "Console"}],
+    )
+    built = JiraConnector.__new__(JiraConnector)._build_document(raw, "https://jira.example")
+
+    meta = built["extra_meta"]
+    assert meta["assignee"] == "Anna Berg"
+    assert meta["priority"] == "High" and meta["issue_type"] == "Bug"
+    assert meta["labels"] == ["ui", "login"] and meta["components"] == ["Console"]
+    assert "Assignee: Anna Berg" in built["content"] and "Priority: High" in built["content"]
+
+
+def test_unassigned_jira_issue_says_so_in_the_text_but_has_no_assignee_field():
+    built = JiraConnector.__new__(JiraConnector)._build_document(
+        _jira_issue(None), "https://jira.example"
+    )
+    assert "assignee" not in built["extra_meta"] and "labels" not in built["extra_meta"]
+    assert "Assignee: Unassigned" in built["content"]
+
+
+@pytest.mark.anyio
+async def test_gitlab_issue_carries_assignees_and_milestone(monkeypatch):
+    def handler(request):
+        if request.url.path.endswith("/notes"):
+            return httpx.Response(200, json=[])
+        return httpx.Response(
+            200,
+            json=[
+                issue(
+                    1,
+                    assignees=[{"name": "Anna Berg"}, {"name": "Ben Ott"}],
+                    milestone={"title": "1.2"},
+                ),
+                issue(2, assignee={"name": "Cem Aydin"}),
+                issue(3),
+            ],
+            headers={"X-Next-Page": ""},
+        )
+
+    docs = [doc async for doc in connector(monkeypatch, handler).fetch_documents()]
+
+    assert docs[0]["extra_meta"]["assignees"] == ["Anna Berg", "Ben Ott"]
+    assert docs[0]["extra_meta"]["milestone"] == "1.2"
+    assert docs[1]["extra_meta"]["assignees"] == ["Cem Aydin"]
+    assert "assignees" not in docs[2]["extra_meta"] and "milestone" not in docs[2]["extra_meta"]

@@ -72,6 +72,7 @@ from core.projects import (
     get_visible_project_ids,
 )
 from core.tracing import get_trace_id
+from services import document_filters
 from services.job_control import send_tracked_task
 from services.source_file_text import indexed_text, read_source_text
 from services.web_documents import is_web_source
@@ -428,6 +429,26 @@ def resolve_knowledge_source_url(
         raise HTTPException(status_code=404, detail="Wissensquelle nicht gefunden")
     assert_knowledge_source_visible(db_source, user, db)
     return resolve_web_document(db, user, db_source, url, source_http_verify(db_source.spaces))
+
+
+@router.get("/{source_id}/filter-values/{name}")
+def get_document_filter_values(
+    source_id: int,
+    name: str,
+    q: str = "",
+    limit: int = document_filters.MAX_LISTED_VALUES,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Werte eines Chat-Filters der Quelle (z. B. Bearbeiter), häufigste zuerst; ``q`` sucht darin."""
+    db_source = db.query(KnowledgeSource).filter(KnowledgeSource.id == source_id).first()
+    if not db_source:
+        raise HTTPException(status_code=404, detail="Wissensquelle nicht gefunden")
+    assert_knowledge_source_visible(db_source, user, db)
+    values = document_filters.filter_values(db, db_source, name, q, limit)
+    if values is None:
+        raise HTTPException(status_code=404, detail="Filter für diese Quelle unbekannt")
+    return {"name": name, "values": values}
 
 
 @web_asset_router.get("/{source_id}/web-asset")
