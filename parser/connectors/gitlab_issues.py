@@ -6,6 +6,7 @@ import httpx
 
 from connectors.base import BaseConnector, Document
 from connectors.http_retry import request_with_retry
+from codena_models.document_filters import STATE_FIELD, gitlab_state
 
 
 class GitLabIssuesConnector(BaseConnector):
@@ -98,6 +99,11 @@ class GitLabIssuesConnector(BaseConnector):
                             "project_id": project_id,
                             "issue_iid": iid,
                             "state": issue.get("state"),
+                            **(
+                                {STATE_FIELD: gitlab_state(issue.get("state"))}
+                                if gitlab_state(issue.get("state"))
+                                else {}
+                            ),
                             "labels": issue.get("labels") or [],
                             "updated_at": issue.get("updated_at"),
                             "comment_count": len(notes),

@@ -28,6 +28,7 @@ import httpx
 
 from connectors.base import BaseConnector, Document
 from connectors.http_retry import request_with_retry
+from codena_models.document_filters import STATE_FIELD, jira_state
 
 
 class JiraConnector(BaseConnector):
@@ -227,10 +228,14 @@ class JiraConnector(BaseConnector):
 
         description_text = self._extract_text(fields.get("description"))
         comments_text = self._extract_comments(fields.get("comment", {}).get("comments", []))
+        status = fields.get("status") if isinstance(fields.get("status"), dict) else {}
+        status_name = status.get("name") or ""
+        state = jira_state(status)
 
         content = (
             f"Jira Issue: {key}\n"
             f"Summary: {summary}\n"
+            f"Status: {status_name}\n"
             f"Description: {description_text}\n"
             f"{comments_text}"
         )
@@ -243,7 +248,11 @@ class JiraConnector(BaseConnector):
             # Jira-Issues verwenden den Issue-Key als storage_key, nicht den Titel —
             # der Key ist stabiler und garantiert eindeutig pro Projekt
             storage_key=key,
-            extra_meta={"issue_key": key},
+            extra_meta={
+                "issue_key": key,
+                **({"status": status_name} if status_name else {}),
+                **({STATE_FIELD: state} if state else {}),
+            },
         )
 
     def _extract_text(self, node) -> str:

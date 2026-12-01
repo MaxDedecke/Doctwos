@@ -27,6 +27,7 @@ from codena_models.database import (
     User,
 )
 from services.standard_chat import stream_standard_rag_events as stream_standard_rag_events
+from services import document_filters
 from services.graph_retrieval import expand_chunks_with_graph
 from services.ollama_client import embed_text
 from services.chat_context_formatting import chunk_header as chunk_header, _format_chunk_context
@@ -479,6 +480,7 @@ async def retrieve_chat_context(
     pinned_entity_id: Optional[int] = None,
     embedding_model: Optional[str] = None,
     embedding_profile: Optional[Any] = None,
+    source_filters: Optional[dict] = None,
 ) -> ChatRetrieval:
     """Embed a chat question and assemble its permission-scoped context.
 
@@ -623,11 +625,28 @@ async def retrieve_chat_context(
             base_query = in_file_scope(
                 db.query(DocumentChunk).filter(DocumentChunk.source_id == source_id, model_filter)
             )
+            # Vom Nutzer gesetzter Filter der Quelle (z. B. nur offene Tickets) gilt schon in der Suche.
+            focused = db.get(KnowledgeSource, source_id)
+            filters = document_filters.active_filters(focused, source_filters)
+            clause = document_filters.filter_clause(focused.type, filters) if filters else None
+            if clause is not None:
+                base_query = base_query.filter(clause)
             results = hybrid_chunk_search(base_query, query_embedding, query_text, 4)
             results = keep_file_scope(
                 gate_graph_neighbors(db, expand_chunks_with_graph(db, results), project_id)
             )
+            if filters:
+                results = [
+                    row
+                    for row in results
+                    if row.source_id != source_id
+                    or document_filters.chunk_matches(row, focused.type, filters)
+                ]
             context = "\n\n".join(_format_chunk_context(row, "File") for row in results)
+            if filters:
+                context = (
+                    document_filters.prompt_note(focused.name, filters, len(results)) + context
+                )
         elif project_id:
             project_source_ids = [
                 row.id

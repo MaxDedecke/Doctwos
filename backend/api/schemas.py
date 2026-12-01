@@ -113,6 +113,8 @@ class ChatRequest(BaseModel):
     edit_of_message_id: Optional[int] = None
     # Erneut beantworten: dieselbe gespeicherte Nutzerfrage, deren Antwort fehlschlug (keine Antwort gespeichert).
     rerun_of_question_id: Optional[int] = None
+    # Filter der fokussierten Wissensquelle, z. B. {"state": "open"} (codena_models.document_filters).
+    source_filters: Optional[Dict[str, str]] = None
     # Anhänge einer neuen oder bearbeiteten Frage (services/chat_attachments.py).
     attachments: Optional[list[ChatAttachment]] = None
 

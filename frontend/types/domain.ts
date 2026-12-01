@@ -46,6 +46,10 @@ export interface KnowledgeSource {
   progress_message?: string | null;
   context_note?: string | null;
   embedding_model?: string | null;
+  /** Filter, die der Chat für diese Quelle anbietet, z. B. { state: ['open', 'closed'] }. */
+  document_filters?: Record<string, string[]>;
+  /** Im Chat gewählte Filterwerte (nur Oberfläche, reist mit dem Fokus einer Frage). */
+  filters?: Record<string, string> | null;
   last_synced_at?: string | null;
 }
 /** Navigation projections may omit the database ID; unresolved entities can have no source line. */
@@ -361,6 +365,7 @@ export interface ChatRequest {
   retry_of_message_id?: number;
   edit_of_message_id?: number;
   rerun_of_question_id?: number;
+  source_filters?: Record<string, string> | null;
 }
 export type ChatStreamEvent =
   | { type: 'session'; session_id: number; session_uuid?: string; session_title?: string; user_message_id?: number }

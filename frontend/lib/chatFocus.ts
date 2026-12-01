@@ -9,6 +9,8 @@ export interface ChatFocusProject {
 export interface ChatFocusSource {
   id: FocusId;
   name?: string | null;
+  /** Filter der Quelle für den Abruf, z. B. { state: 'open' } (Backend: codena_models.document_filters). */
+  filters?: Record<string, string> | null;
 }
 
 export interface ChatPinnedFocus {
@@ -66,7 +68,13 @@ export function createChatTurnFocus(
 ): ChatTurnFocus {
   return {
     project: selectedProject ? { id: selectedProject.id, name: selectedProject.name } : null,
-    source: selectedSource ? { id: selectedSource.id, name: selectedSource.name } : null,
+    source: selectedSource
+      ? {
+        id: selectedSource.id,
+        name: selectedSource.name,
+        ...(selectedSource.filters && Object.keys(selectedSource.filters).length ? { filters: { ...selectedSource.filters } } : {}),
+      }
+      : null,
     pinned: pinnedCode ? normalizePinnedFocus(pinnedCode) : null,
   };
 }
@@ -141,6 +149,7 @@ export function chatFocusRequestFields(focus: ChatTurnFocus) {
   return {
     project_id: focus.project?.id ?? null,
     source_id: focus.source?.id ?? null,
+    source_filters: focus.source?.filters ?? null,
     pinned_file: focus.pinned?.filepath ?? null,
     pinned_line: focus.pinned?.line ?? null,
     pinned_end_line: focus.pinned?.endLine ?? null,

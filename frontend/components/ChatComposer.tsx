@@ -10,6 +10,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
@@ -55,6 +56,17 @@ export function ChatComposer({
   const [caret, setCaret] = useState(0);
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
+  // Statusfilter der fokussierten Quelle (z. B. nur offene Tickets); welche Filter es gibt, sagt der Server je Quelle.
+  const stateValues = selectedSource
+    ? (filteredSources.find(source => source.id === selectedSource.id)?.document_filters ?? selectedSource.document_filters)?.state
+    : undefined;
+  const chosenState = selectedSource?.filters?.state ?? null;
+  const setStateFilter = (value: string | null) => {
+    if (!selectedSource) return;
+    const { state: _previous, ...rest } = selectedSource.filters ?? {};
+    const filters = value ? { ...rest, state: value } : rest;
+    setSelectedSource({ ...selectedSource, filters: Object.keys(filters).length ? filters : null });
+  };
   const send = () => {
     handleSendChat(attachments.length ? attachments : undefined);
     setAttachments([]);
@@ -128,6 +140,11 @@ export function ChatComposer({
                 <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-ds-blue-500/10 border border-ds-blue-500/20 text-ds-blue-500 text-[0.625rem] font-semibold tracking-wide shadow-sm max-w-full">
                   <BookOpen className="w-3 h-3 text-ds-blue-400 shrink-0" />
                   <span className="truncate max-w-[140px] @sm/chat:max-w-[220px]">{t('chatView.sourceLabel', { name: selectedSource.name })}</span>
+                  {chosenState && (
+                    <span data-testid="chat-source-filter-chip" className="shrink-0 rounded-sm bg-ds-blue-500/15 px-1">
+                      {t('chatView.sourceFilterChip', { value: t(`chatView.sourceFilterState.${chosenState}`) })}
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => setSelectedSource(null)}
@@ -254,6 +271,20 @@ export function ChatComposer({
                       <div className="px-2 py-1.5 text-xs text-ds-zinc-500 italic">
                         {t('chatView.noKnowledgeSource')}
                       </div>
+                    )}
+                    {selectedSource && stateValues && stateValues.length > 0 && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel className="text-[0.5625rem] font-bold uppercase tracking-wider text-ds-zinc-500">
+                          {t('chatView.sourceFilterTitle', { name: selectedSource.name })}
+                        </DropdownMenuLabel>
+                        {[null, ...stateValues].map(value => (
+                          <DropdownMenuItem key={value ?? 'all'} className="text-xs gap-2" onClick={() => setStateFilter(value)}>
+                            <Check className={cn("w-3.5 h-3.5 shrink-0", chosenState === value ? "opacity-100" : "opacity-0")} />
+                            {value ? t(`chatView.sourceFilterState.${value}`) : t('chatView.sourceFilterAll')}
+                          </DropdownMenuItem>
+                        ))}
+                      </>
                     )}
                   </DropdownMenuContent>
                 </DropdownMenu>

@@ -2,6 +2,21 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ChatComposer, type ChatComposerProps } from './ChatComposer';
 
+// Radix öffnet Menüs über Pointer-Ereignisse, die jsdom nicht nachbildet; der Inhalt wird hier direkt gezeigt.
+vi.mock('@/components/ui/dropdown-menu', async () => {
+  const React = await import('react');
+  const pass = ({ children }: { children?: React.ReactNode }) => React.createElement(React.Fragment, null, children);
+  return {
+    DropdownMenu: pass,
+    DropdownMenuTrigger: pass,
+    DropdownMenuContent: ({ children }: { children?: React.ReactNode }) => React.createElement('div', { role: 'menu' }, children),
+    DropdownMenuLabel: ({ children }: { children?: React.ReactNode }) => React.createElement('div', null, children),
+    DropdownMenuSeparator: () => React.createElement('hr'),
+    DropdownMenuItem: ({ children, onClick }: { children?: React.ReactNode; onClick?: () => void }) =>
+      React.createElement('button', { type: 'button', role: 'menuitem', onClick }, children),
+  };
+});
+
 vi.mock('@/lib/i18n/LanguageContext', () => ({
   useLanguage: () => ({ t: (key: string) => key, language: 'de' }),
 }));
@@ -70,5 +85,37 @@ describe('ChatComposer attachments', () => {
 
     expect(handleSendChat).toHaveBeenCalledWith([{ name: 'job.log', content: 'IEF450I ABEND=S0C7' }]);
     expect(screen.queryByText('job.log')).toBeNull();
+  });
+});
+
+describe('ChatComposer source filter', () => {
+  const jira = { id: 7, name: 'Syncope Jira', type: 'Jira', document_filters: { state: ['open', 'closed'] } };
+
+  it('offers the status filter of the focused source and sets it on the source focus', async () => {
+    const setSelectedSource = vi.fn();
+    render(<ChatComposer {...props({ selectedSource: jira, filteredSources: [jira], setSelectedSource })} />);
+
+    fireEvent.click(await screen.findByText('chatView.sourceFilterState.open'));
+
+    expect(setSelectedSource).toHaveBeenCalledWith({ ...jira, filters: { state: 'open' } });
+  });
+
+  it('shows the chosen status on the source chip and clears it with "all"', async () => {
+    const setSelectedSource = vi.fn();
+    const focused = { ...jira, filters: { state: 'open' } };
+    render(<ChatComposer {...props({ selectedSource: focused, filteredSources: [jira], setSelectedSource })} />);
+
+    expect(screen.getByTestId('chat-source-filter-chip').textContent).toBe('chatView.sourceFilterChip');
+    fireEvent.click(await screen.findByText('chatView.sourceFilterAll'));
+
+    expect(setSelectedSource).toHaveBeenCalledWith({ ...jira, filters: null });
+  });
+
+  it('offers no status filter for sources without one', async () => {
+    const wiki = { id: 8, name: 'Wiki', type: 'Confluence', document_filters: {} };
+    render(<ChatComposer {...props({ selectedSource: wiki, filteredSources: [wiki] })} />);
+
+    expect(screen.getByText('chatView.noKnowledgeSource')).toBeTruthy();
+    expect(screen.queryByText('chatView.sourceFilterAll')).toBeNull();
   });
 });
