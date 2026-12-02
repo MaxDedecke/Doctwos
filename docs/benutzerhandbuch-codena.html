@@ -1,0 +1,1260 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Codena Benutzerhandbuch – alle Funktionen für Nutzerinnen, Nutzer, Projekt-Admins und Administration.">
+  <link rel="icon" href="assets/codena-icon.svg" type="image/svg+xml">
+  <title>Codena – Benutzerhandbuch</title>
+  <style>
+    @font-face { font-family: Archivo; src: url("assets/benutzerhandbuch/fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/benutzerhandbuch/fonts/space-grotesk.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+    @font-face { font-family: "IBM Plex Mono"; src: url("assets/benutzerhandbuch/fonts/plex-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "IBM Plex Mono"; src: url("assets/benutzerhandbuch/fonts/plex-mono-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+    @font-face { font-family: "IBM Plex Mono"; src: url("assets/benutzerhandbuch/fonts/plex-mono-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+    @font-face { font-family: Manrope; src: url("assets/benutzerhandbuch/fonts/manrope-800.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+    :root {
+      --canvas: #f3f7fc;
+      --paper: #ffffff;
+      --surface: #f7faff;
+      --ink: #172238;
+      --muted: #536176;
+      --line: rgba(23, 34, 56, .16);
+      --signal: #0064d2;
+      --violet: #7a2e8c;
+      --green: #1b7a4b;
+      --amber: #a45d00;
+      --gradient: linear-gradient(112deg, #e4002b 0%, #d60055 38%, #7047eb 68%, #0064d2 100%);
+      --pad: clamp(1.4rem, 5vw, 4.5rem);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); font: 16px/1.62 Archivo, Arial, sans-serif; -webkit-font-smoothing: antialiased; counter-reset: fig; }
+    h1, h2, h3, h4 { font-family: "Space Grotesk", Arial, sans-serif; line-height: 1.1; letter-spacing: -.022em; margin-top: 0; }
+    p { margin-top: 0; }
+    h1 { font-size: clamp(3.4rem, 8vw, 6.6rem); margin-bottom: .45rem; }
+    h2 { font-size: clamp(1.9rem, 3.6vw, 2.75rem); max-width: 24ch; margin-bottom: 1.1rem; }
+    h3 { font-size: 1.3rem; margin: 2.6rem 0 .6rem; }
+    h4 { font-size: 1.02rem; margin: 1.6rem 0 .35rem; }
+    a { color: var(--signal); text-underline-offset: .2em; }
+    code, kbd, .mono { font-family: "IBM Plex Mono", monospace; font-size: .86em; }
+    code { padding: .05rem .3rem; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); white-space: nowrap; }
+    pre { margin: 1rem 0 1.4rem; padding: 1rem 1.15rem; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: #0f1a2e; color: #e8eef8; font: 500 .82rem/1.6 "IBM Plex Mono", monospace; }
+    pre code { padding: 0; border: 0; background: none; color: inherit; white-space: pre; font-size: inherit; }
+    kbd { display: inline-block; min-width: 1.6em; padding: .05rem .4rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--paper); text-align: center; font-weight: 600; white-space: nowrap; }
+    ul, ol { padding-left: 1.25rem; }
+    li { margin-bottom: .3rem; }
+    li::marker { color: var(--signal); }
+
+    /* Rahmen: Inhaltsleiste links, Seite rechts */
+    .shell { display: grid; grid-template-columns: 18.5rem minmax(0, 1fr); max-width: 96rem; margin: 0 auto; }
+    .side { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 1.6rem 1.2rem 2.5rem 1.6rem; border-right: 1px solid var(--line); background: var(--surface); font-size: .84rem; }
+    .side-brand { display: flex; align-items: center; gap: .55rem; margin-bottom: 1.6rem; text-decoration: none; color: var(--ink); }
+    .side-brand img { width: 1.6rem; height: 1.6rem; }
+    .wordmark { font: 800 1.12rem Manrope, "Space Grotesk", sans-serif; letter-spacing: -.035em; }
+    .side-brand small { color: var(--muted); font: 600 .62rem "IBM Plex Mono", monospace; letter-spacing: .1em; text-transform: uppercase; }
+    .side h4 { margin: 1.5rem 0 .45rem; color: var(--muted); font: 600 .64rem "IBM Plex Mono", monospace; letter-spacing: .12em; text-transform: uppercase; }
+    .side ol { margin: 0; padding: 0; list-style: none; }
+    .side li { margin: 0; }
+    .side a { display: flex; gap: .5rem; padding: .26rem .45rem; border-radius: 6px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+    .side a:hover { background: rgba(0, 100, 210, .08); }
+    .side li a span { flex: 0 0 1.55rem; color: var(--signal); font: 600 .7rem/1.6 "IBM Plex Mono", monospace; }
+    .page { min-width: 0; background: var(--paper); }
+
+    /* Titelseite */
+    .cover { position: relative; min-height: 46rem; padding: var(--pad); display: flex; flex-direction: column; justify-content: space-between; background-color: #f9fbff; background-image: linear-gradient(rgba(0,100,210,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(0,100,210,.055) 1px, transparent 1px), linear-gradient(135deg, #f9fbff 0%, #eef4ff 100%); background-size: 2.25rem 2.25rem, 2.25rem 2.25rem, 100% 100%; }
+    .cover nav { display: flex; justify-content: space-between; gap: 1.5rem; align-items: center; font: 600 .74rem "IBM Plex Mono", monospace; letter-spacing: .09em; text-transform: uppercase; }
+    .cover-brand { display: flex; align-items: center; gap: .55rem; }
+    .cover-brand img { width: 1.8rem; height: 1.8rem; }
+    .cover-brand .wordmark { font-size: 1.2rem; text-transform: none; letter-spacing: -.035em; }
+    .cover-body { max-width: 60rem; padding-block: 6rem; }
+    .cover h1 { max-width: 11ch; }
+    .cover-mark { display: inline-block; width: .16em; height: .16em; margin-left: .09em; vertical-align: .02em; background: var(--gradient); }
+    .subtitle { max-width: 38rem; margin: 1.35rem 0 0; color: var(--muted); font-size: clamp(1.1rem, 2.2vw, 1.4rem); }
+    .cover-footer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
+    .cover-footer b { display: block; color: var(--ink); font: 600 .68rem "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+
+    /* Abschnitte */
+    .eyebrow { display: flex; align-items: center; gap: .6rem; margin-bottom: 1.1rem; color: var(--muted); font: 600 .72rem/1 "IBM Plex Mono", monospace; letter-spacing: .13em; text-transform: uppercase; }
+    .eyebrow::before { width: .56rem; height: .56rem; content: ""; background: var(--gradient); }
+    .lede { max-width: 50rem; color: var(--muted); font-size: clamp(1.05rem, 1.8vw, 1.2rem); margin-bottom: 2rem; }
+    .chapter { padding: 4rem var(--pad); border-top: 1px solid var(--line); }
+    .chapter > p, .chapter > ul, .chapter > ol, .chapter > .callout, .chapter > dl { max-width: 52rem; }
+    .chapter p, .chapter li { color: #26324a; }
+    .part { padding: 5.5rem var(--pad) 4.5rem; border-top: 1px solid var(--line); background: linear-gradient(135deg, #f9fbff 0%, #eef4ff 100%); }
+    .part .num { display: block; margin-bottom: 1rem; color: var(--signal); font: 600 .8rem "IBM Plex Mono", monospace; letter-spacing: .12em; text-transform: uppercase; }
+    .part h2 { font-size: clamp(2.6rem, 6vw, 4.6rem); max-width: 14ch; margin-bottom: 1rem; }
+    .part p { max-width: 40rem; margin: 0; color: var(--muted); font-size: 1.12rem; }
+
+    .roles { display: inline-flex; flex-wrap: wrap; gap: .35rem; margin: -.3rem 0 1.4rem; }
+    .role { padding: .2rem .5rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font: 600 .64rem "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+    .role.all { color: var(--green); border-color: rgba(27, 122, 75, .35); }
+    .role.padmin { color: var(--violet); border-color: rgba(122, 46, 140, .35); }
+    .role.admin { color: var(--signal); border-color: rgba(0, 100, 210, .35); }
+    .role.it { color: var(--amber); border-color: rgba(164, 93, 0, .35); }
+
+    .ui { font-weight: 600; color: var(--ink); }
+    .callout { position: relative; margin: 1.6rem 0; padding: 1.1rem 1.3rem 1.1rem 1.6rem; background: var(--surface); border: 1px solid var(--line); border-left: 0; border-radius: 0 8px 8px 0; }
+    .callout::before { position: absolute; inset: 0 auto 0 0; width: 4px; content: ""; background: var(--gradient); }
+    .callout p { margin: 0; }
+    .callout p + p { margin-top: .5rem; }
+    .callout b.k { display: block; margin-bottom: .3rem; color: var(--signal); font: 600 .68rem "IBM Plex Mono", monospace; letter-spacing: .1em; text-transform: uppercase; }
+    .callout.warn::before { background: var(--amber); }
+    .callout.warn b.k { color: var(--amber); }
+
+    .steps { margin: 1.2rem 0 1.6rem; padding: 0; list-style: none; counter-reset: st; max-width: 52rem; }
+    .steps li { position: relative; margin: 0; padding: .75rem 0 .75rem 3.2rem; border-top: 1px solid var(--line); }
+    .steps li:last-child { border-bottom: 1px solid var(--line); }
+    .steps li::before { position: absolute; left: 0; top: .82rem; counter-increment: st; content: counter(st, decimal-leading-zero); color: var(--signal); font: 600 .76rem "IBM Plex Mono", monospace; }
+
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 1.6rem 0 2rem; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+    .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .card { padding: 1.2rem 1.25rem; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--paper); }
+    .card b.t { display: block; margin-bottom: .3rem; font-family: "Space Grotesk", sans-serif; font-size: 1.02rem; }
+    .card .n { display: block; margin-bottom: 1.2rem; color: var(--signal); font: 600 .7rem "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+    .card p { margin: 0; color: var(--muted); font-size: .9rem; }
+
+    table { width: 100%; margin: 1.2rem 0 2rem; border-collapse: collapse; font-size: .9rem; }
+    th, td { padding: .7rem .8rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    thead th { border-bottom: 1px solid var(--ink); color: var(--muted); font: 600 .66rem "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+    td:first-child { font-weight: 600; white-space: nowrap; }
+    td.wrap { white-space: normal; }
+    td .muted, .muted { color: var(--muted); }
+    .yes { color: var(--green); font-weight: 600; }
+    .no { color: var(--muted); }
+
+    figure.shot { margin: 1.6rem 0 2.2rem; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); break-inside: avoid; }
+    figure.shot img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); background: #fff; }
+    figure.shot.narrow { max-width: 46rem; }
+    figure.shot.small { max-width: 34rem; }
+    figure.shot figcaption { padding: .7rem .95rem; color: var(--muted); font-size: .84rem; }
+    figure.shot figcaption::before { counter-increment: fig; content: "Abb. " counter(fig); margin-right: .6rem; color: var(--signal); font: 600 .68rem "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; align-items: start; }
+    .pair figure.shot { margin: 1rem 0 1.6rem; }
+
+    dl.glossary { display: grid; grid-template-columns: 13rem 1fr; gap: 0; border-top: 1px solid var(--line); max-width: none; }
+    dl.glossary dt, dl.glossary dd { margin: 0; padding: .7rem .2rem; border-bottom: 1px solid var(--line); }
+    dl.glossary dt { font-family: "Space Grotesk", sans-serif; font-weight: 600; }
+    dl.glossary dd { color: var(--muted); }
+
+    .faq { max-width: 52rem; border-top: 1px solid var(--line); }
+    .faq details { border-bottom: 1px solid var(--line); }
+    .faq summary { padding: .85rem 0; cursor: pointer; font-family: "Space Grotesk", sans-serif; font-weight: 600; }
+    .faq summary::marker { color: var(--signal); }
+    .faq details p, .faq details ul { margin: 0 0 1rem; color: var(--muted); }
+
+    .toc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 2rem; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+    .toc section { padding: 1.15rem; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .toc b { display: block; margin-bottom: .8rem; color: var(--signal); font: 600 .68rem "IBM Plex Mono", monospace; letter-spacing: .1em; text-transform: uppercase; }
+    .toc ol { margin: 0; padding: 0; list-style: none; }
+    .toc li { margin: 0 0 .28rem; font-size: .86rem; }
+    .toc a { color: var(--ink); text-decoration: none; }
+    .toc a span { display: inline-block; width: 1.7rem; color: var(--muted); font: 600 .7rem "IBM Plex Mono", monospace; }
+
+    .footer { padding: 2rem var(--pad); display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--line); color: var(--muted); background: var(--surface); font: 600 .68rem "IBM Plex Mono", monospace; letter-spacing: .07em; text-transform: uppercase; }
+
+    @media (max-width: 70rem) {
+      .shell { grid-template-columns: 1fr; }
+      .side { display: none; }
+      .toc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 48rem) {
+      .grid, .grid.two, .grid.four, .pair, .toc, .cover-footer { grid-template-columns: 1fr; }
+      dl.glossary { grid-template-columns: 1fr; }
+      dl.glossary dt { border-bottom: 0; padding-bottom: 0; }
+      td:first-child { white-space: normal; }
+    }
+    @media print {
+      @page { size: A4; margin: 14mm 13mm 16mm; }
+      html { font-size: 13px; }
+      body { background: #fff; }
+      .shell { display: block; max-width: none; }
+      .side { display: none; }
+      .cover { min-height: 255mm; break-after: page; padding: 0; }
+      .cover-body { padding-block: 40mm; }
+      .chapter { padding: 0 0 6mm; border-top: 0; break-before: page; }
+      .chapter.cont { break-before: auto; padding-top: 8mm; border-top: 1px solid var(--line); }
+      .part { min-height: 250mm; padding: 70mm 0 0; border: 0; break-before: page; break-after: page; background: #fff; }
+      .toc-page { break-before: page; padding: 0; border: 0; }
+      .toc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      figure.shot, .card, tr, .steps li, .callout, .faq details { break-inside: avoid; }
+      h2, h3, h4 { break-after: avoid; }
+      a { color: inherit; text-decoration: none; }
+      .faq details > *:not(summary) { display: block; }
+      pre { white-space: pre-wrap; }
+      .footer { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Inhalt">
+    <a class="side-brand" href="#top"><img src="assets/codena-icon.svg" alt=""><span><span class="wordmark">Codena</span><br><small>Benutzerhandbuch</small></span></a>
+    <h4>Teil I · Grundlagen</h4>
+    <ol>
+      <li><a href="#handbuch"><span>01</span>Über dieses Handbuch</a></li>
+      <li><a href="#ueberblick"><span>02</span>Codena im Überblick</a></li>
+      <li><a href="#anmelden"><span>03</span>Anmelden und Konto</a></li>
+      <li><a href="#arbeitsraum"><span>04</span>Der Arbeitsraum</a></li>
+    </ol>
+    <h4>Teil II · Arbeiten</h4>
+    <ol>
+      <li><a href="#suche"><span>05</span>Projekt wählen und suchen</a></li>
+      <li><a href="#chat"><span>06</span>Chat</a></li>
+      <li><a href="#code-viewer"><span>07</span>Code-Viewer</a></li>
+      <li><a href="#doku-viewer"><span>08</span>Doku Viewer</a></li>
+      <li><a href="#web-viewer"><span>09</span>Web Viewer</a></li>
+      <li><a href="#wissensgraph"><span>10</span>Wissensgraph</a></li>
+      <li><a href="#ablauf"><span>11</span>Ablauf-View</a></li>
+      <li><a href="#abhaengigkeiten"><span>12</span>Abhängigkeiten-View</a></li>
+      <li><a href="#link-manager"><span>13</span>Link Manager und Topics</a></li>
+      <li><a href="#erkenntnisse"><span>14</span>Erkenntnisse</a></li>
+      <li><a href="#hinweise"><span>15</span>Meine Hinweise</a></li>
+      <li><a href="#aenderung"><span>16</span>Änderungspaket und CI</a></li>
+      <li><a href="#job-center"><span>17</span>Job-Center</a></li>
+      <li><a href="#ide"><span>18</span>Codena in der IDE</a></li>
+    </ol>
+    <h4>Teil III · Projekte und Quellen</h4>
+    <ol>
+      <li><a href="#projekte"><span>19</span>Projekte verwalten</a></li>
+      <li><a href="#quellen"><span>20</span>Wissensquellen anbinden</a></li>
+      <li><a href="#buildprofil"><span>21</span>Buildprofil und Preflight</a></li>
+      <li><a href="#erkennung"><span>22</span>Was Codena im Code erkennt</a></li>
+      <li><a href="#ci"><span>23</span>CI-Anbindung einrichten</a></li>
+    </ol>
+    <h4>Teil IV · Administration</h4>
+    <ol>
+      <li><a href="#nutzer"><span>24</span>Nutzer, Teams und Rollen</a></li>
+      <li><a href="#sso"><span>25</span>Single Sign-On</a></li>
+      <li><a href="#ki"><span>26</span>KI-Modelle</a></li>
+      <li><a href="#status"><span>27</span>Logs, Status, Diagnose</a></li>
+      <li><a href="#evaluation"><span>28</span>Evaluation</a></li>
+      <li><a href="#layout"><span>29</span>Layout &amp; Design</a></li>
+      <li><a href="#corporate"><span>30</span>Corporate Branding</a></li>
+      <li><a href="#betrieb"><span>31</span>Betrieb</a></li>
+    </ol>
+    <h4>Anhang</h4>
+    <ol>
+      <li><a href="#sicherheit"><span>A</span>Datenschutz und Sicherheit</a></li>
+      <li><a href="#grenzen"><span>B</span>Grenzen und Richtwerte</a></li>
+      <li><a href="#tasten"><span>C</span>Tastenkürzel</a></li>
+      <li><a href="#faq"><span>D</span>Fehlerbehebung</a></li>
+      <li><a href="#glossar"><span>E</span>Glossar</a></li>
+    </ol>
+  </nav>
+
+  <main class="page" id="top">
+    <section class="cover" aria-label="Titelseite">
+      <nav><span class="cover-brand"><img src="assets/codena-icon.svg" alt=""><span class="wordmark">Codena</span></span><span>Benutzerhandbuch · Stand Dezember 2026</span></nav>
+      <div class="cover-body">
+        <div class="eyebrow">Benutzerhandbuch</div>
+        <h1>Codena verstehen und nutzen<span class="cover-mark" aria-hidden="true"></span></h1>
+        <p class="subtitle">Alle Funktionen von Codena – vom ersten Login über Chat, Code-Viewer und Wissensgraph bis zur Anbindung von Wissensquellen, Administration und Betrieb.</p>
+      </div>
+      <div class="cover-footer">
+        <div><b>Für</b>Nutzerinnen und Nutzer, Projekt-Admins, Administration und IT-Betrieb</div>
+        <div><b>Produkt</b>On-Premise Code- und Wissensassistent</div>
+        <div><b>Version</b>Codena, Stand Dezember 2026</div>
+      </div>
+    </section>
+
+    <section class="chapter toc-page" aria-label="Inhaltsverzeichnis">
+      <div class="eyebrow">Inhalt</div>
+      <h2>Was Sie in diesem Handbuch finden</h2>
+      <div class="toc">
+        <section><b>Teil I · Grundlagen</b><ol>
+          <li><a href="#handbuch"><span>01</span>Über dieses Handbuch</a></li>
+          <li><a href="#ueberblick"><span>02</span>Codena im Überblick</a></li>
+          <li><a href="#anmelden"><span>03</span>Anmelden und Konto</a></li>
+          <li><a href="#arbeitsraum"><span>04</span>Der Arbeitsraum</a></li>
+        </ol></section>
+        <section><b>Teil II · Arbeiten</b><ol>
+          <li><a href="#suche"><span>05</span>Projekt wählen und suchen</a></li>
+          <li><a href="#chat"><span>06</span>Chat</a></li>
+          <li><a href="#code-viewer"><span>07</span>Code-Viewer</a></li>
+          <li><a href="#doku-viewer"><span>08</span>Doku Viewer</a></li>
+          <li><a href="#web-viewer"><span>09</span>Web Viewer</a></li>
+          <li><a href="#wissensgraph"><span>10</span>Wissensgraph</a></li>
+          <li><a href="#ablauf"><span>11</span>Ablauf-View</a></li>
+          <li><a href="#abhaengigkeiten"><span>12</span>Abhängigkeiten-View</a></li>
+          <li><a href="#link-manager"><span>13</span>Link Manager und Topics</a></li>
+          <li><a href="#erkenntnisse"><span>14</span>Erkenntnisse</a></li>
+          <li><a href="#hinweise"><span>15</span>Meine Hinweise</a></li>
+          <li><a href="#aenderung"><span>16</span>Änderungspaket und CI</a></li>
+          <li><a href="#job-center"><span>17</span>Job-Center</a></li>
+          <li><a href="#ide"><span>18</span>Codena in der IDE</a></li>
+        </ol></section>
+        <section><b>Teil III · Projekte und Quellen</b><ol>
+          <li><a href="#projekte"><span>19</span>Projekte verwalten</a></li>
+          <li><a href="#quellen"><span>20</span>Wissensquellen anbinden</a></li>
+          <li><a href="#buildprofil"><span>21</span>Buildprofil und Preflight</a></li>
+          <li><a href="#erkennung"><span>22</span>Was Codena im Code erkennt</a></li>
+          <li><a href="#ci"><span>23</span>CI-Anbindung einrichten</a></li>
+        </ol></section>
+        <section><b>Teil IV · Administration</b><ol>
+          <li><a href="#nutzer"><span>24</span>Nutzer, Teams und Rollen</a></li>
+          <li><a href="#sso"><span>25</span>Single Sign-On</a></li>
+          <li><a href="#ki"><span>26</span>KI-Modelle</a></li>
+          <li><a href="#status"><span>27</span>Logs, Status, Diagnose</a></li>
+          <li><a href="#evaluation"><span>28</span>Evaluation</a></li>
+          <li><a href="#layout"><span>29</span>Layout &amp; Design</a></li>
+          <li><a href="#corporate"><span>30</span>Corporate Branding</a></li>
+          <li><a href="#betrieb"><span>31</span>Betrieb</a></li>
+        </ol>
+        <b style="margin-top:1.2rem">Anhang</b><ol>
+          <li><a href="#sicherheit"><span>A</span>Datenschutz und Sicherheit</a></li>
+          <li><a href="#grenzen"><span>B</span>Grenzen und Richtwerte</a></li>
+          <li><a href="#tasten"><span>C</span>Tastenkürzel</a></li>
+          <li><a href="#faq"><span>D</span>Fehlerbehebung</a></li>
+          <li><a href="#glossar"><span>E</span>Glossar</a></li>
+        </ol></section>
+      </div>
+    </section>
+
+    <!-- ============================ TEIL I ============================ -->
+    <section class="part"><span class="num">Teil I</span><h2>Grundlagen</h2><p>Was Codena ist, wie Sie sich anmelden und wie der Arbeitsraum aufgebaut ist.</p></section>
+
+    <section class="chapter" id="handbuch">
+      <div class="eyebrow">01 · Über dieses Handbuch</div>
+      <h2>Ein Handbuch für alle, die mit Codena arbeiten</h2>
+      <p class="lede">Dieses Handbuch beschreibt alle Funktionen von Codena aus Sicht der Anwenderinnen und Anwender. Es ist so aufgebaut, dass Sie nur die Teile lesen müssen, die Ihre Rolle betreffen.</p>
+      <div class="grid four">
+        <div class="card"><span class="n">Teil I</span><b class="t">Grundlagen</b><p>Für alle: Begriffe, Anmeldung, Aufbau der Oberfläche.</p></div>
+        <div class="card"><span class="n">Teil II</span><b class="t">Arbeiten</b><p>Für alle: Chat, Suche, Ansichten, Erkenntnisse, Änderungspakete, IDE.</p></div>
+        <div class="card"><span class="n">Teil III</span><b class="t">Projekte und Quellen</b><p>Für Projekt-Admins: Projekte, Mitglieder, Wissensquellen, Buildprofil, CI.</p></div>
+        <div class="card"><span class="n">Teil IV</span><b class="t">Administration</b><p>Für Administration und IT-Betrieb: Nutzer, SSO, KI-Modelle, Betrieb.</p></div>
+      </div>
+      <h3>Kennzeichnung der Zielgruppe</h3>
+      <p>Am Anfang jedes Kapitels steht, wer die beschriebenen Funktionen nutzen kann:</p>
+      <p><span class="role all">Alle</span> jede angemeldete Person mit Zugriff auf das Projekt · <span class="role padmin">Projekt-Admin</span> Personen mit Admin-Rolle im jeweiligen Projekt · <span class="role admin">Administrator</span> globale Administration der Codena-Instanz · <span class="role it">IT-Betrieb</span> Personen, die den Server betreiben.</p>
+      <h3>Schreibweisen</h3>
+      <ul>
+        <li><span class="ui">Fett gesetzte Begriffe</span> sind Beschriftungen der Oberfläche, zum Beispiel <span class="ui">Neuer Chat</span>.</li>
+        <li><kbd>Strg</kbd> + <kbd>K</kbd> steht für eine Tastenkombination. Auf dem Mac gilt <kbd>Cmd</kbd> statt <kbd>Strg</kbd>.</li>
+        <li><code>Festbreitenschrift</code> kennzeichnet Dateinamen, Pfade, Konfigurationswerte und Codeobjekte.</li>
+        <li>Die Einstellungen öffnen Sie über das Zahnrad oben rechts. Dieses Handbuch nennt sie den <span class="ui">Konfigurationsdialog</span>; seine Bereiche heißen hier zum Beispiel „Konfigurationsdialog unter Wissensquellen“.</li>
+      </ul>
+      <div class="callout"><b class="k">Hinweis zu den Abbildungen</b><p>Die Abbildungen zeigen Codena mit öffentlich verfügbaren Beispielbeständen (unter anderem der COBOL-Beispielanwendung „AWS CardDemo“ und dem Java-Projekt „Apache Syncope“) im Hellmodus. Ihre Installation kann je nach Version, Corporate Branding und Berechtigungen abweichen. Server-Adressen und Modellnamen in den Abbildungen sind Beispiele.</p></div>
+    </section>
+
+    <section class="chapter" id="ueberblick">
+      <div class="eyebrow">02 · Codena im Überblick</div>
+      <h2>Fragen stellen, Belege prüfen, Zusammenhänge verfolgen</h2>
+      <p class="lede">Codena ist ein Wissensassistent für große, gewachsene Anwendungsbestände – insbesondere COBOL und Java. Er erschließt Programmcode, Dokumente, Wikis und Tickets und macht sie in einem gemeinsamen Arbeitsraum durchsuchbar, befragbar und navigierbar.</p>
+      <p>Sie stellen Fragen in natürlicher Sprache und erhalten Antworten mit klickbaren Quellen, die direkt zur Zeile im Originalcode oder zur Stelle im Dokument führen. Daneben können Sie Programme, Sections und Paragraphen, Klassen und Methoden, Aufrufketten, Datenflüsse und Abhängigkeiten in eigenen Ansichten verfolgen.</p>
+      <div class="grid four">
+        <div class="card"><span class="n">01 / Anbinden</span><b class="t">Wissen verbinden</b><p>Projekt-Admins verbinden Git-Repositories, Jira, Confluence, GitLab Issues, Ordner und Dokumente.</p></div>
+        <div class="card"><span class="n">02 / Erschließen</span><b class="t">Index aufbauen</b><p>Codena liest den Bestand im Hintergrund, erkennt Codeobjekte und ihre Beziehungen und baut eine semantische Suche auf.</p></div>
+        <div class="card"><span class="n">03 / Erkunden</span><b class="t">Fragen und navigieren</b><p>Chat, Suche, Code-Viewer, Graph und Ablaufansichten zeigen die Zusammenhänge.</p></div>
+        <div class="card"><span class="n">04 / Festhalten</span><b class="t">Wissen sichern</b><p>Geprüfte Aussagen werden als Erkenntnisse mit Belegen und Quellenstand im Team gepflegt.</p></div>
+      </div>
+      <h3>Grundbegriffe</h3>
+      <dl class="glossary">
+        <dt>Projekt</dt><dd>Der Arbeitsbereich für einen Bestand, zum Beispiel eine Anwendung oder ein Teilsystem. Ein Projekt bündelt seine Wissensquellen, Chats, Erkenntnisse und Verknüpfungen. Sie sehen nur Projekte, für die Sie freigeschaltet sind.</dd>
+        <dt>Allgemein</dt><dd>Der projektübergreifende Bereich in der Projektauswahl. Hier stellen Sie Fragen ohne Projektbezug.</dd>
+        <dt>Wissensquelle</dt><dd>Eine angebundene Quelle: ein Git-Repository, ein Jira- oder GitLab-Issue-Bestand, ein Confluence-Bereich, ein überwachter Ordner oder hochgeladene Dokumente.</dd>
+        <dt>Sync</dt><dd>Das Einlesen einer Wissensquelle in den Index. Nach dem ersten vollständigen Sync liest Codena bei weiteren Läufen nur Änderungen ein (Delta Sync).</dd>
+        <dt>Codeobjekt</dt><dd>Ein erkanntes Element im Code, etwa ein COBOL-Programm, eine Section, ein Paragraph, ein Copybook, ein Datenfeld, ein JCL-Step oder eine Java-Klasse oder -Methode. Jedes Codeobjekt trägt seine Start- und Endzeile in der Originaldatei.</dd>
+        <dt>Beleg / Quelle</dt><dd>Die konkrete Stelle (Datei und Zeile oder Dokumentabschnitt), auf die sich eine Aussage stützt.</dd>
+        <dt>Verknüpfung</dt><dd>Eine Beziehung zwischen Code und Dokumentation oder zwischen zwei Dokumenten, die Codena vorschlägt und Menschen bestätigen oder ablehnen.</dd>
+        <dt>Erkenntnis</dt><dd>Eine im Team gepflegte, belegte Aussage über den Bestand, die nach dem Vier-Augen-Prinzip freigegeben wird.</dd>
+        <dt>Team</dt><dd>Eine organisatorische Gruppe von Personen. Teams steuern, wer welche Projekte sehen darf.</dd>
+      </dl>
+      <div class="callout"><b class="k">Wichtig</b><p>Codena verkürzt den Weg von einer Frage zu belastbaren Quellen. Es ersetzt keine fachliche Prüfung: Antworten des Sprachmodells sind Zusammenfassungen. Verlässlich sind die verlinkten Belege – prüfen Sie wichtige Aussagen dort.</p></div>
+    </section>
+
+    <section class="chapter" id="anmelden">
+      <div class="eyebrow">03 · Anmelden und Konto</div>
+      <h2>Anmelden, Sitzung, eigenes Konto</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <p class="lede">Codena läuft im Browser. Ihre Administration nennt Ihnen die Adresse, unter der Codena in Ihrem Unternehmen erreichbar ist.</p>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/anmeldung.webp" width="1920" height="1080" alt="Anmeldeseite von Codena" loading="lazy"><figcaption>Anmeldeseite. Mit eingerichtetem Single Sign-On erscheint zusätzlich eine Schaltfläche für die Anmeldung über den Identity Provider; mit Corporate Branding auch Name, Logo, Hinweis und Links Ihres Unternehmens.</figcaption></figure>
+      <h3>Anmeldewege</h3>
+      <ul>
+        <li><span class="ui">Lokales Konto</span>: Benutzername und Passwort, die Ihre Administration für Sie angelegt hat.</li>
+        <li><span class="ui">Single Sign-On</span> (falls eingerichtet): Anmeldung über den Identity Provider Ihres Unternehmens, etwa Keycloak, Microsoft Entra ID oder Okta. Ihr Konto wird beim ersten Login automatisch angelegt.</li>
+      </ul>
+      <h3>Passwort und Schutz vor Fehlversuchen</h3>
+      <ul>
+        <li>Passwörter haben mindestens <b>12 Zeichen</b>.</li>
+        <li>Bei der ersten Anmeldung kann Codena einen Passwortwechsel verlangen.</li>
+        <li>Nach <b>5 Fehlversuchen</b> verlängert Codena die Wartezeit bis zum nächsten Versuch schrittweise auf bis zu eine Stunde. Ist Ihr Konto gesperrt, hebt die Administration die Sperre im Konfigurationsdialog unter Nutzer auf.</li>
+        <li>Eine Sitzung bleibt bis zu <b>14 Tage</b> gültig. Danach melden Sie sich erneut an.</li>
+      </ul>
+      <h3>Benutzerinfo und Abmelden</h3>
+      <div class="pair">
+        <div>
+          <p>Ein Klick auf Ihren Namen unten in der Seitenleiste öffnet die <span class="ui">Benutzerinfo</span> mit Benutzername, E-Mail-Adresse, Rolle, Anmeldeart (lokales Konto oder SSO), Ihren Teams, der letzten Anmeldung und dem Anlagedatum des Kontos.</p>
+          <p>Mit dem Pfeilsymbol daneben melden Sie sich ab.</p>
+          <p>Hell- und Dunkelmodus schalten Sie über das Mond- bzw. Sonnensymbol in der Kopfleiste um. Die Einstellung gilt für Ihren Browser.</p>
+        </div>
+        <figure class="shot"><img src="assets/benutzerhandbuch/benutzerinfo.webp" width="620" height="540" alt="Dialog Benutzerinfo" loading="lazy"><figcaption>Benutzerinfo mit Rolle, Anmeldeart und Teams.</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="chapter" id="arbeitsraum">
+      <div class="eyebrow">04 · Der Arbeitsraum</div>
+      <h2>Kopfleiste, Seitenleiste und bis zu vier Ansichten</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <p class="lede">Nach der Anmeldung öffnet sich der Arbeitsraum. Er besteht aus der Kopfleiste, der Seitenleiste links und einem Arbeitsbereich mit einer oder mehreren Ansichten nebeneinander.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/arbeitsraum.webp" width="1920" height="1080" alt="Arbeitsraum mit Chat-Startseite" loading="lazy"><figcaption>Der Arbeitsraum nach dem Start: Kopfleiste oben, Seitenleiste mit Chatverlauf links, Chat mit Vorschlagskarten in der Mitte.</figcaption></figure>
+      <h3>Kopfleiste</h3>
+      <table>
+        <thead><tr><th>Element</th><th>Funktion</th></tr></thead>
+        <tbody>
+          <tr><td>Projektauswahl</td><td class="wrap">Wechselt das aktive Projekt oder den Bereich „Allgemein“. Alle Ansichten folgen dem gewählten Projekt.</td></tr>
+          <tr><td>Geöffnetes Objekt</td><td class="wrap">Zeigt das aktuell fokussierte Codeobjekt (z. B. <code>COBIL00C · Programm</code>). Mit dem × heben Sie den Fokus auf.</td></tr>
+          <tr><td>Suche (Lupe)</td><td class="wrap">Globale Suche nach Programmen, Paragraphen, Dokumenten, Projekten und Quellen; auch mit <kbd>Strg</kbd> + <kbd>K</kbd>.</td></tr>
+          <tr><td>Ansicht</td><td class="wrap">Fügt dem Arbeitsbereich eine weitere Ansicht hinzu.</td></tr>
+          <tr><td>Glocke</td><td class="wrap"><span class="ui">Meine Hinweise</span> zu Erkenntnissen, die Sie betreffen (Kapitel 15).</td></tr>
+          <tr><td>Puls-Symbol</td><td class="wrap"><span class="ui">Job-Center</span> mit laufenden und abgeschlossenen Hintergrundjobs (Kapitel 17).</td></tr>
+          <tr><td>Teilen</td><td class="wrap"><span class="ui">Chat teilen (Link kopieren)</span> – kopiert einen Link auf den aktuellen Chat für Personen mit Zugriff auf das Projekt.</td></tr>
+          <tr><td>Graph-Symbol</td><td class="wrap">Öffnet den <span class="ui">Wissensgraph</span>. Codena fragt, ob Sie eine neue Sitzung starten oder in der aktuellen bleiben möchten.</td></tr>
+          <tr><td>Mond / Sonne</td><td class="wrap">Wechselt zwischen Dunkel- und Hellmodus.</td></tr>
+          <tr><td>Zahnrad</td><td class="wrap">Öffnet den Konfigurationsdialog. Welche Bereiche Sie darin sehen, hängt von Ihrer Rolle ab.</td></tr>
+        </tbody>
+      </table>
+      <h3>Seitenleiste</h3>
+      <ul>
+        <li><span class="ui">Neuer Chat</span> beginnt ein neues Gespräch im aktuellen Projekt.</li>
+        <li><span class="ui">Verlauf</span> listet Ihre bisherigen Chats im Projekt. Mit der Lupe durchsuchen Sie den Verlauf; über <span class="ui">Optionen</span> eines Eintrags benennen Sie ihn um, heften ihn oben an oder exportieren ihn als Markdown.</li>
+        <li><span class="ui">Wissensquellen</span> zeigt bis zu vier angepinnte Quellen mit ihrem Dateibaum. Angepinnt wird im Konfigurationsdialog unter Wissensquellen.</li>
+        <li>Unten stehen Ihr Name (öffnet die Benutzerinfo) und die Abmeldung. Die Seitenleiste lässt sich ein- und ausblenden.</li>
+      </ul>
+      <h3>Ansichten anordnen</h3>
+      <p>Der Arbeitsbereich zeigt bis zu <b>vier Ansichten</b> nebeneinander. Über <span class="ui">Ansicht</span> in der Kopfleiste fügen Sie eine hinzu, über das Auswahlmenü im Kopf einer Ansicht wechseln Sie deren Inhalt.</p>
+      <div class="pair">
+        <figure class="shot"><img src="assets/benutzerhandbuch/ansicht-menue.webp" width="720" height="420" alt="Menü Ansicht auswählen" loading="lazy"><figcaption>Menü <span class="ui">Ansicht</span>: eine weitere Ansicht hinzufügen.</figcaption></figure>
+        <figure class="shot"><img src="assets/benutzerhandbuch/panel-ansicht.webp" width="700" height="450" alt="Ansichtswahl im Kopf eines Panels" loading="lazy"><figcaption>Auswahl im Kopf einer Ansicht: Inhalt dieser Ansicht wechseln.</figcaption></figure>
+      </div>
+      <table>
+        <thead><tr><th>Ansicht</th><th>Wofür</th><th>Kapitel</th></tr></thead>
+        <tbody>
+          <tr><td>Chat</td><td class="wrap">Fragen stellen, Antworten mit Quellen erhalten</td><td>06</td></tr>
+          <tr><td>Code-Viewer</td><td class="wrap">Originalcode lesen, Objekte und Referenzen verfolgen</td><td>07</td></tr>
+          <tr><td>Doku Viewer</td><td class="wrap">Erschlossene Dokumente im Kontext lesen</td><td>08</td></tr>
+          <tr><td>Wissensgraph</td><td class="wrap">Code und Wissen als Netz erkunden</td><td>10</td></tr>
+          <tr><td>Ablauf-View</td><td class="wrap">Ausführungsfolge ab einem Einstiegspunkt</td><td>11</td></tr>
+          <tr><td>Abhängigkeiten-View</td><td class="wrap">Was ein Startpunkt nutzt und wer ihn nutzt, in Ebenen</td><td>12</td></tr>
+          <tr><td>Web Viewer</td><td class="wrap">Jira-, GitLab- und Confluence-Einträge lesen</td><td>09</td></tr>
+          <tr><td>Link Manager</td><td class="wrap">Verknüpfungen prüfen, Topics pflegen, Analysen</td><td>13</td></tr>
+          <tr><td>Erkenntnisse</td><td class="wrap">Belegte Aussagen im Team pflegen und prüfen</td><td>14</td></tr>
+        </tbody>
+      </table>
+      <h4>Bedienelemente im Kopf jeder Ansicht</h4>
+      <ul>
+        <li><span class="ui">Zurück</span> / <span class="ui">Vor</span> (<kbd>Alt</kbd> + <kbd>←</kbd> / <kbd>Alt</kbd> + <kbd>→</kbd>) blättern durch die Objekte, die in dieser Ansicht gezeigt wurden.</li>
+        <li><span class="ui">Live</span> / <span class="ui">Fixiert</span>: Im Modus Live folgt die Ansicht dem jeweils fokussierten Objekt, etwa wenn Sie im Chat auf eine Quelle klicken. Fixiert behält sie ihren Inhalt, damit Sie zwei Stellen nebeneinander vergleichen können.</li>
+        <li>Das × schließt die Ansicht.</li>
+      </ul>
+      <div class="callout"><b class="k">Tipp</b><p>Eine bewährte Aufteilung ist Chat links und Code-Viewer rechts: Jeder Klick auf eine Quelle im Chat öffnet die Stelle rechts, ohne dass der Chat verschwindet. Breite und Aufteilung legen Sie im Konfigurationsdialog unter Layout &amp; Design fest (Kapitel 29).</p></div>
+    </section>
+
+    <!-- ============================ TEIL II ============================ -->
+    <section class="part"><span class="num">Teil II</span><h2>Mit Codena arbeiten</h2><p>Suchen, fragen, lesen, verfolgen und Wissen sichern – die Funktionen für den Arbeitsalltag.</p></section>
+
+    <section class="chapter" id="suche">
+      <div class="eyebrow">05 · Projekt wählen und suchen</div>
+      <h2>Das richtige Projekt, dann das richtige Objekt</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <h3>Projekt wählen</h3>
+      <p>Klicken Sie oben links auf den Projektnamen und wählen Sie ein Projekt. Codena bestätigt den Wechsel kurz unten rechts. Chat, Suche und alle Ansichten beziehen sich ab dann auf dieses Projekt; Ihr Chatverlauf ist je Projekt getrennt.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/projektwahl.webp" width="1920" height="1080" alt="Projektauswahl" loading="lazy"><figcaption>Projektauswahl. „Allgemein“ steht für Fragen ohne Projektbezug.</figcaption></figure>
+      <p>Fehlt ein Projekt, sind Sie dafür nicht freigeschaltet. Wenden Sie sich an den Projekt-Admin oder die Administration (siehe Kapitel 19, Zugriffsanfragen).</p>
+      <h3>Globale Suche</h3>
+      <p>Die Suche in der Kopfleiste (<kbd>Strg</kbd> + <kbd>K</kbd>) findet Codeobjekte, Dokumente, Projekte und Wissensquellen bereits während der Eingabe. Die Treffer sind nach <span class="ui">Code</span>, <span class="ui">Dokumente</span>, <span class="ui">Projekte</span> und <span class="ui">Wissensquellen</span> gruppiert und zeigen jeweils den Pfad.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/suche.webp" width="1920" height="1080" alt="Globale Suche mit Treffern" loading="lazy"><figcaption>Suche nach „TRANSACT“: Programme und Datenfelder mit Dateipfad.</figcaption></figure>
+      <ul>
+        <li>Mit dem Trichter neben dem Suchfeld (<span class="ui">Suchbereich filtern</span>) wählen Sie <span class="ui">Nur dieses Projekt</span> oder <span class="ui">Alle Projekte</span>, auf die Sie Zugriff haben.</li>
+        <li>Ein Klick auf einen Codetreffer öffnet ihn im Code-Viewer, ein Dokumenttreffer öffnet den Doku Viewer bzw. für Tickets und Wikiseiten den Web Viewer.</li>
+        <li>Bei vielen Treffern lädt <span class="ui">weitere laden</span> die nächste Gruppe nach.</li>
+      </ul>
+      <p>Die Suche verbindet exakte Namenstreffer mit semantischer Suche: Sie finden <code>WRITE-TRANSACT-FILE</code> über den Namen ebenso wie ein Dokument über eine inhaltliche Beschreibung.</p>
+    </section>
+
+    <section class="chapter" id="chat">
+      <div class="eyebrow">06 · Chat</div>
+      <h2>Fragen in natürlicher Sprache, Antworten mit Belegen</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <p class="lede">Der Chat beantwortet Fragen zum gewählten Projekt. Er nutzt ausschließlich die Wissensquellen, auf die Sie im Projekt zugreifen dürfen, und belegt Aussagen mit klickbaren Quellen.</p>
+      <h3>Ein Gespräch beginnen</h3>
+      <ul>
+        <li>Schreiben Sie Ihre Frage in das Eingabefeld und senden Sie mit <kbd>Enter</kbd> oder dem Pfeil.</li>
+        <li>Die <b>Vorschlagskarten</b> auf der Startseite bieten typische Einstiege, etwa „COBOL-Programm erklären“, „Aufrufkette verfolgen“, „Projekt-Onboarding starten“ oder „Datenfeld finden“. Die Karten passen sich der Sprache des Projekts an (COBOL oder Java).</li>
+        <li>Die große Beispielfrage über den Karten wechselt mit <span class="ui">Andere Frage</span>; <span class="ui">Frage direkt stellen</span> sendet sie sofort.</li>
+      </ul>
+      <h3>Modus Normal oder Evidenz</h3>
+      <table>
+        <thead><tr><th>Modus</th><th>Verhalten</th><th>Wann verwenden</th></tr></thead>
+        <tbody>
+          <tr><td>Evidenz</td><td class="wrap">Recherchiert Projektinhalte und prüft Belege und Quellen streng. Aussagen über den Bestand werden mit Fundstellen belegt; Unbelegtes wird als Lücke benannt.</td><td class="wrap">Für alle Fragen zum Code und zu den Dokumenten des Projekts.</td></tr>
+          <tr><td>Normal</td><td class="wrap">Direkte Antworten ohne Recherche oder Belegpflicht.</td><td class="wrap">Für allgemeine Fragen, Formulierungen oder Erklärungen. Aussagen über Projektinhalte bitte prüfen.</td></tr>
+        </tbody>
+      </table>
+      <h3>Die Frage gezielt eingrenzen</h3>
+      <h4>@-Erwähnung</h4>
+      <p>Tippen Sie <kbd>@</kbd> und den Anfang eines Namens. Codena schlägt passende Programme, Copybooks, Klassen, Datenfelder und JCL-Steps mit Typ und Pfad vor. Die gewählte Erwähnung wird in die Frage übernommen und gezielt ausgewertet.</p>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/chat-erwaehnung.webp" width="980" height="400" alt="Vorschläge zur @-Erwähnung" loading="lazy"><figcaption>@-Erwähnung: Vorschläge mit Objekttyp und Pfad.</figcaption></figure>
+      <h4>Projekt- und Quellenfokus</h4>
+      <p>Das <span class="ui">+</span> im Eingabefeld öffnet den <span class="ui">Projekt- und Quellenfokus</span>. Wählen Sie dort eine Wissensquelle, beantwortet der Chat die nächsten Fragen nur aus dieser Quelle. Der Fokus erscheint als Chip über dem Eingabefeld und lässt sich dort wieder aufheben.</p>
+      <h4>Filter je Wissensquelle</h4>
+      <p>Ist eine Ticket- oder Wiki-Quelle fokussiert, erscheint neben dem <span class="ui">+</span> ein Filtersymbol. Damit grenzen Sie die Einträge weiter ein. Je Filter sind mehrere Werte wählbar.</p>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/chat-filter.webp" width="1140" height="440" alt="Filter für eine Jira-Quelle" loading="lazy"><figcaption>Filter für eine fokussierte Jira-Quelle.</figcaption></figure>
+      <table>
+        <thead><tr><th>Quelltyp</th><th>Verfügbare Filter</th></tr></thead>
+        <tbody>
+          <tr><td>Jira</td><td class="wrap">Status, Bearbeiter (auch „Nicht zugewiesen“), Priorität, Vorgangstyp, Label, Komponente</td></tr>
+          <tr><td>GitLab Issues</td><td class="wrap">Status, Bearbeiter (auch „Nicht zugewiesen“), Label, Meilenstein</td></tr>
+          <tr><td>Confluence</td><td class="wrap">Bereich, Unterhalb von (Seitenbaum), Label, Zuletzt bearbeitet von</td></tr>
+        </tbody>
+      </table>
+      <p>Der Status „offen“ umfasst auch Einträge in Bearbeitung und wiedereröffnete Einträge.</p>
+      <h4>Pin aus dem Code-Viewer</h4>
+      <p>Ein im Code-Viewer markiertes Objekt oder eine Zeile kann als <b>Pin</b> an den Chat übergeben werden (z. B. <code>Pin: COBIL00C.cbl:512</code>). Die nächste Frage bezieht sich dann auf diese Stelle.</p>
+      <h4>Dateien anhängen</h4>
+      <p>Über die Büroklammer hängen Sie bis zu <b>5 Textdateien</b> an – zum Beispiel Code, Logs oder Fehlermeldungen. Binärdateien und zu große Dateien werden abgewiesen; Codena zeigt an, welcher Anteil einer langen Datei vom Modell gesehen wurde.</p>
+      <h4>Modell wählen</h4>
+      <p>Hat die Administration mehrere KI-Profile eingerichtet, wählen Sie im Eingabefeld das Modell für die nächste Antwort. Modelle ohne Werkzeugnutzung sind gekennzeichnet; sie können nicht selbst im Index recherchieren.</p>
+
+      <h3>Eine Antwort lesen</h3>
+      <figure class="shot"><img src="assets/benutzerhandbuch/chat-antwort.webp" width="1920" height="1080" alt="Chat-Antwort mit Quellenchips" loading="lazy"><figcaption>Antwort im Modus Evidenz: jede Aussage mit Quellenchip (Datei und Zeile).</figcaption></figure>
+      <ul>
+        <li><b>Quellenchips</b> wie <code>COBIL00C.cbl:512</code> öffnen die Stelle im Code-Viewer bzw. im Doku Viewer.</li>
+        <li><b>Hervorgehobene Begriffe</b> sind erkannte Codeobjekte; ein Klick fokussiert sie.</li>
+        <li><span class="ui">Arbeitsschritte anzeigen</span> zeigt, welche Werkzeuge der Assistent mit welchen Eingaben genutzt hat und was zurückkam.</li>
+        <li>Unter der Antwort stehen die <span class="ui">Referenzierten Quellen</span> gesammelt.</li>
+        <li><b>Vorschläge für Anschlussfragen</b> führen das Gespräch weiter.</li>
+        <li>Wurde eine Antwort neu erzeugt, blättern Sie zwischen den <span class="ui">Fassungen dieser Antwort</span>.</li>
+        <li>Mit <kbd>Esc</kbd> stoppen Sie eine laufende Antwort; <kbd>↑</kbd> im leeren Eingabefeld bearbeitet Ihre letzte Frage.</li>
+      </ul>
+      <div class="pair">
+        <figure class="shot"><img src="assets/benutzerhandbuch/arbeitsschritte.webp" width="1580" height="640" alt="Aufgeklappte Arbeitsschritte" loading="lazy"><figcaption>Arbeitsschritte: Werkzeugaufrufe und Zwischenergebnisse.</figcaption></figure>
+        <figure class="shot"><img src="assets/benutzerhandbuch/herkunft.webp" width="680" height="400" alt="Dialog Herkunft einer Quelle" loading="lazy"><figcaption>Herkunft einer Quelle mit Aussagetyp und Prüfstatus.</figcaption></figure>
+      </div>
+      <h4>Herkunft und Prüfstatus</h4>
+      <p>Das kleine Symbol an einer Quelle öffnet ihre <b>Herkunft</b>: Quelle, Quellenstand (Commit), letzter Sync, Fundstelle sowie <span class="ui">Aussagetyp</span> und <span class="ui">Prüfstatus</span>.</p>
+      <table>
+        <thead><tr><th>Aussagetyp</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>Automatisch analysierter Codefakt</td><td class="wrap">Direkt aus dem Code gelesen, nicht fachlich geprüft.</td></tr>
+          <tr><td>Dokumentaussage</td><td class="wrap">Steht so in einem Dokument; der Inhalt selbst ist nicht verifiziert.</td></tr>
+          <tr><td>Modellantwort / Schlussfolgerung</td><td class="wrap">Vom Sprachmodell abgeleitet; die Belege zeigen die zitierten Quellen, belegen aber nicht automatisch jeden Satz.</td></tr>
+          <tr><td>Freigegebene Verknüpfung</td><td class="wrap">Eine im Link Manager bestätigte Beziehung zwischen Code und Dokument.</td></tr>
+          <tr><td>Ungeprüfter Erkenntnisentwurf</td><td class="wrap">Eine Erkenntnis, die noch nicht freigegeben ist.</td></tr>
+          <tr><td>Fachlich geprüfte Erkenntnis</td><td class="wrap">Nach dem Vier-Augen-Prinzip freigegeben.</td></tr>
+          <tr><td>Widersprüchliche Belege</td><td class="wrap">Quellen widersprechen sich – genauer hinsehen.</td></tr>
+          <tr><td>Analysegrenze</td><td class="wrap">Die Analyse war an dieser Stelle teilweise oder unvollständig.</td></tr>
+        </tbody>
+      </table>
+      <h3>Feedback, Erkenntnis sichern, teilen</h3>
+      <ul>
+        <li><b>Daumen hoch/runter</b> bewertet eine Antwort. Bei einer negativen Bewertung wählen Sie optional einen Grund: <i>Falsche Quelle</i>, <i>Inhaltlich falsch</i>, <i>Unvollständig</i>, <i>Nicht hilfreich</i>, <i>Zu lang</i> oder <i>Anderes</i>, gern mit Kommentar. Das Feedback bleibt in Codena und hilft der Administration, die Qualität zu verbessern (Kapitel 28).</li>
+        <li><span class="ui">Erkenntnis sichern</span> übernimmt eine belegte Aussage als Entwurf in die Erkenntnisse (Kapitel 14).</li>
+        <li><span class="ui">Kopieren</span> übernimmt die Antwort in die Zwischenablage; <span class="ui">Neu beantworten</span> erzeugt eine neue Fassung.</li>
+        <li><span class="ui">Chat teilen</span> in der Kopfleiste kopiert einen Link. Empfänger sehen den Chat nur, wenn sie Zugriff auf das Projekt haben.</li>
+      </ul>
+      <h3>Lange Gespräche</h3>
+      <p>Wird ein Gespräch sehr lang, fasst Codena den älteren Verlauf für das Modell automatisch zusammen und zeigt dies im Chat an („Älterer Verlauf zusammengefasst“). Sie sehen weiterhin alle Nachrichten; ältere laden Sie mit <span class="ui">Ältere Nachrichten laden</span>. Für ein neues Thema ist ein <span class="ui">Neuer Chat</span> meist die bessere Wahl.</p>
+      <div class="callout"><b class="k">Gute Fragen</b><p>Nennen Sie konkrete Namen (<code>@COBIL00C</code>, Datei, Feld), formulieren Sie eine Frage pro Nachricht und nennen Sie, was Sie wissen wollen: „Wer ruft …?“, „Wo wird … geschrieben?“, „Welche Copybooks nutzt …?“. Je präziser der Bezug, desto vollständiger die Belege.</p></div>
+    </section>
+
+    <section class="chapter" id="code-viewer">
+      <div class="eyebrow">07 · Code-Viewer</div>
+      <h2>Den Originalcode lesen und navigieren</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <p class="lede">Der Code-Viewer zeigt Programmdateien unverändert mit ihren originalen Zeilennummern. Copybooks werden nicht in den Programmtext eingemischt – jede Zeilenangabe stimmt mit der Datei im Repository überein.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/chat-code.webp" width="1920" height="1080" alt="Chat links, Code-Viewer rechts" loading="lazy"><figcaption>Ein Klick auf eine Quelle im Chat öffnet die Stelle im Code-Viewer und markiert sie.</figcaption></figure>
+      <h3>Bedienung</h3>
+      <ul>
+        <li><b>Erkannte Codeobjekte</b> (Programme, Paragraphen, Felder, Klassen, Methoden) sind unterstrichen und anklickbar.</li>
+        <li><span class="ui">Objektdetails</span> klappt eine Zusammenfassung des fokussierten Objekts auf: Art, Lage (Zeilen) und Auswahl weiterer Objekte der Datei. <span class="ui">Originalstelle öffnen</span> springt zur Definition.</li>
+        <li>Der Balken oberhalb des Codes zeigt bei COBOL die Spaltenbereiche (z. B. <span class="ui">SEQUENCE (1–6)</span>), damit Sie Festformat-Spalten erkennen.</li>
+        <li>Die Minimap am rechten Rand gibt einen Überblick über lange Dateien; sie lässt sich unter Layout &amp; Design ausschalten.</li>
+      </ul>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/objektdetails.webp" width="960" height="620" alt="Objektdetails im Code-Viewer" loading="lazy"><figcaption>Objektdetails mit Objektauswahl und Sprung zur Originalstelle.</figcaption></figure>
+      <h3>Kontextmenü</h3>
+      <p>Ein Rechtsklick auf ein Codeobjekt bietet <span class="ui">Etwas zu … fragen</span> (übergibt das Objekt an den Chat) und <span class="ui">Referenzen öffnen</span>.</p>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/kontextmenue.webp" width="900" height="300" alt="Kontextmenü im Code-Viewer" loading="lazy"><figcaption>Kontextmenü auf einem Paragraphen.</figcaption></figure>
+      <h3>Werkzeuge in der Kopfzeile des Code-Viewers</h3>
+      <table>
+        <thead><tr><th>Symbol</th><th>Funktion</th></tr></thead>
+        <tbody>
+          <tr><td>Glühbirne</td><td class="wrap">Erkenntnisse zu diesem Objekt anzeigen oder eine neue Erkenntnis sichern.</td></tr>
+          <tr><td>Lupe</td><td class="wrap">Suche innerhalb der Datei.</td></tr>
+          <tr><td>Verknüpfungen (mit Zahl)</td><td class="wrap"><span class="ui">Referenzen &amp; Verknüpfte Dokumente</span>: eingebundene Copybooks, aufgerufene und aufrufende Programme sowie verknüpfte Dokumente, jeweils mit Zeilenangabe.</td></tr>
+          <tr><td>Änderung untersuchen</td><td class="wrap">Erstellt ein begrenztes, belegtes Änderungspaket für das Objekt (Kapitel 16).</td></tr>
+        </tbody>
+      </table>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/referenzen.webp" width="960" height="995" alt="Referenzen und verknüpfte Dokumente" loading="lazy"><figcaption>Referenzen eines Programms: verwendete Copybooks mit Zeile der COPY-Anweisung.</figcaption></figure>
+    </section>
+
+    <section class="chapter" id="doku-viewer">
+      <div class="eyebrow">08 · Doku Viewer</div>
+      <h2>Begleitwissen neben dem Code lesen</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <p>Der Doku Viewer öffnet erschlossene Dokumente aus Ihren Wissensquellen direkt im Arbeitsraum – etwa Fachkonzepte, Betriebshandbücher, Architekturentscheidungen, Markdown-Dateien aus dem Repository oder hochgeladene PDF- und Office-Dokumente.</p>
+      <ul>
+        <li>Klicken Sie im Chat auf eine Dokumentquelle, öffnet der Doku Viewer die zitierte Stelle.</li>
+        <li>Ein Inhaltsverzeichnis führt durch längere Dokumente; verknüpfte Codeobjekte sind anklickbar.</li>
+        <li>Neben dem Code-Viewer geöffnet, prüfen Sie fachliche Aussagen direkt an ihrer technischen Umsetzung.</li>
+      </ul>
+      <p>Tickets und Wikiseiten aus Jira, GitLab Issues und Confluence öffnen sich im <span class="ui">Web Viewer</span> (Kapitel 9).</p>
+    </section>
+
+    <section class="chapter" id="web-viewer">
+      <div class="eyebrow">09 · Web Viewer</div>
+      <h2>Tickets und Wikiseiten im Arbeitsraum</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <p class="lede">Der Web Viewer zeigt Einträge aus Jira, GitLab Issues und Confluence in einem einheitlichen Format – ohne dass Sie das Quellsystem öffnen müssen.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/web-viewer.webp" width="1920" height="1080" alt="Web Viewer mit einem Jira-Ticket" loading="lazy"><figcaption>Ein Jira-Ticket im Web Viewer: Kopfdaten, im Text erkannte Codeobjekte, Beschreibung und Kommentare.</figcaption></figure>
+      <ul>
+        <li><b>Kopfdaten</b>: Typ, Status, Priorität, Lösung, Bearbeiter, Melder, Komponenten, Versionen, Daten – je nach System.</li>
+        <li><b>Inhalt</b>: Beschreibung bzw. Seitentext, Kommentare, Anhänge, Seitenpfad und verknüpfte Einträge.</li>
+        <li><b>Erwähnter Code</b>: Im Text genannte Klassen, Programme und Felder werden erkannt und lassen sich direkt im Code-Viewer öffnen. Das ist ein Hinweis auf eine Erwähnung, keine Aussage über eine Ursache.</li>
+        <li><span class="ui">Im Browser öffnen</span> führt zum Original im Quellsystem.</li>
+        <li>Ist das Quellsystem nicht erreichbar, zeigt der Web Viewer den zuletzt erschlossenen Stand aus dem Index.</li>
+      </ul>
+      <p>Bei GitLab Issues werden vertrauliche Issues und interne Kommentare nicht übernommen.</p>
+    </section>
+
+    <section class="chapter" id="wissensgraph">
+      <div class="eyebrow">10 · Wissensgraph</div>
+      <h2>Zusammenhänge über Quellgrenzen hinweg erkunden</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <p class="lede">Der Wissensgraph zeigt Codeobjekte, Dateien, Dokumente und bestätigte Verknüpfungen als Netz.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/wissensgraph.webp" width="1920" height="1080" alt="Wissensgraph neben dem Chat" loading="lazy"><figcaption>Wissensgraph mit Filter, Fokus und Details.</figcaption></figure>
+      <ul>
+        <li><b>Fokus</b>: Das fokussierte Objekt wird mit seinen Verbindungen hervorgehoben. Ein ausgewählter Knoten zeigt seine Details und lässt sich als neuer Fokus in den Arbeitsraum übernehmen.</li>
+        <li><b>„+N“ an einem Knoten</b>: So viele Verbindungen sind noch nicht geladen. Ein Klick lädt sie an Ort und Stelle nach.</li>
+        <li><b>Gruppen</b>: In großen Projekten fasst die Übersicht eng gekoppelte Dateien zu Gruppen zusammen; Topics (Kapitel 13) haben dabei Vorrang. Gruppen lassen sich aufklappen.</li>
+        <li><b>Grundgerüst</b>: Bei sehr vielen Dateikanten zeigt die Übersicht je Datei die gewichtigsten Verbindungen und weist darauf hin. Die echte Anzahl der Verbindungen bleibt je Knoten sichtbar.</li>
+        <li><b>Filter</b> blenden Knoten- und Beziehungsarten ein oder aus; eine Quelle kann bevorzugt geladen werden.</li>
+        <li><b>Export</b>: Der Graph lässt sich als Cypher-Skript, CSV oder GraphML exportieren, etwa für eigene Auswertungen.</li>
+      </ul>
+    </section>
+
+    <section class="chapter" id="ablauf">
+      <div class="eyebrow">11 · Ablauf-View</div>
+      <h2>Was in welcher Reihenfolge passiert</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <p class="lede">Die Ablauf-View zeigt ab einem Einstiegspunkt die Ausführungsfolge: Aufrufe in der Reihenfolge ihrer Aufrufstellen, Bedingungen und Schleifen, Datenzugriffe und Übergänge wie <code>XCTL</code> oder <code>LINK</code>.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/ablauf.webp" width="1920" height="1080" alt="Ablauf-View eines COBOL-Programms" loading="lazy"><figcaption>Ablauf eines Programms mit Bedingungen, PERFORM-Aufrufen und Zeilennummern.</figcaption></figure>
+      <ul>
+        <li>Unterabläufe lassen sich auf- und zuklappen; jeder Schritt führt per Klick zur Quellstelle.</li>
+        <li>Die Reiter oben schalten zwischen <span class="ui">Ablauf</span>, <span class="ui">Daten</span>, <span class="ui">Extern / offen</span> und <span class="ui">Bedingung / Schleife</span> um.</li>
+        <li>Für jeden Schritt sind die <b>Aufrufer</b> abrufbar.</li>
+        <li><span class="ui">Gemeinsame Dateien</span> zeigt, welche anderen Programme dieselben Dateien und Tabellen nutzen.</li>
+        <li>Bei Java blendet ein Schalter Hilfsaufrufe (Logging, einfache Getter, Standardbibliothek) aus, damit der eigentliche Ablauf sichtbar bleibt.</li>
+        <li>Ziele, die der Index nicht auflösen kann, bleiben als <b>offen</b> gekennzeichnet, statt zu verschwinden.</li>
+      </ul>
+    </section>
+
+    <section class="chapter" id="abhaengigkeiten">
+      <div class="eyebrow">12 · Abhängigkeiten-View</div>
+      <h2>Ebenen um einen Startpunkt aufspannen</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <p class="lede">Die Abhängigkeiten-View ordnet alles, was ein Startpunkt nutzt – oder was ihn nutzt – in Ebenen an.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/abhaengigkeiten.webp" width="1920" height="1080" alt="Abhängigkeiten-View" loading="lazy"><figcaption>Abhängigkeiten-View mit Schaltern für Kontrollfluss, Daten, Einbindungen und Tests.</figcaption></figure>
+      <ul>
+        <li><b>Richtung</b>: abwärts (was nutzt der Startpunkt?) oder aufwärts (wer nutzt ihn?); Anordnung untereinander oder nebeneinander.</li>
+        <li><b>Beziehungsarten</b>: Kontrollfluss, Daten, Einbindungen (z. B. Copybooks) und Tests lassen sich getrennt zu- und abschalten.</li>
+        <li><b>Neuer Startpunkt</b>: Jeder Knoten kann per Klick zum Startpunkt werden oder seinen Quellcode öffnen.</li>
+        <li>Was nicht aufgelöst werden konnte, wird je Ebene <b>gezählt</b>; bereits gezeigte Ziele erscheinen gestrichelt.</li>
+      </ul>
+    </section>
+
+    <section class="chapter" id="link-manager">
+      <div class="eyebrow">13 · Link Manager und Topics</div>
+      <h2>Beziehungen zwischen Code und Wissen kuratieren</h2>
+      <div class="roles"><span class="role all">Alle</span><span class="role padmin">Projekt-Admin</span></div>
+      <p class="lede">Codena schlägt Verknüpfungen zwischen Code und Dokumentation vor und begründet jeden Vorschlag. Im Link Manager werden diese Vorschläge geprüft. Nur bestätigte Verknüpfungen fließen in den Wissensgraphen und in Antworten ein.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/link-manager.webp" width="1920" height="1080" alt="Link Manager mit Vorschlägen" loading="lazy"><figcaption>Link Manager: Vorschläge mit Begründung, Wahrscheinlichkeit und Aktionen.</figcaption></figure>
+      <h3>Vorschläge prüfen</h3>
+      <ul>
+        <li>Die Reiter <span class="ui">Offen</span>, <span class="ui">Bestätigt</span> und <span class="ui">Abgelehnt</span> zeigen die Vorschläge nach Status mit Anzahl.</li>
+        <li>Jeder Vorschlag nennt, <i>warum</i> die Verknüpfung vorgeschlagen wird: was der Abschnitt sagt, was im Code steht und was offen bleibt.</li>
+        <li>Mit Haken bzw. Kreuz bestätigen oder lehnen Sie ab.</li>
+        <li>Filter nach Beziehungsart (Code↔Code, Code↔Doku, Doku↔Doku), Status und <span class="ui">Mindest-Score</span> helfen, sich auf unsichere Fälle zu konzentrieren.</li>
+        <li>Neue Vorschläge entstehen nach einem Sync automatisch im Hintergrund; der Fortschritt steht im Job-Center.</li>
+      </ul>
+      <h3>Analyse-Arbeitsfläche: Menge A gegen Menge B</h3>
+      <p>Über <span class="ui">Analyse einrichten</span> (Start-Symbol im Kopf des Link Managers) öffnet sich eine bildschirmbreite Arbeitsfläche. Sie stellen zwei Mengen gegeneinander, die Sie aus Filtern zusammensetzen – Objekttyp je Sprache, Repository, Wissensquelle – oder aus einzeln gesuchten Objekten. Beide Mengen dürfen auch leer beginnen. Ein Budget (1 bis 5.000 Elemente) begrenzt den Umfang eines Laufs. Codena prüft dann gezielt, welche Elemente der einen Menge zu denen der anderen gehören, und legt die Treffer als Vorschläge ab.</p>
+      <p>Typische Fragen: „Welche Programme gehören zu diesem Fachkonzept?“, „Welche Confluence-Seiten beschreiben diese Klassen?“.</p>
+      <h3>Topics</h3>
+      <p>Im Reiter <span class="ui">Topics</span> fassen Sie zusammengehörige Projekte, Codeobjekte, Dokumente und Wissensquellen unter einem fachlichen Thema zusammen, etwa „Rechnungslauf“ oder „Benutzerverwaltung“. Ein Topic hat einen Namen, eine optionale Beschreibung und beliebig viele Knoten, die Sie über <span class="ui">Node hinzufügen</span> suchen und zuordnen. Topics strukturieren den Wissensgraphen und haben dort Vorrang vor der automatischen Gruppierung.</p>
+    </section>
+
+    <section class="chapter" id="erkenntnisse">
+      <div class="eyebrow">14 · Erkenntnisse</div>
+      <h2>Geprüftes Wissen im Team pflegen</h2>
+      <div class="roles"><span class="role all">Alle</span><span class="role padmin">Projekt-Admin</span></div>
+      <p class="lede">Erkenntnisse halten belegte Aussagen über den Bestand fest – mit den Code- und Dokumentstellen, auf denen sie beruhen, und dem Quellenstand zum Zeitpunkt der Prüfung. Freigegebene Erkenntnisse stehen anschließend als geprüfter Kontext für Chat, Suche und IDE-Zugang bereit.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/erkenntnisse.webp" width="1920" height="1080" alt="Erkenntnisse prüfen" loading="lazy"><figcaption>Ansicht „Erkenntnisse prüfen“ mit Commit-Prüfung, Filtern und Aufgabenliste.</figcaption></figure>
+      <h3>Lebenszyklus einer Erkenntnis</h3>
+      <ol class="steps">
+        <li><b>Entwurf anlegen.</b> Aus einer Chat-Antwort (<span class="ui">Erkenntnis sichern</span>), aus dem Code-Viewer oder aus der Ablauf-View. Der Autor wird verantwortliche Person.</li>
+        <li><b>Belege pflegen.</b> Verantwortliche überarbeiten Aussage und Belege: Codeobjekte, Dateien mit Zeilenbereich, andere Erkenntnisse und CI-Läufe werden gesucht und einzeln hinzugefügt oder entfernt. Codena prüft, dass jede Fundstelle im Projekt existiert.</li>
+        <li><b>Prüfung anfordern.</b> Die verantwortliche Person fordert die Prüfung bei einem Projekt-Admin an.</li>
+        <li><b>Freigeben oder verwerfen.</b> Freigegeben wird nach dem <b>Vier-Augen-Prinzip</b>: Wer eine Erkenntnis verfasst oder zuletzt geändert hat, kann sie nicht selbst freigeben.</li>
+        <li><b>Aktuell halten.</b> Ändert sich eine zugrunde liegende Quelle oder eine referenzierte Erkenntnis, wird die Erkenntnis zur erneuten Prüfung vorgelegt. Alte Aussagen, Belege und Freigaben bleiben in der Historie.</li>
+      </ol>
+      <figure class="shot"><img src="assets/benutzerhandbuch/erkenntnis-detail.webp" width="1920" height="1080" alt="Erkenntnis mit Details" loading="lazy"><figcaption>Eine Erkenntnis mit Aussage, Zuständigkeit, Prüfstatus und Belegen.</figcaption></figure>
+      <h3>Arbeiten mit der Liste</h3>
+      <ul>
+        <li>Standardmäßig zeigt die Liste offene Prüfaufgaben, 25 je Seite. Filter: Suche, Status, eigene Verantwortung, mir zugewiesene Prüfungen, unzugewiesene Aufgaben.</li>
+        <li>Ohne Suchtext stehen überfällige Termine oben, danach Priorität, Prüfstatus, Termin und Alter.</li>
+        <li><span class="ui">Details öffnen</span> zeigt Aussage, Quellenstände, Belege und die letzten 20 Historieneinträge.</li>
+        <li>Projekt-Admins legen Verantwortliche, Prüfer, Priorität und Prüftermin fest.</li>
+      </ul>
+      <h3>Mehrere Erkenntnisse gemeinsam freigeben</h3>
+      <p>Geöffnete, freigabefähige Einträge lassen sich für eine gemeinsame Freigabe auswählen – bis zu <b>20</b> auf einmal. Die Bestätigung gilt für jede ausgewählte Aussage einzeln; Versions-, Revisions- und Vier-Augen-Prüfung greifen für jeden Eintrag.</p>
+      <h3>Versionsbindung und Commit-Prüfung</h3>
+      <p>Jede Freigabe ist an den Quellenstand (Commit) gebunden, an dem sie geprüft wurde. Unter <span class="ui">Commit gegen Erkenntnisse prüfen</span> wählen Sie eine Git-Quelle und einen neuen Commit. Codena vergleicht, welche Erkenntnisse von den Änderungen betroffen sind. Der Vergleich ist eine Vorschau; die fachliche Freigabe erfolgt anschließend am vollständig indizierten Zielstand.</p>
+      <div class="callout"><b class="k">Nur freigegebenes Wissen fließt ein</b><p>Entwürfe und veraltete Erkenntnisse werden nicht als geprüfter Kontext verwendet. Antworten kennzeichnen, ob sie sich auf eine fachlich geprüfte Erkenntnis oder auf einen ungeprüften Entwurf stützen.</p></div>
+    </section>
+
+    <section class="chapter" id="hinweise">
+      <div class="eyebrow">15 · Meine Hinweise</div>
+      <h2>Was Ihre Aufmerksamkeit braucht</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <div class="pair">
+        <div>
+          <p>Die Glocke in der Kopfleiste öffnet <span class="ui">Meine Hinweise</span> für das gewählte Projekt. Hinweise entstehen, wenn</p>
+          <ul>
+            <li>Ihnen eine Erkenntnis zugewiesen wird,</li>
+            <li>eine Prüfung bei Ihnen angefordert wird,</li>
+            <li>sich eine Quelle einer Ihrer Erkenntnisse ändert,</li>
+            <li>sich eine referenzierte Erkenntnis ändert,</li>
+            <li>eine Erkenntnis freigegeben oder verworfen wird.</li>
+          </ul>
+          <p>Für eigene Aktionen erhalten Sie keinen Hinweis. Das Öffnen eines Hinweises markiert ihn als gelesen; <span class="ui">Hinweise als gelesen markieren</span> bestätigt alle. Codena aktualisiert die Liste jede Minute, solange die Anwendung sichtbar ist. Hinweise werden nur in Codena angezeigt, nicht per E-Mail verschickt.</p>
+        </div>
+        <figure class="shot"><img src="assets/benutzerhandbuch/hinweise.webp" width="820" height="400" alt="Meine Hinweise" loading="lazy"><figcaption>Meine Hinweise (hier ohne offene Einträge).</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="chapter" id="aenderung">
+      <div class="eyebrow">16 · Änderungspaket und CI-Ergebnisse</div>
+      <h2>Eine Änderung untersuchen, bevor sie gemacht wird</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <p class="lede">Das Änderungspaket fasst für ein geplantes Vorhaben zusammen, welche Codeobjekte, Dokumente, Erkenntnisse und Testergebnisse betroffen sind – begrenzt und mit Belegen.</p>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/aenderungspaket.webp" width="1120" height="607" alt="Dialog Änderung untersuchen" loading="lazy"><figcaption>Dialog „Änderung untersuchen“ für ein Programm.</figcaption></figure>
+      <ol class="steps">
+        <li>Öffnen Sie im Code-Viewer ein Programm, eine Klasse oder Datei und wählen Sie <span class="ui">Änderung untersuchen</span>.</li>
+        <li>Beschreiben Sie unter <span class="ui">Was soll geändert werden?</span> die geplante Verhaltens- oder Datenänderung und den erwarteten Effekt. Die Beschreibung hält den Anlass fest; Beziehungen und Belege stammen aus dem Index.</li>
+        <li>Wählen Sie den Ausgangspunkt: <span class="ui">Code-Element oder Datei</span> oder einen <span class="ui">Git-Diff</span>. Bei einem Diff ordnet Codena die geänderten Zeilen den betroffenen Routinen zu.</li>
+        <li>Legen Sie fest, welche Beziehungen geprüft werden (<span class="ui">Beide Richtungen</span>, nur Aufrufer oder nur Aufgerufene).</li>
+        <li>Optional: Maven-/CI-Belege als JSON-Datei hinzufügen.</li>
+        <li><span class="ui">Impact-Paket erstellen</span> startet die begrenzte Analyse.</li>
+      </ol>
+      <p>Das Ergebnis zeigt betroffene Objekte mit Fundstellen, zugehörige Dokumente und Erkenntnisse sowie – falls angebunden – Build- und Testergebnisse der CI zum indizierten Commit. Erkenntnisse aus einem Änderungspaket lassen sich versioniert überarbeiten und erneut zur Freigabe vorlegen.</p>
+      <h3>Automatische CI-Ergebnisse</h3>
+      <p>Ist eine CI-Anbindung eingerichtet (Kapitel 23), übernimmt Codena Maven-Build- und Testergebnisse automatisch aus der Pipeline, ordnet sie dem Commit zu und zeigt sie im Änderungspaket an. Codena selbst führt dabei keine Maven-Plugins aus; die Ergebnisse stammen aus Ihrem eigenen Build.</p>
+    </section>
+
+    <section class="chapter" id="job-center">
+      <div class="eyebrow">17 · Job-Center</div>
+      <h2>Hintergrundjobs im Blick</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <div class="pair">
+        <div>
+          <p>Lange Arbeiten wie das Einlesen einer Wissensquelle oder das Berechnen von Verknüpfungsvorschlägen laufen im Hintergrund. Das Puls-Symbol in der Kopfleiste öffnet das <span class="ui">Job-Center</span> mit Verlauf und Steuerung dieser Jobs.</p>
+          <ul>
+            <li>Jeder Eintrag zeigt Art, Status (z. B. <i>In Warteschlange</i>, <i>Wird ausgeführt</i>, <i>Abgeschlossen</i>, <i>Fehlgeschlagen</i>, <i>Abgebrochen</i> oder <i>Budget erreicht (fortsetzbar)</i>), Fortschritt und Ergebnis, etwa die Zahl neuer Empfehlungen.</li>
+            <li>Je nach Status lassen sich Jobs <span class="ui">Stoppen</span>, <span class="ui">Fortsetzen</span>, <span class="ui">Wiederaufnehmen</span> oder <span class="ui">Neu anstoßen</span>, sofern Sie dazu berechtigt sind.</li>
+            <li>Abgebrochene oder hängengebliebene Läufe erkennt Codena selbst, beendet sie mit einem Hinweis und setzt beim nächsten Lauf an der unterbrochenen Stelle fort.</li>
+            <li>Mit dem × entfernen Sie einen Eintrag aus dem Job-Center.</li>
+          </ul>
+        </div>
+        <figure class="shot"><img src="assets/benutzerhandbuch/job-center.webp" width="820" height="720" alt="Job-Center" loading="lazy"><figcaption>Job-Center mit abgeschlossenen Verknüpfungs- und Sync-Läufen.</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="chapter" id="ide">
+      <div class="eyebrow">18 · Codena in der IDE</div>
+      <h2>Code- und Wissenssuche aus der Entwicklungsumgebung</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <p class="lede">Codena stellt einen lesenden MCP-Zugang bereit (Model Context Protocol). KI-Assistenten in IDEs wie VS Code, Continue oder Cursor können damit Codena-Wissen abfragen – mit Ihren aktuellen Projektberechtigungen.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/ide-mcp.webp" width="1592" height="320" alt="Persönliches MCP-Token erstellen" loading="lazy"><figcaption>Konfigurationsdialog unter IDE / MCP: Server-Adresse und persönliches Token.</figcaption></figure>
+      <ol class="steps">
+        <li>Öffnen Sie den Konfigurationsdialog unter <span class="ui">IDE / MCP</span>. Dort steht die <span class="ui">Server-Adresse</span> Ihrer Instanz (Form: <code>https://&lt;codena-adresse&gt;/mcp</code>).</li>
+        <li>Geben Sie dem Token einen Namen (z. B. „Meine IDE“), wählen Sie die Gültigkeit (7, 30 oder 90 Tage) und klicken Sie <span class="ui">Token erstellen</span>.</li>
+        <li>Kopieren Sie das Token sofort – es wird nur einmal angezeigt.</li>
+        <li>Richten Sie in Ihrer IDE einen <i>Streamable-HTTP</i>-MCP-Server mit der Server-Adresse ein und setzen Sie den Header <code>Authorization: Bearer &lt;Token&gt;</code>. Speichern Sie das Token nur in Ihrer persönlichen IDE-Konfiguration.</li>
+      </ol>
+      <p>Unter <span class="ui">Meine Tokens</span> sehen Sie Ihre Tokens mit Status (aktiv, abgelaufen, widerrufen) und widerrufen sie bei Bedarf. Jeder Aufruf wird mit Ihren aktuellen Rechten ausgeführt und für die Administration protokolliert (sensible Werte werden dabei geschwärzt).</p>
+      <h3>Was der MCP-Zugang liefert</h3>
+      <p>Das Werkzeug <code>answer_context</code> liefert zu einer Frage ein vorbereitetes, begrenztes Belegpaket aus dem Index: passende Codeobjekte, Einbindungen, Aufrufketten, Datenherkunft, Dokumente, freigegebene Erkenntnisse und CI-Ergebnisse – jeweils mit Fundstelle (<code>pfad/datei:zeile</code>). Lücken werden ausdrücklich als offen, extern oder unbekannt benannt. Ein KI-Assistent kann typische Fragen so mit einem einzigen Aufruf beantworten. Auch Änderungspakete sind lesend abrufbar.</p>
+      <h3>VS-Code-Erweiterung</h3>
+      <p>Zusätzlich gibt es eine Codena-Erweiterung für VS Code, die Codena-Fundstellen mit Ihrem lokalen Checkout verbindet. Konfiguriert wird sie über die Einstellungen <code>codena.apiUrl</code>, <code>codena.webUrl</code>, <code>codena.projectId</code>, <code>codena.sourceId</code> und <code>codena.repositoryRoot</code>. Ihre Administration stellt die Erweiterung bereit.</p>
+    </section>
+
+    <!-- ============================ TEIL III ============================ -->
+    <section class="part"><span class="num">Teil III</span><h2>Projekte und Wissensquellen</h2><p>Für Projekt-Admins: Projekte anlegen, Mitglieder verwalten, Quellen anbinden und die Analyse auf Ihren Bestand abstimmen.</p></section>
+
+    <section class="chapter" id="projekte">
+      <div class="eyebrow">19 · Projekte verwalten</div>
+      <h2>Projekte anlegen, Mitglieder und Rollen</h2>
+      <div class="roles"><span class="role padmin">Projekt-Admin</span><span class="role admin">Administrator</span></div>
+      <p class="lede">Projekte verwalten Sie im Konfigurationsdialog unter <span class="ui">Projekte</span>. Jedes Projekt zeigt seine Mitglieder mit Rolle und die verknüpften Wissensquellen.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/projekte.webp" width="1920" height="1080" alt="Projektliste im Konfigurationsdialog" loading="lazy"><figcaption>Aktive Projekte mit verknüpften Wissensquellen und Aktionen.</figcaption></figure>
+      <h3>Projekt anlegen</h3>
+      <div class="pair">
+        <ol class="steps">
+          <li><span class="ui">Neues Projekt</span> wählen.</li>
+          <li><span class="ui">Projektname</span> und optional eine <span class="ui">Beschreibung</span> eingeben; sofern Teams eingerichtet sind, das <span class="ui">Team</span> wählen.</li>
+          <li>Eine <span class="ui">Projekt-Farbe</span> wählen; sie markiert das Projekt in Auswahl und Graph.</li>
+          <li><span class="ui">Projekt anlegen</span>. Danach binden Sie Wissensquellen an (Kapitel 20).</li>
+        </ol>
+        <figure class="shot"><img src="assets/benutzerhandbuch/projekt-neu.webp" width="1000" height="520" alt="Neues Projekt anlegen" loading="lazy"><figcaption>Neues Projekt anlegen.</figcaption></figure>
+      </div>
+      <h3>Aktionen je Projekt</h3>
+      <table>
+        <thead><tr><th>Aktion</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>Auswählen / Aktiv</td><td class="wrap">Macht das Projekt zum aktiven Projekt im Arbeitsraum; das aktive Projekt trägt die Markierung <span class="ui">Aktiv Focus</span>.</td></tr>
+          <tr><td>Mitglieder</td><td class="wrap"><span class="ui">Mitglieder &amp; Zugriffsanfragen verwalten</span>: Personen hinzufügen, Rolle ändern, entfernen, Zugriffsanfragen annehmen oder ablehnen.</td></tr>
+          <tr><td>Wissensquellen</td><td class="wrap">Git-Repository und weitere Wissensquellen anbinden oder trennen.</td></tr>
+          <tr><td>Bearbeiten</td><td class="wrap">Name, Beschreibung und Farbe ändern.</td></tr>
+          <tr><td>Löschen</td><td class="wrap">Entfernt das Projekt nach Bestätigung.</td></tr>
+        </tbody>
+      </table>
+      <h3>Rollen im Projekt</h3>
+      <table>
+        <thead><tr><th>Rolle</th><th>Darf</th></tr></thead>
+        <tbody>
+          <tr><td>Mitglied</td><td class="wrap">Das Projekt sehen, suchen, chatten, alle Ansichten nutzen, Verknüpfungen vorschlagen, Erkenntnisse anlegen und als Verantwortliche überarbeiten.</td></tr>
+          <tr><td>Projekt-Admin</td><td class="wrap">Zusätzlich: Mitglieder und Zugriffsanfragen verwalten, Wissensquellen anbinden und synchronisieren, Buildprofil pflegen, Erkenntnisse zuweisen und freigeben, CI-Zugänge erstellen und widerrufen.</td></tr>
+        </tbody>
+      </table>
+      <p>Wer ein Projekt sehen möchte, für das er noch nicht freigeschaltet ist, kann über sein Team Zugriff beantragen. Projekt-Admins entscheiden über die Anfrage im Mitgliederdialog.</p>
+    </section>
+
+    <section class="chapter" id="quellen">
+      <div class="eyebrow">20 · Wissensquellen anbinden</div>
+      <h2>Code, Tickets, Wikis und Dokumente verbinden</h2>
+      <div class="roles"><span class="role padmin">Projekt-Admin</span><span class="role admin">Administrator</span></div>
+      <p class="lede">Wissensquellen verwalten Sie im Konfigurationsdialog unter <span class="ui">Wissensquellen</span>. Oben zeigt das Quellen-Netzwerk, welche Quellen mit dem Projekt verbunden sind; darunter stehen die verbundenen Datenquellen mit Status und Kennzahlen.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/wissensquellen.webp" width="1920" height="1080" alt="Wissensquellen im Konfigurationsdialog" loading="lazy"><figcaption>Konfigurationsdialog unter Wissensquellen: Quellen-Netzwerk und eine verbundene Git-Quelle mit Kennzahlen.</figcaption></figure>
+      <h3>Neue Wissensquelle anbinden</h3>
+      <p>Unter <span class="ui">Neue Wissensquelle anbinden</span> wählen Sie den Quelltyp. Ein Dialog fragt die nötigen Angaben ab und prüft die Verbindung, bevor der erste Sync startet.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/quelle-neu.webp" width="1592" height="400" alt="Kacheln der Quelltypen" loading="lazy"><figcaption>Verfügbare Quelltypen.</figcaption></figure>
+      <table>
+        <thead><tr><th>Quelltyp</th><th>Was wird eingelesen</th><th>Angaben</th></tr></thead>
+        <tbody>
+          <tr><td>Git</td><td class="wrap">Code-Repositories aus GitHub, GitLab (auch selbst gehostet), Bitbucket oder anderen Git-Servern; Code, Copybooks, JCL, Java, Maven-POMs, Markdown und weitere Dateien.</td><td class="wrap">Repository-URL, Branch, Zugangstoken (bei privaten Repositories). Ein Setup-Assistent führt durch die Angaben.</td></tr>
+          <tr><td>GitLab Issues</td><td class="wrap">Issues eines GitLab-Projekts samt Kommentaren. Vertrauliche Issues sowie interne und vertrauliche Kommentare werden ausgeschlossen.</td><td class="wrap">GitLab-Adresse (auch selbst gehostet), Projekt, Token.</td></tr>
+          <tr><td>Confluence</td><td class="wrap">Seiten und Anhänge (bis 20 MiB je Anhang) eines oder mehrerer Bereiche mit Seitenbaum.</td><td class="wrap">Confluence-Adresse, Zugangsdaten, optional Bereiche (Spaces, kommagetrennt).</td></tr>
+          <tr><td>Jira Software</td><td class="wrap">Tickets, Epics und Kommentare eines Projekts.</td><td class="wrap">Jira-Adresse, Zugangsdaten, optional Projekt-Keys (kommagetrennt).</td></tr>
+          <tr><td>Lokale Dokumente</td><td class="wrap">Hochgeladene Dateien: PDF, Word, Excel, PowerPoint, OpenDocument, HTML, CSV, Text und Markdown.</td><td class="wrap">Dateien per Upload (bis 100 MB je Datei, Voreinstellung).</td></tr>
+          <tr><td>Ordner verbinden</td><td class="wrap">Ein Netzlaufwerk oder Ordner wird stündlich auf neue, geänderte und gelöschte Dateien geprüft. Formate wie bei lokalen Dokumenten, zusätzlich ältere Word-Dateien (<code>.doc</code>) und RTF; gescannte PDFs per Texterkennung.</td><td class="wrap">Anzeigename und Ordner. <span class="ui">Ordner durchsuchen</span> listet die freigegebenen Unterordner. Die IT stellt den Ordner nur lesend bereit.</td></tr>
+        </tbody>
+      </table>
+      <p>Interne Zertifizierungsstellen für Confluence, Jira oder Git-Server richtet der IT-Betrieb zentral ein (Kapitel 31). Für Tests lässt sich die Zertifikatsprüfung im Quellendialog abschalten – im Produktivbetrieb bitte nicht.</p>
+      <h3>Eine verbundene Quelle pflegen</h3>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/preflight.webp" width="1120" height="972" alt="Preflight einer Git-Quelle" loading="lazy"><figcaption>Preflight einer Quelle: wie vollständig sie gelesen wurde und wo die Analyse hakt (Kapitel 21).</figcaption></figure>
+      <table>
+        <thead><tr><th>Element</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>Status</td><td class="wrap"><i>Erfolgreich</i>, <i>Indiziert…</i> (mit Fortschritt), <i>Wartend</i>, <i>Pausiert</i>, <i>Überfällig</i> oder <i>Fehler</i>. Das Log zum Lauf finden Sie unter Logs &amp; Status.</td></tr>
+          <tr><td>Kennzahlen</td><td class="wrap">Projekt, Anzahl Programme, Copybooks, Tabellen, Jobs bzw. Klassen und Dokumente, aktives Embedding-Modell, letzter Sync.</td></tr>
+          <tr><td>Kontext-Notiz für die KI</td><td class="wrap">Bis zu 2.000 Zeichen, die bei jeder Chat-Anfrage zu dieser Quelle mitgegeben werden, z. B. „Diese Seiten heißen bei uns Schlüsselbeschreibungen und bedeuten …“.</td></tr>
+          <tr><td>Intervall</td><td class="wrap"><i>Stündlich</i>, <i>Alle 6 Std</i>, <i>Täglich</i> oder <i>Nur manuell</i>.</td></tr>
+          <tr><td>Buildprofil und Preflight</td><td class="wrap">Prüfbericht und Einstellungen für die Code-Analyse (Kapitel 21).</td></tr>
+          <tr><td>Synchronisieren</td><td class="wrap"><span class="ui">Delta Sync</span>: liest nur Änderungen seit dem letzten Lauf ein.</td></tr>
+          <tr><td>Neu indizieren</td><td class="wrap">Nur Administration: liest die Quelle mit dem aktiven Embedding-Modell vollständig neu ein. Der bisherige Stand bleibt bis zum Ende des Laufs nutzbar.</td></tr>
+          <tr><td>Anpinnen</td><td class="wrap">Zeigt die Quelle mit Dateibaum in Ihrer Seitenleiste (bis zu vier).</td></tr>
+          <tr><td>Löschen</td><td class="wrap">Entfernt die Quelle und ihren Index nach Bestätigung.</td></tr>
+        </tbody>
+      </table>
+      <div class="callout"><b class="k">Große Bestände</b><p>Codena ist für Repositories bis in den Bereich von 100 GB ausgelegt. Der erste Sync kann bei großen Beständen Stunden dauern; er läuft im Hintergrund und setzt nach einer Unterbrechung an der unterbrochenen Stelle fort. Teilbestände verschiedener Teams in eigenen Repositories bindet man am besten als eigene Projekte an.</p></div>
+    </section>
+
+    <section class="chapter" id="buildprofil">
+      <div class="eyebrow">21 · Buildprofil und Preflight</div>
+      <h2>Die Analyse auf Ihren Bestand abstimmen</h2>
+      <div class="roles"><span class="role padmin">Projekt-Admin</span></div>
+      <p class="lede">Mainframe-Bestände sind selten einheitlich: Quellformat, Codepage, Compilerversion und Copybook-Suchpfade unterscheiden sich. Der Dialog <span class="ui">Buildprofil und Preflight</span> an jeder Git-Quelle zeigt, wie die Quelle gelesen wurde, und nimmt die Einstellungen für den nächsten Sync auf.</p>
+      <h3>Preflight</h3>
+      <ul>
+        <li><b>Kennzahlen</b>: Anzahl Dateien, Anteil <i>vollständig</i> analysierter Quelldateien, Zahl der Grammatikmuster mit Fehlern, offene COPY-Namen (eingebundene Copybooks, die nicht gefunden wurden).</li>
+        <li><b>Hinweise</b> mit konkreten Handlungsempfehlungen, z. B. „Kein Buildprofil gesetzt“ oder „Dateien ohne Endung gelten als Text“.</li>
+        <li><b>Dateien je Sprache</b>: vollständig, teilweise, nur Text, übersprungen, Fehler – je erkannter Sprache (COBOL, Copybook, JCL, CSD, Shell, Java …).</li>
+        <li><b>Häufigste Grammatikfehler</b> zeigen, welche Anweisungen der Parser noch nicht versteht.</li>
+      </ul>
+      <p>Dateien, die nicht vollständig analysiert werden können, landen nicht im Nichts: Sie bleiben als Text durchsuchbar und werden als <i>teilweise</i> ausgewiesen.</p>
+      <h3>Buildprofil</h3>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/buildprofil.webp" width="1120" height="972" alt="Buildprofil einer Git-Quelle" loading="lazy"><figcaption>Buildprofil: Compiler, Quelltext, Copybooks und bedingte Kompilierung.</figcaption></figure>
+      <table>
+        <thead><tr><th>Feld</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>Compilerfamilie / -version</td><td class="wrap">z. B. <code>IBM_ENTERPRISE_COBOL</code>, <code>6.4</code>.</td></tr>
+          <tr><td>Quellformat</td><td class="wrap">Festformat, freies Format oder automatisch erkennen.</td></tr>
+          <tr><td>Codepage</td><td class="wrap">Leer: UTF-8, sonst EBCDIC nach Inhalt oder cp1252. Beispiele: <code>CCSID-1141</code>, <code>cp037</code>, <code>utf-8</code>.</td></tr>
+          <tr><td>Literal-Begrenzer</td><td class="wrap">Anführungszeichen oder Apostroph, sonst automatisch.</td></tr>
+          <tr><td>Debug-Zeilen</td><td class="wrap">Zeilen mit <code>D</code> in Spalte 7 mitlesen.</td></tr>
+          <tr><td>COPY-Suchreihenfolge</td><td class="wrap">Ein Verzeichnis je Zeile; entscheidet bei gleichnamigen Copybooks.</td></tr>
+          <tr><td>Bedingte Kompilierung</td><td class="wrap"><code>NAME=WERT</code> je Zeile, für <code>&gt;&gt;IF</code> und <code>&gt;&gt;EVALUATE</code>.</td></tr>
+          <tr><td>Sprache nach Verzeichnis</td><td class="wrap">Ordnet Dateien ohne Endung (z. B. Mainframe-Members) einer Sprache zu.</td></tr>
+          <tr><td>Abweichungen je Verzeichnis</td><td class="wrap">Eigene Einstellungen für einzelne Teilbäume.</td></tr>
+        </tbody>
+      </table>
+      <p>Änderungen gelten ab dem nächsten Sync; betroffene Dateien werden dann neu analysiert. Leere Felder bedeuten: nach Inhalt erkennen.</p>
+    </section>
+
+    <section class="chapter" id="erkennung">
+      <div class="eyebrow">22 · Was Codena im Code erkennt</div>
+      <h2>Vom Quelltext zu navigierbaren Objekten</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <p class="lede">Beim Sync zerlegt Codena den Code in Objekte und Beziehungen. Jedes Objekt und jede Beziehung trägt die physische Start- und Endzeile der Originaldatei.</p>
+      <div class="grid two">
+        <div class="card"><span class="n">COBOL und Mainframe</span><b class="t">Programme bis zum Datenfeld</b><p>Programme (auch verschachtelte), Sections, Paragraphen, Datenfelder mit Stufennummern, Copybooks und COPY-Einbindungen, <code>PERFORM</code>- und <code>CALL</code>-Beziehungen, <code>EXIT PERFORM</code>/<code>PARAGRAPH</code>/<code>SECTION</code>, Datei- und Tabellenzugriffe, eingebettetes CICS und SQL, BMS-Masken, CSD-Definitionen, JCL-Jobs und -Steps mit aufgerufenen Programmen.</p></div>
+        <div class="card"><span class="n">Java</span><b class="t">Klassen bis zur Methode</b><p>Pakete, Klassen, Interfaces, Methoden und Felder, Aufrufe, Vererbung und Implementierung, Imports, Testcode sowie Maven-Module und -Abhängigkeiten aus den POM-Dateien. Maven selbst wird beim Einlesen nicht ausgeführt.</p></div>
+        <div class="card"><span class="n">Dokumente</span><b class="t">Abschnitte statt ganzer Dateien</b><p>Dokumente werden in Abschnitte zerlegt und semantisch durchsuchbar gemacht. Im Text erwähnte Codeobjekte werden erkannt.</p></div>
+        <div class="card"><span class="n">Dialekte</span><b class="t">IBM als Referenz</b><p>Der COBOL-Parser ist auf IBM-Enterprise-COBOL-Bestände ausgerichtet und versteht verbreitete Erweiterungen weiterer Dialekte (z. B. GnuCOBOL, Micro Focus). Was er nicht versteht, zeigt der Preflight.</p></div>
+      </div>
+      <div class="callout"><b class="k">Copybooks bleiben Copybooks</b><p>Codena expandiert Copybooks nicht in den Programmtext. Dadurch stimmen alle Zeilennummern mit der Originaldatei überein, und jede Quellenangabe führt exakt zur richtigen Zeile. Die Einbindung ist trotzdem bekannt: Der Code-Viewer zeigt sie unter Referenzen, und Antworten zu Feldern aus Copybooks nennen beide Stellen.</p></div>
+    </section>
+
+    <section class="chapter" id="ci">
+      <div class="eyebrow">23 · CI-Anbindung einrichten</div>
+      <h2>Build- und Testergebnisse automatisch übernehmen</h2>
+      <div class="roles"><span class="role padmin">Projekt-Admin</span><span class="role it">IT-Betrieb</span></div>
+      <p class="lede">Ihre CI-Pipeline führt den Maven-Build aus und veröffentlicht die Ergebnisse an Codena. Codena ordnet sie dem Commit dauerhaft zu und zeigt sie im Änderungspaket an.</p>
+      <ol class="steps">
+        <li>Öffnen Sie ein Änderungspaket und darin <span class="ui">CI-Anbindung verwalten</span>.</li>
+        <li>Wählen Sie die Git-Quelle, geben Sie dem Zugang einen Namen und erstellen Sie ein CI-Token (Gültigkeit standardmäßig 90 Tage).</li>
+        <li>Speichern Sie das Token einmalig als Secret <code>CODENA_CI_TOKEN</code> in der Pipeline und setzen Sie die Pipelinevariablen <code>CODENA_SOURCE_ID</code> und <code>CODENA_URL</code> (erreichbare Backend-Adresse).</li>
+        <li>Binden Sie den Codena-CI-Runner in Ihre Pipeline ein. Er ist Teil der Auslieferung (Ordner <code>ci-runner/</code>) und braucht Python 3.11+, Git und das Projekt-JDK; er nutzt den Maven-Wrapper des Projekts oder <code>mvn</code>.</li>
+      </ol>
+      <ul>
+        <li>Der Runner führt <code>clean verify</code> aus, erzeugt effektives POM und Abhängigkeitsbäume und lädt die Ergebnisse hoch. Ein fehlgeschlagener Build behält nach dem Upload seinen Fehlercode.</li>
+        <li>Tokens sind an Quelle, Repository, Branch und die Rechte der erstellenden Person gebunden. Projekt-Admins können sie jederzeit widerrufen. CI-Tokens sind von persönlichen MCP-Tokens getrennt.</li>
+        <li>Ein Upload umfasst höchstens 8 MB, 200 Modulberichte und 1.000 Testreports je Modul. Er darf vor dem Git-Sync eintreffen.</li>
+        <li>Für mehrere JDKs oder Profile erhält jede Kombination einen eigenen Varianten-Namen.</li>
+        <li>Für Unternehmens-Zertifizierungsstellen zeigt <code>CODENA_CA_FILE</code> auf ein PEM-Bundle.</li>
+      </ul>
+    </section>
+
+    <!-- ============================ TEIL IV ============================ -->
+    <section class="part"><span class="num">Teil IV</span><h2>Administration und Betrieb</h2><p>Für die Administration der Codena-Instanz und den IT-Betrieb.</p></section>
+
+    <section class="chapter" id="nutzer">
+      <div class="eyebrow">24 · Nutzer, Teams und Rollen</div>
+      <h2>Wer was sehen und tun darf</h2>
+      <div class="roles"><span class="role admin">Administrator</span></div>
+      <p class="lede">Zugriff wird in drei Stufen gesteuert: die globale Rolle einer Person, ihre Teams und ihre Rolle in einzelnen Projekten.</p>
+      <table>
+        <thead><tr><th>Ebene</th><th>Rollen</th><th>Wirkung</th></tr></thead>
+        <tbody>
+          <tr><td>Global</td><td class="wrap"><b>Administrator</b>, <b>Nutzer</b></td><td class="wrap">Administratoren sehen alle Teams und Projekte und verwalten Nutzer, Teams, SSO, KI-Modelle, Branding und Diagnose. Nutzer sehen nur, wofür sie freigeschaltet sind.</td></tr>
+          <tr><td>Team</td><td class="wrap">Mitgliedschaft</td><td class="wrap">Teams bilden organisatorische Zuständigkeiten ab. Eine Person kann mehreren Teams angehören.</td></tr>
+          <tr><td>Projekt</td><td class="wrap"><b>Projekt-Admin</b>, <b>Mitglied</b></td><td class="wrap">Innerhalb eines Teams wird der Zugang pro Projekt vergeben oder beantragt (Kapitel 19).</td></tr>
+        </tbody>
+      </table>
+      <h3>Nutzer verwalten</h3>
+      <figure class="shot"><img src="assets/benutzerhandbuch/nutzer.webp" width="1592" height="200" alt="Nutzerliste" loading="lazy"><figcaption>Konfigurationsdialog unter Nutzer.</figcaption></figure>
+      <ul>
+        <li><span class="ui">Nutzer hinzufügen</span> legt ein lokales Konto mit Benutzername, E-Mail, Rolle und Startpasswort an.</li>
+        <li>Die Rolle ändern Sie direkt in der Liste (Administrator oder Nutzer).</li>
+        <li>Das Schlüsselsymbol setzt das Passwort zurück; gesperrte Konten werden entsperrt. Konten lassen sich deaktivieren oder löschen.</li>
+        <li>SSO-Nutzer werden beim ersten Login automatisch angelegt; Rolle und Teams können aus dem Identity Provider übernommen werden (Kapitel 25).</li>
+        <li>Der erste Administrator wird bei der Installation angelegt.</li>
+      </ul>
+      <h3>Teams</h3>
+      <figure class="shot"><img src="assets/benutzerhandbuch/teams.webp" width="1592" height="240" alt="Teamliste" loading="lazy"><figcaption>Konfigurationsdialog unter Teams.</figcaption></figure>
+      <p>Unter <span class="ui">Teams</span> legen Sie Teams an, benennen sie um, verwalten ihre Mitglieder und löschen sie. Projekte gehören zu einem Team; Teammitglieder können Zugriff auf dessen Projekte beantragen.</p>
+    </section>
+
+    <section class="chapter" id="sso">
+      <div class="eyebrow">25 · Single Sign-On</div>
+      <h2>Anmeldung über den Identity Provider des Unternehmens</h2>
+      <div class="roles"><span class="role admin">Administrator</span><span class="role it">IT-Betrieb</span></div>
+      <p class="lede">Codena unterstützt Single Sign-On per OpenID Connect (OIDC), etwa mit Keycloak, Microsoft Entra ID, Okta oder Authentik. SSO ist ein zweiter Anmeldeweg neben dem lokalen Passwort-Login.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/sso.webp" width="1920" height="1080" alt="System und SSO" loading="lazy"><figcaption>Konfigurationsdialog unter System &amp; SSO: Status, OIDC-Konfiguration, Rollen- und Team-Zuordnung.</figcaption></figure>
+      <h3>Einrichten</h3>
+      <ol class="steps">
+        <li>Im Identity Provider einen Client für Codena registrieren. Als erlaubte Redirect-URI genau <code>&lt;API_URL&gt;/auth/oidc/callback</code> eintragen. Die Adresse zeigt der Konfigurationsdialog unter System &amp; SSO zum Kopieren an.</li>
+        <li>Der IT-Betrieb trägt <code>OIDC_ISSUER</code>, <code>OIDC_CLIENT_ID</code> und <code>OIDC_CLIENT_SECRET</code> in die Konfiguration ein und startet die betroffenen Dienste neu. SSO ist aktiv, sobald alle drei Werte gesetzt sind.</li>
+        <li>Optional: Standardteam (<code>OIDC_DEFAULT_TEAM</code>), Zuordnung von IdP-Gruppen zu Codena-Teams (<code>OIDC_TEAM_MAPPING</code>) und IdP-Rollen, die Administratorrechte erhalten (<code>OIDC_ADMIN_ROLES</code>).</li>
+        <li>Unter System &amp; SSO prüfen: Status, Issuer, Client und die Zuordnungen. Mit der Simulation geben Sie Beispielrollen ein und sehen, welche Codena-Rolle daraus entstünde.</li>
+      </ol>
+      <div class="callout warn"><b class="k">Häufigster Fehler</b><p>Stimmt die Redirect-URI im Identity Provider nicht exakt (inklusive <code>https://</code>), zeigt der IdP eine eigene Fehlerseite wie „Invalid parameter: redirect_uri“. Prüfen Sie dann die Adresse im Client und die Werte <code>API_URL</code> und <code>FRONTEND_URL</code>.</p></div>
+    </section>
+
+    <section class="chapter" id="ki">
+      <div class="eyebrow">26 · KI-Modelle</div>
+      <h2>Sprachmodelle und Embeddings verwalten</h2>
+      <div class="roles"><span class="role admin">Administrator</span></div>
+      <p class="lede">Codena trennt das Sprachmodell für Chat und Analyse vom Embedding-Modell für Suche und Import. Beide verwalten Sie im Konfigurationsdialog unter <span class="ui">AI-Parameter</span>.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/ki-profile.webp" width="1920" height="1080" alt="KI-Modellprofile" loading="lazy"><figcaption>KI-Modellprofile mit geprüften Fähigkeiten und das aktive Embedding-Profil.</figcaption></figure>
+      <h3>KI-Modellprofile</h3>
+      <ul>
+        <li><span class="ui">Profil hinzufügen</span> legt ein Profil an: Name, Art des Endpunkts (lokales Ollama oder interner OpenAI-kompatibler Modellserver, z. B. vLLM), Adresse, Modell und Kontextgröße.</li>
+        <li>Mehrere Profile können parallel bestehen; Nutzer wählen im Chat per Auswahlliste. Ein Profil ist aktiv (Haken) und gilt als Standard.</li>
+        <li><span class="ui">Fähigkeiten prüfen</span> testet, ob das Modell <i>Werkzeuge</i> aufruft, <i>Argumente</i> korrekt übergibt, <i>Ergebnisse nutzt</i>, <i>Streaming</i> beherrscht und sein <i>Denken getrennt</i> ausgibt bzw. eine <i>Denkzusammenfassung</i> liefert. Chat und Profil nutzen dieses Ergebnis als gemeinsamen Vertrag.</li>
+        <li>Das Stecker-Symbol testet die Verbindung, der Stift bearbeitet das Profil.</li>
+      </ul>
+      <table>
+        <thead><tr><th>Empfehlung</th><th>Modell</th><th>Hinweis</th></tr></thead>
+        <tbody>
+          <tr><td>Chat und Analyse</td><td class="wrap">Qwen3-Coder 30B (<code>qwen3-coder:30b</code>)</td><td class="wrap">Empfohlene Qualitätsstufe für den Produktivbetrieb; GPU-Server erforderlich.</td></tr>
+          <tr><td>Untergrenze / Demo</td><td class="wrap">Qwen3 8B (<code>qwen3:8b</code>)</td><td class="wrap">Für Demos und kleine Umgebungen; bei komplexen Fragen weniger zuverlässig.</td></tr>
+          <tr><td>Embeddings</td><td class="wrap">BGE-M3 (<code>bge-m3</code>, 1024 Dimensionen)</td><td class="wrap">Mehrsprachige semantische Suche; läuft auch auf CPU.</td></tr>
+        </tbody>
+      </table>
+      <h3>Embedding-Profile</h3>
+      <p>Das aktive Embedding-Profil wird für Import und semantische Suche verwendet – unabhängig vom Sprachmodell. Ein Wechsel des Embedding-Modells ist sicher: Neue Vektoren entstehen neben den alten, die Suche bleibt währenddessen unverändert. Sind alle Abschnitte neu berechnet, prüfen Sie die Suchqualität und schalten dann um; <span class="ui">Zurücknehmen</span> tauscht zurück, solange die alten Vektoren noch vorhanden sind.</p>
+      <div class="callout"><b class="k">Datenhoheit</b><p>Standardmäßig verlassen keine Daten Ihr Netz: Codena nutzt lokale Modelle oder interne Modellserver. Externe Cloud-Anbieter sind nur nach ausdrücklicher Freigabe durch den IT-Betrieb überhaupt einrichtbar und nie voreingestellt.</p></div>
+    </section>
+
+    <section class="chapter" id="status">
+      <div class="eyebrow">27 · Logs, Status und Diagnose</div>
+      <h2>Zustand des Systems prüfen</h2>
+      <div class="roles"><span class="role admin">Administrator</span></div>
+      <figure class="shot"><img src="assets/benutzerhandbuch/status.webp" width="1592" height="95" alt="Systemstatus" loading="lazy"><figcaption>Systemumgebung &amp; Status und Diagnose-Bundle.</figcaption></figure>
+      <ul>
+        <li><b>Systemumgebung &amp; Status</b> zeigt, ob Backend-API, PostgreSQL, Redis/Valkey und der Modellserver erreichbar sind.</li>
+        <li><b>Indizierungs-Logs der Wissensquellen</b>: Für jede Quelle sehen Sie Status und letzten Sync sowie das vollständige Protokoll des Laufs mit Hinweisen zu übersprungenen Dateien. Das Log lässt sich kopieren und aktualisieren.</li>
+        <li><b>MCP-Audit</b>: protokollierte Aufrufe des IDE-Zugangs (sensible Werte geschwärzt, standardmäßig 90 Tage aufbewahrt).</li>
+        <li><b>Diagnose-Bundle</b>: <span class="ui">Bundle erzeugen</span> sammelt redigierte Datenbank-Metadaten und Service-Logs in einem herunterladbaren Archiv für den Support. Nur Administratoren können es erzeugen und herunterladen.</li>
+      </ul>
+      <div class="callout"><b class="k">Vor einem Neustart</b><p>Erzeugen Sie bei einem Problem zuerst das Diagnose-Bundle und starten Sie erst danach Dienste neu. Ein Neustart leert die Container-Logs – und damit oft genau die Information, die das Problem erklärt.</p></div>
+    </section>
+
+    <section class="chapter" id="evaluation">
+      <div class="eyebrow">28 · Evaluation</div>
+      <h2>Qualität der Antworten verbessern</h2>
+      <div class="roles"><span class="role admin">Administrator</span></div>
+      <figure class="shot"><img src="assets/benutzerhandbuch/evaluation.webp" width="1920" height="1080" alt="Evaluation" loading="lazy"><figcaption>Konfigurationsdialog unter Evaluation.</figcaption></figure>
+      <ul>
+        <li><b>Negativ bewertete Chat-Antworten</b>: Alle Antworten mit Daumen runter, jeweils mit Frage, Antwort, Grund, Kommentar, zitierten Quellen und Modell. Suche und Filter helfen, wiederkehrende Probleme zu erkennen – etwa fehlende Wissensquellen oder unklare Kontext-Notizen.</li>
+        <li><b>Feedback-Diagnosedaten für den Support</b>: Standardmäßig deaktiviert. Eingeschaltet erfasst Codena bei künftigen negativen Bewertungen lokal Frage, Antwort, zitierte Quellen und Modellinformationen – keine vollständigen Verläufe. Ein zweiter Schalter erlaubt Administratoren einen manuellen Support-Export als Download; automatisch übertragen wird nichts. Aufbewahrungsdauer (Tage) und <span class="ui">Alle Diagnosedaten löschen</span> sind einstellbar.</li>
+      </ul>
+    </section>
+
+    <section class="chapter" id="layout">
+      <div class="eyebrow">29 · Layout &amp; Design</div>
+      <h2>Darstellung und Arbeitsbereich einstellen</h2>
+      <div class="roles"><span class="role all">Alle</span></div>
+      <figure class="shot"><img src="assets/benutzerhandbuch/layout.webp" width="1920" height="1080" alt="Layout und Design" loading="lazy"><figcaption>Konfigurationsdialog unter Layout &amp; Design.</figcaption></figure>
+      <ul>
+        <li><b>Farbschema</b>: Dunkel oder Hell.</li>
+        <li><b>Sprache</b> der Oberfläche: Deutsch oder Englisch.</li>
+        <li><b>Aufteilung Chat / Arbeitsbereich</b>: Schmaler Chat, Standard, Gleichmäßig oder Breiter Chat.</li>
+        <li><b>Code-Viewer-Optionen</b>: Schriftgröße, Schriftart und Minimap, mit Vorschau.</li>
+      </ul>
+    </section>
+
+    <section class="chapter" id="corporate">
+      <div class="eyebrow">30 · Corporate Branding</div>
+      <h2>Codena im Erscheinungsbild Ihres Unternehmens</h2>
+      <div class="roles"><span class="role admin">Administrator</span></div>
+      <figure class="shot"><img src="assets/benutzerhandbuch/corporate.webp" width="1920" height="1080" alt="Corporate Branding" loading="lazy"><figcaption>Konfigurationsdialog unter Corporate mit Vorschau der Anmeldeseite.</figcaption></figure>
+      <p>Unter <span class="ui">Corporate</span> pflegen Administratoren das Kundenbranding an festen Plätzen:</p>
+      <ul>
+        <li><b>Unternehmensname</b> – erscheint in der Seitenleiste und auf der Anmeldeseite.</li>
+        <li><b>Logo für helle und dunkle Flächen</b> – nur PNG, idealerweise mit transparentem Hintergrund.</li>
+        <li><b>Akzentfarbe</b> – für Fokus, Links und aktive Zustände. Codena passt den Kontrast für Hell- und Dunkelmodus automatisch an; die Vorschau zeigt beide Varianten.</li>
+        <li><b>Hinweis und Links</b> auf der Anmeldeseite: Impressum, Datenschutz und Support.</li>
+      </ul>
+      <p>Codena-Zeichen, Markenverlauf, Schrift und Layout bleiben fest, damit Bedienung und Lesbarkeit unverändert bleiben.</p>
+    </section>
+
+    <section class="chapter" id="betrieb">
+      <div class="eyebrow">31 · Betrieb</div>
+      <h2>Installation, Konfiguration, Sicherung, Updates</h2>
+      <div class="roles"><span class="role it">IT-Betrieb</span></div>
+      <p class="lede">Codena wird im eigenen Rechenzentrum betrieben und als Docker-Compose-Stack ausgeliefert. Dieses Kapitel gibt den Überblick; die genauen Befehle liefert die Installationsanleitung, die Ihrer Auslieferung beiliegt.</p>
+      <h3>Bestandteile</h3>
+      <table>
+        <thead><tr><th>Dienst</th><th>Aufgabe</th></tr></thead>
+        <tbody>
+          <tr><td>frontend</td><td class="wrap">Weboberfläche (Port 3000)</td></tr>
+          <tr><td>backend-api</td><td class="wrap">API, Anmeldung, Chat, MCP-Zugang (Port 8000)</td></tr>
+          <tr><td>parser-worker / parser-beat</td><td class="wrap">Einlesen, Analyse und Embeddings im Hintergrund; zeitgesteuerte Syncs</td></tr>
+          <tr><td>link-worker</td><td class="wrap">Berechnet Verknüpfungsvorschläge</td></tr>
+          <tr><td>db</td><td class="wrap">PostgreSQL mit pgvector</td></tr>
+          <tr><td>redis</td><td class="wrap">Valkey als Warteschlange und Koordination</td></tr>
+          <tr><td>ollama (optional)</td><td class="wrap">Lokaler Modellserver für Embeddings und, auf geeigneter Hardware, für das Sprachmodell</td></tr>
+        </tbody>
+      </table>
+      <p>Optional lässt sich ein Dienst <code>deployer</code> zuschalten, mit dem Administratoren lokale Modellcontainer aus der Oberfläche starten. Er benötigt Zugriff auf den Docker-Socket und damit weitreichende Rechte auf dem Host; Codena läuft vollständig ohne ihn.</p>
+      <h3>Voraussetzungen</h3>
+      <table>
+        <thead><tr><th>Bereich</th><th>Richtwert</th></tr></thead>
+        <tbody>
+          <tr><td>Software</td><td class="wrap">Linux-Server mit Docker Engine und Compose-Plugin. Der Betrieb ist ohne <code>sudo</code> möglich, wenn der Betriebsnutzer der Gruppe <code>docker</code> angehört.</td></tr>
+          <tr><td>Ohne lokales Sprachmodell</td><td class="wrap">Ab 8 GB RAM und 4 vCPU; Suche, Import und Graph laufen, das Sprachmodell kommt von einem internen Modellserver.</td></tr>
+          <tr><td>Mit lokalem Sprachmodell</td><td class="wrap">GPU-Server; für Qwen3-Coder 30B mit großem Kontext und mehreren parallelen Anfragen entsprechend viel Grafikspeicher (mehrere GPUs oder eine GPU mit mindestens 24 GB plus Reserve).</td></tr>
+          <tr><td>Speicher</td><td class="wrap">Mindestens rund 25 GB frei für Images und Modelle, zuzüglich der Größe Ihrer Repositories und des wachsenden Index.</td></tr>
+          <tr><td>Netz</td><td class="wrap">Nach außen nur Frontend und API (über einen TLS-Proxy). Datenbank, Valkey und Modellserver bleiben intern.</td></tr>
+        </tbody>
+      </table>
+      <h3>Bereitstellungswege</h3>
+      <div class="grid">
+        <div class="card"><span class="n">Online</span><b class="t">Mit Internetzugang</b><p>Installation aus dem Auslieferungsstand mit einem Installationsskript; Images werden gebaut oder geladen.</p></div>
+        <div class="card"><span class="n">Offline</span><b class="t">Abgeschottete Netze</b><p>Ein Offline-Bundle enthält alle Images, Modelle, CI-Runner, Prüfsummen und den Lizenznachweis. Das Installationsskript prüft die Prüfsummen und startet den Stack ohne Netzzugriff.</p></div>
+        <div class="card"><span class="n">Images</span><b class="t">Nur Images</b><p>Die vorgebauten Images werden übertragen und mit <code>docker compose up -d --no-build</code> gestartet.</p></div>
+      </div>
+      <h3>Zentrale Konfigurationswerte (<code>.env</code>)</h3>
+      <table>
+        <thead><tr><th>Wert</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>API_URL / FRONTEND_URL</td><td class="wrap">Adressen, unter denen der Browser Backend und Oberfläche erreicht. Müssen exakt stimmen (inklusive <code>https://</code>).</td></tr>
+          <tr><td>MASTER_ENCRYPTION_KEY</td><td class="wrap">Schlüssel, mit dem Zugangsdaten sowie Dokument- und Chatinhalte in der Datenbank verschlüsselt sind. Nicht ändern, sobald echte Daten vorhanden sind; unbedingt sichern.</td></tr>
+          <tr><td>SESSION_SECRET_KEY</td><td class="wrap">Signiert das Sitzungs-Cookie.</td></tr>
+          <tr><td>POSTGRES_*</td><td class="wrap">Zugangsdaten der Datenbank.</td></tr>
+          <tr><td>OIDC_*</td><td class="wrap">Single Sign-On (Kapitel 25).</td></tr>
+          <tr><td>BOOTSTRAP_SUPERUSER*</td><td class="wrap">Erster Administrator. Bleibt das Passwort leer, erzeugt Codena eines und zeigt es einmalig im Startlog.</td></tr>
+          <tr><td>CUSTOM_CA_FILE</td><td class="wrap">PEM-Bundle Ihrer internen Zertifizierungsstelle für Confluence, Jira, Git und WebDAV.</td></tr>
+          <tr><td>WATCHED_FOLDER</td><td class="wrap">Host-Ordner für die Quelle „Ordner verbinden“; wird nur lesend eingebunden.</td></tr>
+          <tr><td>FOLDER_MAX_FILE_MB / UPLOAD_MAX_MB</td><td class="wrap">Größte Datei aus Ordnern (200 MB) bzw. Uploads (100 MB).</td></tr>
+          <tr><td>MCP_ALLOWED_HOSTS</td><td class="wrap">Zusätzliche erlaubte Hosts für den IDE-Zugang, etwa der Name des Reverse Proxys.</td></tr>
+        </tbody>
+      </table>
+      <p>Nach einer Änderung an <code>.env</code> übernehmen Sie sie mit <code>docker compose up -d</code>; ein einfaches <code>restart</code> liest die Datei nicht neu ein.</p>
+      <h3>TLS</h3>
+      <p>Codena selbst spricht HTTP. Betreiben Sie es produktiv immer hinter einem Reverse Proxy mit TLS (z. B. nginx, Traefik, Caddy oder Ihr vorhandener Load Balancer) und setzen Sie <code>FRONTEND_URL</code> und <code>API_URL</code> auf die <code>https://</code>-Adressen. Nur dann wird das Sitzungs-Cookie als <i>Secure</i> markiert.</p>
+      <h3>Sicherung und Wiederherstellung</h3>
+      <table>
+        <thead><tr><th>Was</th><th>Warum</th></tr></thead>
+        <tbody>
+          <tr><td>Datenbank</td><td class="wrap">Index, Quellen, Verknüpfungen, Topics, Erkenntnisse, Chats, Nutzer. Lässt sich im laufenden Betrieb sichern (<code>pg_dump</code>).</td></tr>
+          <tr><td>Ordner <code>repos</code></td><td class="wrap">Git-Checkouts und hochgeladene Dokumente – letztere existieren nirgendwo sonst.</td></tr>
+          <tr><td><code>.env</code></td><td class="wrap">Alle Schlüssel. Ohne <code>MASTER_ENCRYPTION_KEY</code> sind verschlüsselte Inhalte auch mit intakter Datenbank nicht mehr lesbar. Mindestens so sicher aufbewahren wie den Server.</td></tr>
+        </tbody>
+      </table>
+      <pre><code>docker compose exec -T db pg_dump -U $POSTGRES_USER $POSTGRES_DB | gzip &gt; codena-db-$(date +%F).sql.gz
+tar czf codena-repos-$(date +%F).tar.gz ./repos
+cp .env codena-env-$(date +%F).bak</code></pre>
+      <p>Modellgewichte müssen nicht gesichert werden; sie lassen sich aus der Auslieferung wiederherstellen.</p>
+      <h3>Updates und Rückkehr zur Vorversion</h3>
+      <ol class="steps">
+        <li>Vor jedem Update Datenbank und <code>.env</code> sichern.</li>
+        <li>Neue Version einspielen (Bundle oder Images) und <code>CODENA_VERSION</code> in <code>.env</code> auf die neue Version setzen.</li>
+        <li><code>docker compose up -d</code>. Datenbankmigrationen laufen beim Start automatisch.</li>
+        <li>Prüfen: <code>docker compose ps</code> und <code>/health</code>.</li>
+      </ol>
+      <p>Für eine Rückkehr zur Vorversion setzen Sie <code>CODENA_VERSION</code> zurück. Hat die neue Version bereits Migrationen ausgeführt, stellen Sie zusätzlich die vor dem Update gesicherte Datenbank wieder her.</p>
+      <h3>Überwachung</h3>
+      <ul>
+        <li><code>GET &lt;API_URL&gt;/health/live</code> – HTTP 200, solange die API Anfragen bedient.</li>
+        <li><code>GET &lt;API_URL&gt;/health</code> – prüft Datenbank, Valkey und Modellserver; HTTP 503 nennt den fehlerhaften Teil.</li>
+        <li><code>docker compose ps</code> – jeder Dienst hat eine Healthcheck-Prüfung und startet bei Absturz automatisch neu.</li>
+        <li>Speicherplatz von Datenbank und <code>repos</code> überwachen; beide wachsen mit der Nutzung.</li>
+        <li>Container-Logs sind je Dienst auf 3 × 10 MB begrenzt.</li>
+      </ul>
+      <p>Das Diagnose-Bundle erzeugen Sie auch auf dem Server: <code>python3 generate_diagnostics.py</code> im Installationsverzeichnis.</p>
+    </section>
+
+    <!-- ============================ ANHANG ============================ -->
+    <section class="part"><span class="num">Anhang</span><h2>Nachschlagen</h2><p>Sicherheit, Grenzen, Tastenkürzel, Fehlerbehebung und Begriffe.</p></section>
+
+    <section class="chapter" id="sicherheit">
+      <div class="eyebrow">A · Datenschutz und Sicherheit</div>
+      <h2>Ihre Daten bleiben in Ihrem Netz</h2>
+      <div class="grid">
+        <div class="card"><span class="n">On-Premise</span><b class="t">Eigener Betrieb</b><p>Codena läuft vollständig auf Ihren Servern. Sprachmodelle laufen lokal oder auf internen Modellservern; Cloud-Anbieter sind nur nach ausdrücklicher Freigabe einrichtbar.</p></div>
+        <div class="card"><span class="n">Verschlüsselung</span><b class="t">Ruhende Daten</b><p>Zugangsdaten zu Quellsystemen sowie Dokument- und Chatinhalte sind in der Datenbank verschlüsselt.</p></div>
+        <div class="card"><span class="n">Berechtigungen</span><b class="t">Überall dieselben Rechte</b><p>Chat, Suche, Ansichten, IDE-Zugang und geteilte Links prüfen bei jedem Abruf Team- und Projektrechte.</p></div>
+        <div class="card"><span class="n">Quellsysteme</span><b class="t">Nur lesend</b><p>Codena liest aus Git, Jira, Confluence, GitLab und Ordnern, schreibt aber nicht zurück. Vertrauliche GitLab-Issues und interne Kommentare werden nicht übernommen.</p></div>
+        <div class="card"><span class="n">Anmeldung</span><b class="t">Geschützte Zugänge</b><p>Passwörter mit mindestens 12 Zeichen, gebremste Fehlversuche, Sitzungen mit begrenzter Laufzeit, optional SSO.</p></div>
+        <div class="card"><span class="n">Nachvollziehbarkeit</span><b class="t">Protokolle</b><p>Aufrufe über den IDE-Zugang werden protokolliert; sensible Werte werden vor dem Speichern geschwärzt.</p></div>
+      </div>
+      <p>Codena verwendet ausschließlich Open-Source-Komponenten unter permissiven Lizenzen (MIT, BSD, Apache 2.0). Ein Lizenz- und Herkunftsnachweis liegt jeder Auslieferung bei.</p>
+    </section>
+
+    <section class="chapter" id="grenzen">
+      <div class="eyebrow">B · Grenzen und Richtwerte</div>
+      <h2>Was Sie wissen sollten</h2>
+      <p>Die folgenden Werte schützen das System vor Überlastung. Es gibt keine Quoten pro Nutzer für die Anzahl von Projekten, Quellen oder Dateien. Einige Werte kann der IT-Betrieb anpassen.</p>
+      <table>
+        <thead><tr><th>Bereich</th><th>Wert</th></tr></thead>
+        <tbody>
+          <tr><td>Anhänge im Chat</td><td class="wrap">bis 5 Textdateien je Nachricht</td></tr>
+          <tr><td>Kontext-Notiz einer Wissensquelle</td><td class="wrap">2.000 Zeichen</td></tr>
+          <tr><td>Angepinnte Wissensquellen</td><td class="wrap">bis 4</td></tr>
+          <tr><td>Ansichten nebeneinander</td><td class="wrap">bis 4</td></tr>
+          <tr><td>Einzelne Datei aus Git</td><td class="wrap">2 MiB (größere werden als übersprungen ausgewiesen; anpassbar)</td></tr>
+          <tr><td>Datei aus Ordnerquelle / Upload</td><td class="wrap">200 MB / 100 MB (anpassbar)</td></tr>
+          <tr><td>Confluence-Anhang</td><td class="wrap">20 MiB</td></tr>
+          <tr><td>Laufzeit eines Syncs</td><td class="wrap">24 Stunden je Wissensquelle, 2 Stunden je Dokument; danach setzt der nächste Lauf fort</td></tr>
+          <tr><td>Analyse einer einzelnen Datei</td><td class="wrap">15 Minuten; danach als Text durchsuchbar (teilweise)</td></tr>
+          <tr><td>Wissensgraph-Übersicht</td><td class="wrap">10.000 Knoten</td></tr>
+          <tr><td>Aufruf-Graph um einen Fokus</td><td class="wrap">500 Knoten</td></tr>
+          <tr><td>Analyse im Link Manager</td><td class="wrap">Budget 1 bis 5.000 Elemente je Lauf</td></tr>
+          <tr><td>Gemeinsame Freigabe von Erkenntnissen</td><td class="wrap">bis 20</td></tr>
+          <tr><td>CI-Upload</td><td class="wrap">8 MB, 200 Modulberichte, 1.000 Testreports je Modul</td></tr>
+          <tr><td>Gültigkeit von Tokens</td><td class="wrap">MCP: 7, 30 oder 90 Tage · CI: standardmäßig 90 Tage</td></tr>
+          <tr><td>Anmeldung</td><td class="wrap">5 freie Fehlversuche, danach Wartezeit bis 1 Stunde · Sitzung 14 Tage</td></tr>
+          <tr><td>Parallele Modellanfragen</td><td class="wrap">standardmäßig 4 je Modellserver, davon je eine für Chat und Hintergrundarbeit reserviert</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="chapter" id="tasten">
+      <div class="eyebrow">C · Tastenkürzel</div>
+      <h2>Schneller arbeiten</h2>
+      <table>
+        <thead><tr><th>Taste</th><th>Wirkung</th></tr></thead>
+        <tbody>
+          <tr><td><kbd>Strg</kbd> / <kbd>Cmd</kbd> + <kbd>K</kbd></td><td class="wrap">Globale Suche öffnen</td></tr>
+          <tr><td><kbd>Alt</kbd> + <kbd>←</kbd> / <kbd>→</kbd></td><td class="wrap">In der fokussierten Ansicht zurück bzw. vor</td></tr>
+          <tr><td><kbd>Enter</kbd></td><td class="wrap">Chat-Nachricht senden</td></tr>
+          <tr><td><kbd>@</kbd></td><td class="wrap">Codeobjekt im Chat erwähnen</td></tr>
+          <tr><td><kbd>↑</kbd></td><td class="wrap">Im leeren Eingabefeld: letzte Frage bearbeiten</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td class="wrap">Laufende Antwort stoppen; Suche oder Dialog schließen</td></tr>
+          <tr><td>Rechtsklick im Code</td><td class="wrap">Kontextmenü: zum Objekt fragen, Referenzen öffnen</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="chapter" id="faq">
+      <div class="eyebrow">D · Fehlerbehebung</div>
+      <h2>Häufige Fragen</h2>
+      <div class="faq">
+        <details open><summary>Ich sehe ein Projekt nicht.</summary><p>Sie sind nicht für das Projekt freigeschaltet. Bitten Sie den Projekt-Admin um Aufnahme oder stellen Sie über Ihr Team eine Zugriffsanfrage.</p></details>
+        <details open><summary>Der Chat findet etwas nicht, das im Code steht.</summary><ul><li>Ist das richtige Projekt gewählt und kein Quellenfokus gesetzt, der die Quelle ausschließt?</li><li>Ist die Quelle aktuell synchronisiert? Status und Log stehen im Konfigurationsdialog unter Wissensquellen bzw. Logs &amp; Status.</li><li>Wurde die Datei vollständig analysiert? Der Preflight zeigt teilweise gelesene oder übersprungene Dateien.</li><li>Nennen Sie das Objekt per <kbd>@</kbd> und verwenden Sie den Modus Evidenz.</li></ul></details>
+        <details open><summary>Eine Antwort ist falsch oder unvollständig.</summary><p>Prüfen Sie die verlinkten Belege, bewerten Sie die Antwort mit Daumen runter und Grund. Die Administration sieht dieses Feedback unter Evaluation. Oft hilft eine Kontext-Notiz an der Wissensquelle oder eine geprüfte Erkenntnis.</p></details>
+        <details open><summary>Eine Wissensquelle steht auf „Fehler“.</summary><p>Öffnen Sie das Log der Quelle unter Logs &amp; Status. Häufige Ursachen: abgelaufenes Zugangstoken, nicht erreichbarer Server, fehlendes Zertifikat der internen CA. Nach der Korrektur setzt der nächste Sync an der unterbrochenen Stelle fort.</p></details>
+        <details open><summary>Viele Dateien sind nur „teilweise“ oder „nur Text“.</summary><p>Prüfen Sie im Preflight die Hinweise und hinterlegen Sie ein Buildprofil (Quellformat, Codepage, COPY-Suchreihenfolge, Sprache nach Verzeichnis). Die Änderungen wirken ab dem nächsten Sync.</p></details>
+        <details open><summary>Der SSO-Login endet auf einer Fehlerseite des Identity Providers.</summary><p>Die Redirect-URI im Client stimmt nicht exakt mit <code>&lt;API_URL&gt;/auth/oidc/callback</code> überein, oder <code>API_URL</code>/<code>FRONTEND_URL</code> zeigen noch auf <code>localhost</code>.</p></details>
+        <details open><summary>Der Chat meldet, dass kein Sprachmodell verfügbar ist.</summary><p>Es ist kein KI-Profil aktiv oder der Modellserver ist nicht erreichbar. Die Administration prüft unter AI-Parameter das aktive Profil und testet die Verbindung; der Status steht unter Logs &amp; Status. Suche und Ansichten funktionieren auch ohne Sprachmodell.</p></details>
+        <details open><summary>Mein IDE-Assistent bekommt keine Verbindung.</summary><p>Prüfen Sie Server-Adresse, den Header <code>Authorization: Bearer …</code> und ob das Token abgelaufen oder widerrufen ist. Läuft Codena hinter einem Reverse Proxy, muss dessen Hostname erlaubt sein (<code>MCP_ALLOWED_HOSTS</code>).</p></details>
+        <details open><summary>Ich habe eine Änderung in <code>.env</code> gemacht, aber nichts passiert.</summary><p>Übernehmen Sie Änderungen mit <code>docker compose up -d</code>. Ein <code>docker compose restart</code> liest die Datei nicht neu ein.</p></details>
+        <details open><summary>Wie bekomme ich Hilfe vom Support?</summary><p>Erzeugen Sie zuerst das Diagnose-Bundle (Logs &amp; Status oder auf dem Server) und beschreiben Sie, was Sie getan haben, was Sie erwartet haben und was passiert ist. Starten Sie Dienste erst danach neu.</p></details>
+      </div>
+    </section>
+
+    <section class="chapter" id="glossar">
+      <div class="eyebrow">E · Glossar</div>
+      <h2>Begriffe</h2>
+      <dl class="glossary">
+        <dt>Ablauf-View</dt><dd>Ansicht der Ausführungsfolge ab einem Einstiegspunkt.</dd>
+        <dt>Abhängigkeiten-View</dt><dd>Ansicht der Nutzungsbeziehungen eines Startpunkts in Ebenen.</dd>
+        <dt>Änderungspaket</dt><dd>Begrenzte, belegte Zusammenstellung der von einem Vorhaben betroffenen Objekte, Dokumente, Erkenntnisse und CI-Ergebnisse.</dd>
+        <dt>Belegpaket</dt><dd>Vom MCP-Werkzeug <code>answer_context</code> vorbereitete Sammlung von Fundstellen zu einer Frage.</dd>
+        <dt>Buildprofil</dt><dd>Einstellungen einer Git-Quelle für die Code-Analyse: Compiler, Format, Codepage, Suchpfade.</dd>
+        <dt>Copybook</dt><dd>COBOL-Quelltextbaustein, der per <code>COPY</code> eingebunden wird.</dd>
+        <dt>Delta Sync</dt><dd>Sync, der nur Änderungen seit dem letzten Lauf einliest.</dd>
+        <dt>Embedding</dt><dd>Zahlenvektor, der die Bedeutung eines Textabschnitts für die semantische Suche abbildet.</dd>
+        <dt>Evidenz-Modus</dt><dd>Chat-Modus, der Projektinhalte recherchiert und Aussagen streng mit Belegen versieht.</dd>
+        <dt>Fixiert / Live</dt><dd>Ob eine Ansicht dem fokussierten Objekt folgt (Live) oder ihren Inhalt behält (Fixiert).</dd>
+        <dt>Index</dt><dd>Die von Codena aufbereitete, durchsuchbare Fassung aller Wissensquellen.</dd>
+        <dt>MCP</dt><dd>Model Context Protocol – Schnittstelle, über die KI-Assistenten in IDEs Codena abfragen.</dd>
+        <dt>Pin</dt><dd>An den Chat übergebene Code-Stelle, auf die sich die nächste Frage bezieht.</dd>
+        <dt>Preflight</dt><dd>Prüfbericht, wie vollständig eine Quelle gelesen wurde.</dd>
+        <dt>Prüfstatus</dt><dd>Angabe, ob eine Aussage nur indiziert, fachlich geprüft, widersprüchlich oder unvollständig ist.</dd>
+        <dt>Quellenstand</dt><dd>Der Commit bzw. Stand einer Quelle, auf den sich ein Beleg bezieht.</dd>
+        <dt>Topic</dt><dd>Fachliches Thema, das Projekte, Codeobjekte, Dokumente und Quellen bündelt.</dd>
+        <dt>Vier-Augen-Prinzip</dt><dd>Eine Erkenntnis wird von einer anderen Person freigegeben als der, die sie verfasst oder zuletzt geändert hat.</dd>
+      </dl>
+    </section>
+
+    <footer class="footer"><span>Codena · Benutzerhandbuch</span><span>On-Premise Code- und Wissensassistent</span><span>Stand Dezember 2026</span></footer>
+  </main>
+</div>
+</body>
+</html>
