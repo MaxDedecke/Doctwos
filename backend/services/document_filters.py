@@ -13,6 +13,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 
 from codena_models.database import DocumentChunk
 from codena_models.document_filters import (
+    NONE_VALUE,
     STATE_FIELD,
     DocumentFilter,
     clean_filters,
@@ -53,7 +54,18 @@ def _jsonb():
     return cast(DocumentChunk.metadata_json, JSONB)
 
 
+def _none_condition(spec: DocumentFilter):
+    """Feld fehlt, ist null, leer oder eine leere Liste."""
+    if spec.multi:
+        field = _jsonb()[spec.field]
+        kind = func.coalesce(func.jsonb_typeof(field), "null")
+        return or_(kind == "null", and_(kind == "array", func.jsonb_array_length(field) == 0))
+    return func.coalesce(DocumentChunk.metadata_json[spec.field].as_string(), "") == ""
+
+
 def _condition(source_type: Optional[str], spec: DocumentFilter, value: str):
+    if value == NONE_VALUE:
+        return _none_condition(spec)
     if spec.multi:
         return _jsonb()[spec.field].contains([value])
     condition = DocumentChunk.metadata_json[spec.field].as_string() == value
@@ -80,6 +92,8 @@ def filter_clause(source_type: Optional[str], filters: Filters):
 
 def _matches(meta: dict, source_type: Optional[str], spec: DocumentFilter, value: str) -> bool:
     raw = meta.get(spec.field)
+    if value == NONE_VALUE:
+        return raw in (None, "", [])
     if spec.multi:
         return isinstance(raw, list) and value in raw
     if raw is not None:
@@ -108,6 +122,9 @@ def filter_values(
         return None
     if spec.values:
         return [{"value": value, "count": None} for value in spec.values]
+    text = (query or "").strip()
+    # „Ohne Angabe“ steht vorn, solange nicht gesucht wird (die Bezeichnung übersetzt erst das Frontend).
+    leading = _none_entry(db, source, spec) if spec.allow_none and not text else []
     if spec.multi:
         field = _jsonb()[spec.field]
         # Kein Array (fehlt oder Einzelwert) wird zur leeren Liste, sonst bricht jsonb_array_elements_text ab.
@@ -126,7 +143,6 @@ def filter_values(
         )
     rows = base.subquery()
     statement = select(rows.c.value, func.count(func.distinct(rows.c.file_path)).label("count"))
-    text = (query or "").strip()
     if text:
         statement = statement.where(rows.c.value.ilike(f"%{_escape_like(text)}%", escape="\\"))
     statement = (
@@ -134,19 +150,33 @@ def filter_values(
         .order_by(func.count(func.distinct(rows.c.file_path)).desc(), rows.c.value)
         .limit(max(1, min(int(limit or MAX_LISTED_VALUES), 200)))
     )
-    return [{"value": value, "count": count} for value, count in db.execute(statement).all()]
+    return leading + [
+        {"value": value, "count": count} for value, count in db.execute(statement).all()
+    ]
+
+
+def _none_entry(db, source, spec: DocumentFilter) -> list[dict]:
+    count = db.execute(
+        select(func.count(func.distinct(DocumentChunk.file_path))).where(
+            DocumentChunk.source_id == source.id, _none_condition(spec)
+        )
+    ).scalar()
+    return [{"value": NONE_VALUE, "count": count}] if count else []
 
 
 def _escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def _value_label(name: str, value: str) -> str:
+    if value == NONE_VALUE:
+        return "nicht zugewiesen" if name == "assignee" else "ohne Angabe"
+    return _STATE_LABELS.get(value, value) if name == "state" else value
+
+
 def _describe(name: str, values) -> str:
     label = _FILTER_LABELS.get(name, name)
-    shown = [
-        _STATE_LABELS.get(value, value) if name == "state" else value
-        for value in _as_values(values)
-    ]
+    shown = [_value_label(name, value) for value in _as_values(values)]
     text = f"{label} " + " oder ".join(f"„{value}“" for value in shown)
     if name == "state":
         # Jira nennt offene Einträge oft „In Progress“, „Reopened“ o. ä.; ohne Hinweis verwirft das Modell sie.

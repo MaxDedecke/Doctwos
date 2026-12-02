@@ -14,6 +14,8 @@ STATE_FIELD = "doc_state"
 STATE_VALUES = ("open", "closed")
 MAX_VALUE_LENGTH = 200
 MAX_VALUES_PER_FILTER = 20
+# Auswahlwert „ohne Angabe“ (z. B. nicht zugewiesen): passt auf Dokumente, deren Feld fehlt oder leer ist.
+NONE_VALUE = "__none__"
 
 
 @dataclass(frozen=True)
@@ -24,6 +26,8 @@ class DocumentFilter:
     values: tuple[str, ...] = ()
     # Das Feld enthält eine Liste (Labels, mehrere Bearbeiter); ein Dokument passt, wenn der Wert darin vorkommt.
     multi: bool = False
+    # Bietet zusätzlich NONE_VALUE an (Dokumente ohne Wert, etwa nicht zugewiesene Tickets).
+    allow_none: bool = False
 
 
 STATE = DocumentFilter("state", STATE_FIELD, STATE_VALUES)
@@ -32,7 +36,7 @@ STATE = DocumentFilter("state", STATE_FIELD, STATE_VALUES)
 FILTERS_BY_SOURCE_TYPE: dict[str, tuple[DocumentFilter, ...]] = {
     "jira": (
         STATE,
-        DocumentFilter("assignee", "assignee"),
+        DocumentFilter("assignee", "assignee", allow_none=True),
         DocumentFilter("priority", "priority"),
         DocumentFilter("issue_type", "issue_type"),
         DocumentFilter("label", "labels", multi=True),
@@ -40,7 +44,7 @@ FILTERS_BY_SOURCE_TYPE: dict[str, tuple[DocumentFilter, ...]] = {
     ),
     "gitlabissues": (
         STATE,
-        DocumentFilter("assignee", "assignees", multi=True),
+        DocumentFilter("assignee", "assignees", multi=True, allow_none=True),
         DocumentFilter("label", "labels", multi=True),
         DocumentFilter("milestone", "milestone"),
     ),
@@ -81,7 +85,10 @@ def clean_filters(source_type: str | None, filters: dict | None) -> dict[str, tu
             text = str(value).strip() if value is not None else ""
             if not text or len(text) > MAX_VALUE_LENGTH or text in values:
                 continue
-            if spec.values and text not in spec.values:
+            if text == NONE_VALUE:
+                if not spec.allow_none:
+                    continue
+            elif spec.values and text not in spec.values:
                 continue
             values.append(text)
         if values:

@@ -160,6 +160,7 @@ def test_values_come_from_the_index_most_frequent_first(db_session, test_project
     db_session.flush()
 
     assert document_filters.filter_values(db_session, jira, "assignee") == [
+        {"value": document_filters.NONE_VALUE, "count": 1},
         {"value": "Anna Berg", "count": 2},
         {"value": "Ben Ott", "count": 1},
     ]
@@ -229,3 +230,56 @@ def test_several_values_of_one_filter_are_alternatives(db_session, test_project,
 def test_the_model_learns_that_open_includes_in_progress():
     note = document_filters.prompt_note("Syncope Jira", {"state": ("open",)}, 4)
     assert "In Progress" in note
+
+
+def test_unassigned_tickets_can_be_chosen_alone_or_with_people(db_session, test_project, test_team):
+    jira = _chunks(
+        db_session,
+        test_project,
+        test_team,
+        "Jira",
+        [
+            {"doc_state": "open", "assignee": "Anna Berg"},
+            {"doc_state": "open"},
+            {"doc_state": "closed", "assignee": ""},
+        ],
+    )
+    none = document_filters.NONE_VALUE
+    alone = document_filters.active_filters(jira, {"assignee": none})
+    assert _paths(db_session, jira, alone) == ["ISSUE-1", "ISSUE-2"]
+    mixed = document_filters.active_filters(
+        jira, {"assignee": [none, "Anna Berg"], "state": "open"}
+    )
+    assert _paths(db_session, jira, mixed) == ["ISSUE-0", "ISSUE-1"]
+    assert document_filters.chunk_matches(SimpleNamespace(metadata_json={}), "Jira", alone)
+    assert not document_filters.chunk_matches(
+        SimpleNamespace(metadata_json={"assignee": "Anna Berg"}), "Jira", alone
+    )
+    values = document_filters.filter_values(db_session, jira, "assignee")
+    assert values[0] == {"value": none, "count": 2}
+    assert none not in [
+        v["value"] for v in document_filters.filter_values(db_session, jira, "assignee", "Anna")
+    ]
+    assert "Bearbeiter „nicht zugewiesen“" in document_filters.prompt_note("Syncope Jira", alone, 2)
+
+
+def test_gitlab_issues_without_assignees_count_as_unassigned(db_session, test_project, test_team):
+    gitlab = _chunks(
+        db_session,
+        test_project,
+        test_team,
+        "GitLabIssues",
+        [{"assignees": ["anna"]}, {"assignees": []}, {}],
+    )
+    unassigned = document_filters.active_filters(gitlab, {"assignee": document_filters.NONE_VALUE})
+    assert _paths(db_session, gitlab, unassigned) == ["ISSUE-1", "ISSUE-2"]
+    assert document_filters.filter_values(db_session, gitlab, "assignee")[0]["count"] == 2
+
+
+def test_only_people_filters_offer_unassigned(db_session, test_project, test_team):
+    jira = _chunks(db_session, test_project, test_team, "Jira", [{"priority": "Major"}, {}])
+    assert document_filters.active_filters(jira, {"priority": document_filters.NONE_VALUE}) == {}
+    assert all(
+        v["value"] != document_filters.NONE_VALUE
+        for v in document_filters.filter_values(db_session, jira, "priority")
+    )

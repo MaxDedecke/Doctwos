@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from codena_models.document_filters import clean_filters, jira_state
+from codena_models.document_filters import NONE_VALUE, clean_filters, jira_state
 from connectors.jira import JiraConnector
 from test_gitlab_issues import connector, issue
 
@@ -71,6 +71,14 @@ def test_a_filter_can_carry_several_values():
     assert clean_filters("Jira", {"state": ["open", "maybe"]}) == {"state": ("open",)}
     assert clean_filters("Jira", {"assignee": []}) == {}
     assert len(clean_filters("Jira", {"label": [f"l{i}" for i in range(30)]})["label"]) == 20
+
+
+def test_unassigned_is_a_choice_only_for_assignees():
+    assert clean_filters("Jira", {"assignee": [NONE_VALUE, "Anna"]}) == {
+        "assignee": (NONE_VALUE, "Anna")
+    }
+    assert clean_filters("GitLabIssues", {"assignee": NONE_VALUE}) == {"assignee": (NONE_VALUE,)}
+    assert clean_filters("Jira", {"priority": NONE_VALUE, "state": NONE_VALUE}) == {}
 
 
 def test_jira_issue_carries_assignee_priority_type_labels_and_components():

@@ -132,6 +132,18 @@ describe('ChatComposer source filter', () => {
     expect(setSelectedSource).toHaveBeenCalledWith({ ...source, filters: { state: ['open'], assignee: ['Anna Berg'] } });
   });
 
+  it('offers unassigned tickets as a value of its own', async () => {
+    getSourceFilterValues.mockResolvedValue({ data: { name: 'assignee', values: [{ value: '__none__', count: 3 }, { value: 'Anna Berg', count: 4 }] } });
+    const setSelectedSource = vi.fn();
+    const source = { ...jira, document_filters: { assignee: [] }, filters: null };
+    render(<ChatComposer {...props({ selectedSource: source, filteredSources: [source], setSelectedSource })} />);
+
+    fireEvent.click(await screen.findByText('chatView.sourceFilterUnassigned'));
+
+    expect(screen.queryByText('__none__')).toBeNull();
+    expect(setSelectedSource).toHaveBeenCalledWith({ ...source, filters: { assignee: ['__none__'] } });
+  });
+
   it('removes a single filter from the chip', async () => {
     const setSelectedSource = vi.fn();
     const source = { ...jira, filters: { state: ['open'], priority: ['High'] } };

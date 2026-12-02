@@ -19,6 +19,9 @@ import { useEffect, useState } from 'react';
 
 type Filters = Record<string, string[]>;
 
+/** Auswahlwert „ohne Angabe“ (z. B. nicht zugewiesen); gleich ``NONE_VALUE`` in ``codena_models.document_filters``. */
+export const NONE_VALUE = '__none__';
+
 /** Setzt die Werte eines Filters (leer entfernt ihn); ohne Filter bleibt ``null``. */
 export function withSourceFilter(filters: Filters | null | undefined, name: string, values: string[]): Filters | null {
   const { [name]: _previous, ...rest } = filters ?? {};
@@ -36,7 +39,10 @@ export function toggleSourceFilterValue(filters: Filters | null | undefined, nam
 function useFilterLabels() {
   const { t } = useLanguage();
   const name = (filter: string) => t(`chatView.sourceFilterNames.${filter}`);
-  const value = (filter: string, raw: string) => (filter === 'state' ? t(`chatView.sourceFilterState.${raw}`) : raw);
+  const value = (filter: string, raw: string) => {
+    if (raw === NONE_VALUE) return t(filter === 'assignee' ? 'chatView.sourceFilterUnassigned' : 'chatView.sourceFilterNone');
+    return filter === 'state' ? t(`chatView.sourceFilterState.${raw}`) : raw;
+  };
   return { t, name, value };
 }
 

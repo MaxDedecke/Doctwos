@@ -33,6 +33,7 @@ import {
   Trash2
 } from 'lucide-react';
 import React from 'react';
+import type { KnowledgeSource } from '@/types/domain';
 import { GitSourcePulse } from '@/components/settings/GitSourcePulse';
 import { SourceProfileDialog } from '@/components/settings/SourceProfileDialog';
 import { SourceNetworkGraph } from './SourceNetworkGraph';
@@ -104,12 +105,18 @@ export const SourcesTab: React.FC<SourcesTabProps> = ({
     }
   };
 
-  const handleFullReindex = async (sourceId: string | number, sourceName: string, e: React.MouseEvent) => {
+  const handleFullReindex = async (source: KnowledgeSource, e: React.MouseEvent) => {
+    const { id: sourceId, name: sourceName } = source;
     e.stopPropagation();
     if (!currentUser?.is_admin) return;
     const idVal = typeof sourceId === 'string' ? parseInt(sourceId) : sourceId;
     if (Number.isNaN(idVal)) return;
-    if (!confirm(t('settings.confirm.fullReindexSource', { name: sourceName }))) return;
+    const type = source.type?.toLowerCase();
+    let question = t(type === 'git' ? 'settings.confirm.fullReindexSource' : 'settings.confirm.fullReindexDocumentSource', { name: sourceName });
+    if (type === 'jira' && (!Array.isArray(source.spaces) || !source.spaces.length || source.spaces.includes('ALL'))) {
+      question += t('settings.confirm.fullReindexJiraAll');
+    }
+    if (!confirm(question)) return;
 
     setReindexingSourceId(idVal);
     try {
@@ -534,7 +541,7 @@ export const SourcesTab: React.FC<SourcesTabProps> = ({
                         <button
                           type="button"
                           disabled={inst.sync_status === 'syncing' || inst.sync_status === 'pending' || reindexingSourceId === inst.id}
-                          onClick={(e) => handleFullReindex(inst.id, inst.name, e)}
+                          onClick={(e) => handleFullReindex(inst, e)}
                           className={cn(
                             "h-7 w-7 rounded-lg flex items-center justify-center transition-colors border",
                             theme === 'dark'
