@@ -25,6 +25,21 @@ Observed lessons:
 - The frontend polls `/chat/typing-statement` for a decorative start-screen question even when nobody chats. In embedding-only mode the endpoint now returns its static fallback immediately, avoiding hidden background LLM attempts and recurring log warnings.
 - Measured idle memory for the 7-service Compose stack was about **671 MiB** after seeding, with `bge-m3` installed but unloaded. The disposable Keycloak used another ~529 MiB and is not part of the Codena Compose stack.
 
+## Verified SSO run against a real IdP (develop, 2026-12-02)
+
+The OIDC code from 2026-09 had only been tested against mocked IdP responses (the July run above predates it). This run used Keycloak **26.8.2** (`start-dev`, own realm with random secrets) on the test server `82.165.216.180:8080` and the local Compose stack (`API_URL=http://localhost:8000`) as relying party; four test users covered plain login, `OIDC_ADMIN_ROLES`, `OIDC_TEAM_MAPPING` via groups and `OIDC_DEFAULT_TEAM`.
+
+| Check | Result |
+|---|---|
+| Discovery, redirect, code exchange, RS256 signature, `iss`/`aud`/`nonce` | ok |
+| First login creates the user; repeat login links via `sub`, no duplicates | ok |
+| IdP clock ~1 s ahead of Codena | **failed** — every token rejected as "issued in the future"; fixed with 60 s leeway (`core/oidc.py`) |
+| Admin role and team mapping with stock Keycloak | **silently ineffective** — roles only in the access token, groups in no token; fixed in Keycloak with two client mappers (now in the shipped realm and the SSO guide), plus a backend warning when the ID token carries neither claim |
+| After the mappers: `codena-admin` → superuser, `developers`/`operations` → teams | ok |
+| Role revoked in the IdP → next login demotes to `user`; role restored → superuser again | ok |
+| Tampered `state`, missing state cookie, IdP error (`access_denied`), deactivated Codena account | each redirects to the login page with a readable `oidc_error` |
+| Codena logout | clears only the Codena session; the Keycloak session stays (RP-initiated logout is O-161, open) |
+
 ## Prerequisites (both paths)
 
 - Docker Engine + the Compose plugin (`docker compose version` should work).
@@ -231,15 +246,16 @@ Compose files and by the air-gap bundle.
 
 You don't need an IdP at all to get a fresh install running: the **local password login is the primary path**, and the first start creates a superuser for you (see `BOOTSTRAP_SUPERUSER*` above). Set up the throwaway Keycloak below only when the point is to demo or smoke-test the *SSO* path itself.
 
-`.github/keycloak/codena-realm.json` ships a `codena` realm with a `codena-backend` client and a `testuser`/`testpass` user. **Test-only — never point this at real customer data; the client secret and user password are public in this repo.**
+`.github/keycloak/codena-realm.json` ships a `codena` realm with a `codena-backend` client, a plain `testuser`/`testpass` and a `testadmin`/`testpass` that carries the realm role `codena-admin` and the group `developers`. The client already has the two mappers that put `roles` and `groups` into the **ID token** — stock Keycloak puts realm roles only into the access token and groups into no token at all, and Codena reads only the ID token (see `docs/SSO_ADMIN_ANLEITUNG.md`, section 4). **Test-only — never point this at real customer data; the client secret and user password are public in this repo.**
 
 The login page keeps stock Keycloak branding — this is a throwaway IdP, not part of the product surface. Mount the realm and import it on start:
 
 ```sh
-docker run -d --name test-keycloak -p 8080:8080 \
-  -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin \
-  -v "$(pwd)/.github/keycloak:/opt/keycloak/data/import" \
-  quay.io/keycloak/keycloak:25.0 start-dev --import-realm
+docker run -d --name test-keycloak -p 8080:8080 --memory 1g \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+  -e KC_HOSTNAME=http://<server-address>:8080 -e KC_HTTP_ENABLED=true \
+  -v "$(pwd)/.github/keycloak:/opt/keycloak/data/import:ro" \
+  quay.io/keycloak/keycloak:26.8.2 start-dev --import-realm
 ```
 
 Wait for it to be ready before touching `.env` (first boot takes a few seconds):
@@ -293,7 +309,7 @@ API_URL=http://<server-address>:8000
 FRONTEND_URL=http://<server-address>:3000
 ```
 
-There is no redirect-URI variable: the backend derives it from `API_URL` as `<API_URL>/auth/oidc/callback`, which is why that exact string has to be on the client's *Valid redirect URIs* list. `testuser` arrives as a plain user, not an admin — the realm carries no app-level role, and Codena creates every SSO account with role `user`. Promote it from the bootstrap superuser account under Settings > Users if the demo needs admin rights. `docker compose up -d` to apply (Compose only injects env vars at container creation, so this step is required even though nothing in the images changed), then log in at `http://<server-address>:3000` — the SSO button appears once `oidc_enabled()` is satisfied — as `testuser` / `testpass`.
+There is no redirect-URI variable: the backend derives it from `API_URL` as `<API_URL>/auth/oidc/callback`, which is why that exact string has to be on the client's *Valid redirect URIs* list. `testuser` arrives as a plain user. To also exercise the role and team mapping, add `OIDC_ADMIN_ROLES=codena-admin` and `OIDC_TEAM_MAPPING=developers=<existing Codena team>`: `testadmin` then arrives as superuser in that team. `docker compose up -d` to apply (Compose only injects env vars at container creation, so this step is required even though nothing in the images changed), then log in at `http://<server-address>:3000` — the SSO button appears once `oidc_enabled()` is satisfied — as `testuser` / `testpass`.
 
 Firewall note: this throwaway Keycloak has its password and client secret sitting in plain sight in this repo. If `<server-address>` is a real public IP, don't leave port `8080` (or `3000`/`8000`) open to the internet longer than the demo needs — check `ufw status` / `iptables -L INPUT` before walking away from the box. The verified fresh-host run found UFW inactive; that was acceptable only for the short smoke test, not as a hand-off state. Replace this IdP and add TLS/firewall policy before real customer data is introduced.
 

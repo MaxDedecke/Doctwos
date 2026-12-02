@@ -59,6 +59,11 @@ _jwks_cache: dict | None = None
 _last_jwks_fetch: float = 0.0
 _JWKS_MIN_REFRESH_INTERVAL_SECONDS = 10.0
 
+# IdP- und Codena-Uhr laufen auf getrennten Hosts nie exakt gleich. Ohne Toleranz
+# lehnt die iat-/nbf-Prüfung frisch ausgestellte Tokens schon bei einer Sekunde
+# Vorlauf des IdP ab (gemessen gegen Keycloak 26.8, 02.12.2026).
+_CLOCK_SKEW_LEEWAY_SECONDS = 60
+
 
 class OidcError(Exception):
     """Nutzerlesbare Fehlermeldung für den Callback-Handler in api/auth.py."""
@@ -197,6 +202,7 @@ def exchange_code(code: str, expected_nonce: str) -> dict:
             token = jose_jwt.decode(id_token, key_set, algorithms=["RS256"])
 
         claims_registry = JWTClaimsRegistry(
+            leeway=_CLOCK_SKEW_LEEWAY_SECONDS,
             iss={"essential": True, "value": cfg.OIDC_ISSUER},
             aud={"essential": True, "value": cfg.OIDC_CLIENT_ID},
         )
@@ -320,8 +326,39 @@ def get_oidc_target_teams(idp_items: set[str]) -> set[str]:
     return target_teams
 
 
+def _claim_path_present(claims: dict, claim_path: str) -> bool:
+    curr = claims
+    for part in claim_path.split("."):
+        if not isinstance(curr, dict) or part not in curr:
+            return False
+        curr = curr[part]
+    return True
+
+
+def _warn_if_mapping_claims_missing(claims: dict, username: str) -> None:
+    # Keycloak legt Rollen ab Werk nur ins Access-Token und Gruppen gar nicht in ein
+    # Token; Codena liest nur das ID-Token. Ohne diesen Hinweis bleibt das Mapping
+    # stumm wirkungslos (echter Keycloak-26.8-Lauf, 02.12.2026).
+    if not (cfg.OIDC_ADMIN_ROLES or cfg.OIDC_TEAM_MAPPING):
+        return
+    paths = {cfg.OIDC_ROLES_CLAIM, cfg.OIDC_GROUPS_CLAIM, "roles", "groups"}
+    paths |= {"realm_access.roles", "resource_access"}
+    if any(p and _claim_path_present(claims, p) for p in paths):
+        return
+    logger.warning(
+        "OIDC: ID-Token für %s enthält keine Rollen- oder Gruppen-Claims (%s/%s). Hat der "
+        "Nutzer im IdP Rollen oder Gruppen, kommen sie nicht im ID-Token an und "
+        "OIDC_ADMIN_ROLES/OIDC_TEAM_MAPPING greifen nicht (Keycloak: Client-Mapper mit "
+        "„Add to ID token“).",
+        username,
+        cfg.OIDC_ROLES_CLAIM or "roles",
+        cfg.OIDC_GROUPS_CLAIM or "groups",
+    )
+
+
 def sync_oidc_user_teams_and_role(db: Session, user: User, claims: dict) -> None:
     """Aktualisiert Rolle und Team-Mitgliedschaften basierend auf den IdP-Claims."""
+    _warn_if_mapping_claims_missing(claims, user.username)
     idp_items = extract_idp_roles_and_groups(claims)
 
     if cfg.OIDC_ADMIN_ROLES:

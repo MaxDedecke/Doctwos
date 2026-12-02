@@ -116,7 +116,24 @@ OIDC_ROLES_CLAIM=realm_access.roles
 OIDC_GROUPS_CLAIM=groups
 ```
 
-Keycloak-Rollen aus `realm_access.roles` und `resource_access.*.roles` werden zusätzlich automatisch berücksichtigt. Für andere IdPs sollten die tatsächlich gelieferten Claims mit deren Token-/Claim-Ansicht geprüft werden.
+Codena wertet ausschließlich das **ID-Token** aus. Rollen und Gruppen müssen dort ankommen; was nur im Access-Token steht, sieht Codena nicht. Stehen `realm_access.roles` oder `resource_access.*.roles` im ID-Token, werden sie zusätzlich berücksichtigt. Für andere IdPs die tatsächlich gelieferten Claims mit deren Token-/Claim-Ansicht prüfen (Entra ID: Gruppen-Claim unter „Token configuration“ hinzufügen; Okta: Groups-Claim im Authorization Server).
+
+Fehlen bei gesetztem `OIDC_ADMIN_ROLES` oder `OIDC_TEAM_MAPPING` alle Rollen- und Gruppen-Claims im ID-Token, schreibt das Backend beim Login eine Warnung ins Log („enthält keine Rollen- oder Gruppen-Claims“). Bei einem Nutzer, der im IdP tatsächlich keine Rolle und keine Gruppe hat, ist sie harmlos. Achtung: Mit gesetztem `OIDC_ADMIN_ROLES` wird ein Nutzer ohne passende Rolle bei jedem Login auf `user` zurückgesetzt, auch wenn er in Codena von Hand zum Superuser gemacht wurde.
+
+### Keycloak: Rollen und Gruppen ins ID-Token aufnehmen
+
+Ab Werk legt Keycloak (geprüft mit 26.8) Realm-Rollen **nur ins Access-Token** und Gruppen in **gar kein** Token. Ohne die folgenden zwei Mapper bleiben Admin-Rolle und Team-Zuordnung wirkungslos, der Login selbst funktioniert aber. Im Keycloak-Adminbereich unter *Clients → `<client>` → Client scopes → `<client>-dedicated` → Add mapper → By configuration*:
+
+| Mapper-Typ | Name | Token Claim Name | Weitere Einstellungen |
+|---|---|---|---|
+| User Realm Role | `roles` | `roles` | Multivalued an, **Add to ID token an** |
+| Group Membership | `groups` | `groups` | Full group path **aus**, **Add to ID token an** |
+
+Prüfen unter *Client scopes → Evaluate*: Nutzer wählen, „Generated ID token“ muss `roles` und `groups` enthalten. Codena liest danach mit den Standardwerten (`OIDC_ROLES_CLAIM`/`OIDC_GROUPS_CLAIM` leer lassen).
+
+### Uhrzeit
+
+IdP und Codena-Server sollten per NTP synchronisiert sein. Codena toleriert bis zu 60 Sekunden Abweichung bei der Prüfung von `iat`/`nbf`/`exp`; größere Abweichungen führen zu „Identity Provider hat ein ungültiges ID-Token geliefert“.
 
 ## 5. Einrichtung in der Codena-Oberfläche prüfen
 
@@ -175,6 +192,14 @@ Danach die Container mit `docker compose up -d` neu erzeugen.
 ```sh
 docker compose logs --tail=100 backend-api
 ```
+
+### Login klappt, aber Admin-Rolle oder Teams werden nicht vergeben
+
+Fast immer fehlen Rollen oder Gruppen im ID-Token (siehe Abschnitt 4, „Keycloak: Rollen und Gruppen ins ID-Token aufnehmen“). Im Backend-Log steht dann beim Login „enthält keine Rollen- oder Gruppen-Claims“. Die Mapping-Simulation in **System & SSO** hilft erst, wenn die Claims tatsächlich ankommen.
+
+### „Identity Provider hat ein ungültiges ID-Token geliefert“
+
+Backend-Log prüfen. Steht dort `issued in the future` oder `expired`, weichen die Uhren von IdP und Codena-Server um mehr als 60 Sekunden ab: NTP auf beiden Hosts einrichten.
 
 ### Nutzer wird angelegt, sieht aber keine Projekte
 

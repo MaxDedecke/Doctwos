@@ -265,12 +265,11 @@ Auf dem 8-GB-/4-vCPU-Host darf hier nur `bge-m3` erscheinen. Ein lokales Chat-/C
 Für eine Demo **des SSO-Wegs**, bevor der Kunde seinen eigenen Identity Provider bereitstellt, liegt im Repo ein fertiges Test-Setup (Keycloak mit vorkonfiguriertem Nutzer). Nur dafür — für alles andere reicht der normale Passwort-Login aus Abschnitt 5.5. **Nur für Demos/Tests — niemals mit echten Kundendaten produktiv einsetzen**, da Passwort und Client-Secret öffentlich im Repository stehen.
 
 ```sh
-docker run -d --name test-keycloak -p 8080:8080 \
-  -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin \
-  -e KC_HOSTNAME=192.168.1.50 \
-  -e KC_HTTP_ENABLED=true -e KC_HOSTNAME_STRICT_HTTPS=false \
-  -v "$(pwd)/.github/keycloak:/opt/keycloak/data/import" \
-  quay.io/keycloak/keycloak:25.0 start-dev --import-realm
+docker run -d --name test-keycloak -p 8080:8080 --memory 1g \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+  -e KC_HOSTNAME=http://192.168.1.50:8080 -e KC_HTTP_ENABLED=true \
+  -v "$(pwd)/.github/keycloak:/opt/keycloak/data/import:ro" \
+  quay.io/keycloak/keycloak:26.8.2 start-dev --import-realm
 ```
 
 (`192.168.1.50` durch die eigene Server-Adresse aus Schritt 4 ersetzen.)
@@ -291,7 +290,7 @@ OIDC_CLIENT_ID=codena-backend
 OIDC_CLIENT_SECRET=ci-only-keycloak-client-secret
 ```
 
-Der Testnutzer `testuser` kommt als gewöhnlicher Nutzer an, nicht als Administrator — der Realm trägt keine Codena-Rolle. Wer für die Demo Adminrechte braucht, meldet sich einmal mit dem Bootstrap-Konto aus 5.5 an und hebt `testuser` unter *Einstellungen > Nutzer* an.
+Der Testnutzer `testuser` kommt als gewöhnlicher Nutzer an. Der zweite Testnutzer `testadmin` (Passwort ebenfalls `testpass`) trägt die Rolle `codena-admin` und die Gruppe `developers`; mit `OIDC_ADMIN_ROLES=codena-admin` und `OIDC_TEAM_MAPPING=developers=<vorhandenes Codena-Team>` kommt er als Administrator in diesem Team an. Die dafür nötigen Mapper (Rollen und Gruppen ins ID-Token) sind im mitgelieferten Realm schon eingerichtet; beim Kunden-Keycloak müssen sie von Hand angelegt werden (`docs/SSO_ADMIN_ANLEITUNG.md`, Abschnitt 4).
 
 Ändern von `.env` wird erst nach folgendem Befehl wirksam (**nicht** `restart` verwenden — das liest `.env` nicht neu ein):
 

@@ -5,6 +5,19 @@
   "sslRequired": "none",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "codena-admin",
+        "description": "Wird mit OIDC_ADMIN_ROLES=codena-admin zum Codena-Superuser."
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "developers"
+    }
+  ],
   "clients": [
     {
       "clientId": "codena-backend",
@@ -29,6 +42,33 @@
       "attributes": {
         "post.logout.redirect.uris": "+"
       },
+      "protocolMappers": [
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ],
       "defaultClientScopes": [
         "openid",
         "profile",
@@ -48,6 +88,31 @@
       "email": "testuser@codena.test",
       "firstName": "Test",
       "lastName": "Nutzer",
+      "realmRoles": [
+        "default-roles-codena"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "testpass",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "testadmin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "testadmin@codena.test",
+      "firstName": "Test",
+      "lastName": "Admin",
+      "realmRoles": [
+        "default-roles-codena",
+        "codena-admin"
+      ],
+      "groups": [
+        "/developers"
+      ],
       "credentials": [
         {
           "type": "password",

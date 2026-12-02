@@ -217,6 +217,31 @@ def test_exchange_code_rejects_expired_token(monkeypatch, rsa_jwk):
         oidc.exchange_code("some-code", expected_nonce="expected-nonce")
 
 
+def test_exchange_code_tolerates_small_idp_clock_lead(monkeypatch, rsa_jwk):
+    """Echter Keycloak-Lauf: IdP-Uhr ~1 s vor Codena ließ jeden Login an
+    'issued in the future' scheitern."""
+    _patch_discovery(monkeypatch, _jwks_for(rsa_jwk))
+    now = int(time.time())
+    id_token = _sign(rsa_jwk, _valid_claims(iat=now + 30, nbf=now + 30, exp=now + 330))
+    monkeypatch.setattr(
+        oidc, "_http_client", lambda: _FakeHttpClient(_FakeTokenResponse(id_token=id_token))
+    )
+
+    assert oidc.exchange_code("some-code", expected_nonce="expected-nonce")["sub"]
+
+
+def test_exchange_code_rejects_token_far_in_the_future(monkeypatch, rsa_jwk):
+    _patch_discovery(monkeypatch, _jwks_for(rsa_jwk))
+    now = int(time.time())
+    id_token = _sign(rsa_jwk, _valid_claims(iat=now + 600, nbf=now + 600, exp=now + 900))
+    monkeypatch.setattr(
+        oidc, "_http_client", lambda: _FakeHttpClient(_FakeTokenResponse(id_token=id_token))
+    )
+
+    with pytest.raises(oidc.OidcError):
+        oidc.exchange_code("some-code", expected_nonce="expected-nonce")
+
+
 def test_exchange_code_rejects_token_signed_by_unknown_key(monkeypatch, rsa_jwk):
     """Ein zweites, beim IdP nie registriertes Schlüsselpaar signiert — das
     JWKS im Test kennt nur `rsa_jwk`. Simuliert einen gefälschten Aussteller."""
@@ -486,6 +511,32 @@ def test_extract_idp_roles_and_groups(monkeypatch):
     assert "custom1" in extracted
     assert "custom2" in extracted
     assert "secops" in extracted
+
+
+def test_warns_when_id_token_lacks_role_and_group_claims(monkeypatch, caplog):
+    """Standard-Keycloak: Rollen nur im Access-Token, Gruppen gar nicht — das
+    ID-Token sieht dann genau so aus."""
+    monkeypatch.setattr("core.config.OIDC_ADMIN_ROLES", "codena-admin")
+    monkeypatch.setattr("core.config.OIDC_ROLES_CLAIM", "roles")
+    monkeypatch.setattr("core.config.OIDC_GROUPS_CLAIM", "groups")
+    vanilla_keycloak_id_token = {"sub": "s", "email": "a@b.c", "preferred_username": "a"}
+
+    with caplog.at_level("WARNING", logger="core.oidc"):
+        oidc._warn_if_mapping_claims_missing(vanilla_keycloak_id_token, "a")
+    assert "keine Rollen- oder Gruppen-Claims" in caplog.text
+
+    caplog.clear()
+    with caplog.at_level("WARNING", logger="core.oidc"):
+        oidc._warn_if_mapping_claims_missing({**vanilla_keycloak_id_token, "groups": []}, "a")
+    assert caplog.text == ""
+
+
+def test_no_missing_claim_warning_without_mapping(monkeypatch, caplog):
+    monkeypatch.setattr("core.config.OIDC_ADMIN_ROLES", "")
+    monkeypatch.setattr("core.config.OIDC_TEAM_MAPPING", "")
+    with caplog.at_level("WARNING", logger="core.oidc"):
+        oidc._warn_if_mapping_claims_missing({"sub": "s"}, "a")
+    assert caplog.text == ""
 
 
 def test_get_oidc_user_role(monkeypatch):
