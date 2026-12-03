@@ -1308,7 +1308,9 @@ async def compute_entity_links_async(
                                 db.delete(link)
                         db.flush()
 
-                    _store_reviewed_links(db, project_id, entity, reviewed, selected_embedding_model)
+                    _store_reviewed_links(
+                        db, project_id, entity, reviewed, selected_embedding_model
+                    )
                     entity.embedding_model = selected_embedding_model
                     done_ids = dirty_by_entity.pop(entity.id, [])
                     if done_ids:

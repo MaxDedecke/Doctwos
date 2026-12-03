@@ -255,7 +255,9 @@ class MCPClient:
             return
         except asyncio.TimeoutError:
             logger.warning(
-                "MCP server %s did not exit within %.0f s; killing it", self.name, _STOP_GRACE_SECONDS
+                "MCP server %s did not exit within %.0f s; killing it",
+                self.name,
+                _STOP_GRACE_SECONDS,
             )
         try:
             proc.kill()

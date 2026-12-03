@@ -268,8 +268,13 @@ def test_profile_test_skips_chat_profile_embedding_when_an_embedding_profile_is_
 
     created = client.post("/ai-profiles", json=_payload()).json()
     embedding = EmbeddingProfile(
-        name="Embedding", provider="ollama", model="bge-m3", base_url="http://ollama:11434",
-        path="/api/embed", dimension=1024, context_length=8192,
+        name="Embedding",
+        provider="ollama",
+        model="bge-m3",
+        base_url="http://ollama:11434",
+        path="/api/embed",
+        dimension=1024,
+        context_length=8192,
     )
     db_session.add(embedding)
     db_session.flush()
@@ -296,7 +301,9 @@ def test_ollama_model_without_tag_matches_its_latest_tag():
 
     from api.system import _require_discovered_model
 
-    tags = httpx.Response(200, json={"models": [{"name": "bge-m3:latest"}, {"name": "qwen3-coder:30b"}]})
+    tags = httpx.Response(
+        200, json={"models": [{"name": "bge-m3:latest"}, {"name": "qwen3-coder:30b"}]}
+    )
     _require_discovered_model(tags, "bge-m3", "ollama", "embedding")
     with pytest.raises(ValueError):
         _require_discovered_model(tags, "qwen3:8b", "ollama", "chat")

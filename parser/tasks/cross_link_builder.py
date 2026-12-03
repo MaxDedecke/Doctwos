@@ -269,7 +269,9 @@ async def compute_knowledge_links_async(
                     except RuntimeError as exc:
                         if not unusable_answer(exc):
                             raise
-                        title_b = (target_chunk.metadata_json or {}).get("title") or target_chunk.file_path
+                        title_b = (target_chunk.metadata_json or {}).get(
+                            "title"
+                        ) or target_chunk.file_path
                         skips.skip(f"{meta_a.get('title') or chunk.file_path} ↔ {title_b}", exc)
                         continue
                     skips.ok()

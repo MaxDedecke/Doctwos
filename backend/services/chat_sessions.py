@@ -287,7 +287,9 @@ def begin_turn(db: Session, session: ChatSession, request: "ChatRequest") -> Cha
     if getattr(request, "edit_of_message_id", None):
         user_message, replaced = _edit_last_question(db, session, request)
     elif getattr(request, "rerun_of_question_id", None):
-        user_message, replaced = _question_to_answer_again(db, session, request.rerun_of_question_id)
+        user_message, replaced = _question_to_answer_again(
+            db, session, request.rerun_of_question_id
+        )
     elif request.retry_of_message_id:
         replaced = (
             db.query(ChatMessage)

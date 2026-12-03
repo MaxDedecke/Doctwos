@@ -411,7 +411,12 @@ def _ollama_embedding_settings(monkeypatch):
     monkeypatch.setattr(
         ollama_client,
         "_effective_embedding_settings",
-        lambda model=None: {"provider": "ollama", "base_url": "http://ollama:11434", "api_key": None, "model": "bge-m3"},
+        lambda model=None: {
+            "provider": "ollama",
+            "base_url": "http://ollama:11434",
+            "api_key": None,
+            "model": "bge-m3",
+        },
     )
 
 
@@ -425,7 +430,9 @@ async def test_present_embedding_model_is_not_pulled_again(monkeypatch):
 
     await ollama_client.ensure_model_pulled("bge-m3")
 
-    assert [call.args[0] for call in fake_client.post.await_args_list] == ["http://ollama:11434/api/show"]
+    assert [call.args[0] for call in fake_client.post.await_args_list] == [
+        "http://ollama:11434/api/show"
+    ]
 
 
 @pytest.mark.anyio
@@ -448,7 +455,9 @@ async def test_missing_embedding_model_is_pulled_once(monkeypatch):
 async def test_failed_pull_does_not_abort_the_caller(monkeypatch, caplog):
     """Selbstsigniertes Proxy-Zertifikat oder fehlendes Internet: Warnung statt Abbruch der Link-Analyse."""
     _ollama_embedding_settings(monkeypatch)
-    failed = MagicMock(status_code=500, text="pull model manifest: tls: failed to verify certificate: x509")
+    failed = MagicMock(
+        status_code=500, text="pull model manifest: tls: failed to verify certificate: x509"
+    )
     fake_client = MagicMock()
     fake_client.post = AsyncMock(side_effect=[MagicMock(status_code=404), failed])
     monkeypatch.setattr(ollama_client, "_get_client", lambda: fake_client)

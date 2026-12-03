@@ -807,7 +807,11 @@ class ConfluenceConnector(BaseConnector):
                         *(a.get("title") for a in page.get("ancestors") or [] if a.get("title")),
                         page_title,
                     ],
-                    **({"author": author} if (author := person_name((att.get("version") or {}).get("by"))) else {}),
+                    **(
+                        {"author": author}
+                        if (author := person_name((att.get("version") or {}).get("by")))
+                        else {}
+                    ),
                 },
             )
 

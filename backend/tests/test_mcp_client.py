@@ -264,14 +264,25 @@ async def test_stop_is_quick_for_a_server_that_exits_on_eof(fake_server_script):
     [
         ("confluence", {"ids": ["SEC"], "verify_ssl": False}, {"CONFLUENCE_SSL_VERIFY": "false"}),
         ("jira", {"ids": ["SEC"], "verify_ssl": False}, {"JIRA_SSL_VERIFY": "false"}),
-        ("confluence", {"ids": ["SEC"], "ca_bundle": "/certs/ca.pem"}, {"REQUESTS_CA_BUNDLE": "/certs/ca.pem"}),
+        (
+            "confluence",
+            {"ids": ["SEC"], "ca_bundle": "/certs/ca.pem"},
+            {"REQUESTS_CA_BUNDLE": "/certs/ca.pem"},
+        ),
         ("confluence", ["SEC"], {}),
     ],
 )
-async def test_atlassian_sources_pass_their_tls_setting_to_mcp_atlassian(src_type, spaces, expected, monkeypatch):
+async def test_atlassian_sources_pass_their_tls_setting_to_mcp_atlassian(
+    src_type, spaces, expected, monkeypatch
+):
     monkeypatch.delenv("CUSTOM_CA_BUNDLE", raising=False)
     src = SimpleNamespace(
-        id=9, type=src_type, url="https://wiki.firma.local/docs", username=None, token="pat", spaces=spaces
+        id=9,
+        type=src_type,
+        url="https://wiki.firma.local/docs",
+        username=None,
+        token="pat",
+        spaces=spaces,
     )
     with patch("mcp_client.MCPClient") as MockClient:
         MockClient.return_value.start = AsyncMock(return_value=True)

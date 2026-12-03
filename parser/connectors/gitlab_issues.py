@@ -107,9 +107,7 @@ class GitLabIssuesConnector(BaseConnector):
                             ),
                             "labels": issue.get("labels") or [],
                             **(
-                                {"assignees": assignees}
-                                if (assignees := _assignees(issue))
-                                else {}
+                                {"assignees": assignees} if (assignees := _assignees(issue)) else {}
                             ),
                             **(
                                 {"milestone": milestone}

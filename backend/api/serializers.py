@@ -108,7 +108,9 @@ def serialize_source(s: KnowledgeSource) -> dict:
         "estimated_finish_at": s.estimated_finish_at.isoformat() if s.estimated_finish_at else None,
         "last_error_detail": s.last_error_detail,
         # Filter, die der Chat beim Abruf dieser Quelle anbietet: feste Werte oder [] (Werte aus dem Index laden).
-        "document_filters": {spec.name: list(spec.values) for spec in filters_for_source_type(s.type)},
+        "document_filters": {
+            spec.name: list(spec.values) for spec in filters_for_source_type(s.type)
+        },
         **source_health.health(s),
     }
 
