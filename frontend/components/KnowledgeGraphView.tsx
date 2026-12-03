@@ -19,7 +19,6 @@ import {
   type GraphEdgeDirection,
 } from '@/lib/graphTaxonomy';
 import { canvasColor, resolveDsColor } from '@/lib/designTokens';
-import { useGraphExpertMode } from '@/hooks/useGraphExpertMode';
 import { useGraphSourceFocus } from '@/hooks/useGraphSourceFocus';
 import { filterVisibleGraph } from '@/lib/graphVisibility';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
@@ -196,8 +195,10 @@ export function KnowledgeGraphView({
   const [neighborhoodLimit, setNeighborhoodLimit] = useState(150);
   const [traversalDirection, setTraversalDirection] = useState<'incoming' | 'outgoing' | 'both'>('both');
   const [traversalHops, setTraversalHops] = useState<1 | 2 | 3 | 4 | 5>(1);
-  const { expert, expertRef, toggleExpert, addExpertParams } = useGraphExpertMode();
-  const onlyLinked = !expert;
+  // The knowledge graph is a relationship view. Unlinked inventory belongs in
+  // a paginated list, because rendering it here creates thousands of meaningless
+  // force-layout nodes and obscures the actual code/document evidence network.
+  const onlyLinked = true;
 
   // Keep the expensive initial overview alive while a node neighborhood is shown.
   // The neighborhood replaces the rendered data temporarily, but must not discard
@@ -370,7 +371,7 @@ export function KnowledgeGraphView({
     groups?: { expanded: string[]; collapsedKey?: string | null }) => {
     /** Loads all approved links of the repository from the backend. */
     const projectId = selectedProject?.id ?? null;
-    const includeIsolated = includeIsolatedOverride ?? expertRef.current;
+    const includeIsolated = includeIsolatedOverride ?? !onlyLinked;
     const expanded = groups?.expanded ?? expandedGroupsRef.current;
     const cachedOverview = overviewCacheRef.current;
     if (!force && cachedOverview?.projectId === projectId && cachedOverview?.includeIsolated === includeIsolated
@@ -408,7 +409,7 @@ export function KnowledgeGraphView({
       if (projectId) params.set('project_id', String(projectId));
       if (includeIsolated) params.set('include_isolated', 'true');
       if (expanded.length) params.set('expanded', expanded.join(','));
-      addFocusParam(params); addExpertParams(params);
+      addFocusParam(params);
       const res = await api.fetch(`${API_URL}/graph?${params}`);
       const data: { nodes?: GraphNode[]; edges?: GraphEdge[]; truncated?: boolean; edges_sampled?: boolean; total_nodes?: number; focus_id?: string;
         grouped?: boolean; expanded?: string[] } = await res.json();
@@ -456,7 +457,7 @@ export function KnowledgeGraphView({
     } finally {
       if (isCurrent()) setIsLoading(false);
     }
-  }, [selectedProject, selectedDoc, expertRef, addFocusParam, addExpertParams, resetExpansions, graphLoadGate]);
+  }, [selectedProject, selectedDoc, onlyLinked, addFocusParam, resetExpansions, graphLoadGate]);
 
   const applyGroups = useCallback((next: string[], collapsedKey: string | null, loading: GroupBeingLoaded | null = null) => {
     groupRequestRef.current = true;
@@ -1756,7 +1757,6 @@ export function KnowledgeGraphView({
                   <Check className={cn('mr-2 h-3.5 w-3.5', !autoExpandGroups && 'invisible')} />{t('knowledgeGraphView.autoExpandGroups')}
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem onSelect={() => toggleExpert(on => { if (on) { setHiddenNodeTypes(new Set()); setHiddenLinkTypes(new Set()); setHiddenEdgeDirections(new Set()); } void loadOverview(true, on); })}><Check className={cn('mr-2 h-3.5 w-3.5', !expert && 'invisible')} />{t('knowledgeGraphView.expertMode')}</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => { menuOpensPanelRef.current = toolSurface !== 'legend'; setToolSurface(current => current === 'legend' ? null : 'legend'); }}><Workflow className="mr-2 h-3.5 w-3.5" />{t('knowledgeGraphView.legendLabel')}</DropdownMenuItem>
               <DropdownMenuItem disabled={!panelOpen} onSelect={() => { menuOpensPanelRef.current = !showDetails; setToolSurface(null); setFocusDetails(!showDetails); setDetailsExpanded(!showDetails); }}><Info className="mr-2 h-3.5 w-3.5" />{t(showDetails ? 'knowledgeGraphView.hideDetails' : 'knowledgeGraphView.showDetails')}</DropdownMenuItem>
@@ -1779,7 +1779,7 @@ export function KnowledgeGraphView({
         )}
         {(rawNodes.length > 0 || focusNodeId) && <div className={cn('flex min-w-0 items-center gap-2 px-2 pb-1 text-[0.625rem]', textMuted)}>
           <span className="min-w-0 truncate tabular-nums" title={t('knowledgeGraphView.graphCounts', { nodes: filteredData.nodes.length, links: filteredData.links.length })}>{t('knowledgeGraphView.graphCounts', { nodes: filteredData.nodes.length, links: filteredData.links.length })}</span>
-          {isGrouped && viewMode === 'overview' && <span className="min-w-0 truncate" title={t('knowledgeGraphView.groupedHint')}>· {t('knowledgeGraphView.groupedHint')}</span>}{expert && <span className="shrink-0 rounded bg-ds-amber-500/15 px-1 text-ds-amber-400">{t('knowledgeGraphView.expertBadge')}</span>}
+          {isGrouped && viewMode === 'overview' && <span className="min-w-0 truncate" title={t('knowledgeGraphView.groupedHint')}>· {t('knowledgeGraphView.groupedHint')}</span>}
           {agentGraphFocus && viewMode === 'neighborhood' && neighborhoodFocusNode?.id === agentGraphFocus.focus_id && <span className="min-w-0 flex-1 truncate" title={t('knowledgeGraphView.agentNeighborhoodScope', { focus: agentGraphFocus.focus_label, direction: agentDirectionLabel, relationships: agentRelationshipLabels ?? '', limit: neighborhoodLimit })}>
             {t('knowledgeGraphView.agentNeighborhoodScope', { focus: agentGraphFocus.focus_label, direction: agentDirectionLabel, relationships: agentRelationshipLabels ?? '', limit: neighborhoodLimit })}
           </span>}

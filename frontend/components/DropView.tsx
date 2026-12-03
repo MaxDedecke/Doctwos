@@ -78,7 +78,6 @@ export function DropView({ theme, focusedEntity, projectId, onFileSelect, onOpen
   };
   const [includeTests, setIncludeTests] = useState(false);
   const [expanded, setExpanded] = useState<number[]>([]);
-  const allData = includeTests && layers === DROP_MAX_LAYERS && DROP_KINDS.every(kind => kinds.includes(kind)) && expanded.length >= DROP_MAX_LAYERS;
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(customFlow?.focus_entity_id ?? null);
   const [selectedEdgeKey, setSelectedEdgeKey] = useState<string | null>(null);
@@ -319,14 +318,6 @@ export function DropView({ theme, focusedEntity, projectId, onFileSelect, onOpen
         <button type="button" aria-pressed={includeTests} title={t('dropView.testsHint')} onClick={() => { setIncludeTests(!includeTests); setExpanded([]); }}
           className={cn('rounded-full border px-2 py-0.5', includeTests ? 'border-ds-indigo-500 text-ds-indigo-400' : 'border-ds-zinc-600/50 text-ds-zinc-500')}>
           {t('dropView.tests')}
-        </button>
-      )}
-      {!customFlow && (
-        // DRV M16 „alle Daten“: alle Beziehungsarten, Tests, größte Tiefe, gekürzte Ebenen aufgeklappt.
-        <button type="button" aria-pressed={allData} title={t('dropView.allDataHint')}
-          onClick={() => { setKinds([...DROP_KINDS]); setIncludeTests(true); setLayers(DROP_MAX_LAYERS); setExpanded(Array.from({ length: DROP_MAX_LAYERS }, (_, index) => index + 1)); }}
-          className={cn('rounded-full border px-2 py-0.5', allData ? 'border-ds-amber-500 text-ds-amber-400' : 'border-ds-zinc-600/50 text-ds-zinc-500')}>
-          {t('dropView.allData')}
         </button>
       )}
       {!customFlow && (
