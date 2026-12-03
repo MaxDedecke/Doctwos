@@ -24,8 +24,8 @@ Parsertechnik wird nur mit einem tatsächlich genutzten Verbraucher eingeführt.
 | Befund im Repository | Bedeutung für Kundenbestände |
 |---|---|
 | `parser/cobol/parse.py::parse_program` hat kein Dialekt-/Buildprofil; die Pipeline kombiniert COBOL85-ANTLR-Grammatik und eigene Scanner. | Kein verifizierter Compiler-Kompatibilitätsmodus. Einzelne Erweiterungen können funktionieren, ohne dass eine Compilerfamilie insgesamt unterstützt wäre. |
-| **O-123 erledigt (14.09.2026):** `source_format.py` folgt `>>SOURCE [FORMAT] [IS] FIXED|FREE|VARIABLE|EXTENDED` je Originalzeile, auch bei Einrückung, und kennt profilierte Spaltengrenzen. | Formatwechsel zerstören keine Struktur mehr; bedingte Kompilierung bleibt O-124. |
-| Gegenprobe mit vollständiger DATA-/PROCEDURE-DIVISION und `>>IF 1 = 1`: CALLs aus aktivem und inaktivem Zweig, `errors == []`. | Ein fachlich falscher Aufrufgraph kann als fehlerfrei erscheinen. O-119/O-120/O-124. |
+| **O-123 erledigt (14.09.2026):** `source_format.py` folgt `>>SOURCE [FORMAT] [IS] FIXED|FREE|VARIABLE|EXTENDED` je Originalzeile, auch bei Einrückung, und kennt profilierte Spaltengrenzen. | Formatwechsel zerstören keine Struktur mehr; bedingte Kompilierung: O-124 (erledigt). |
+| **O-124 erledigt (03.12.2026):** `conditional.py` wertet `>>DEFINE` (auch `AS PARAMETER`, `OFF`), `>>IF`/`>>ELIF`/`>>ELSE`/`>>END-IF` und `>>EVALUATE`/`>>WHEN [THRU]`/`>>WHEN OTHER` aus: Zahlen, Literale, `B'0'/B'1'`, Arithmetik, Vergleiche in Zeichen- und Wortform, `IS [NOT] DEFINED`, `DEFINED(name)`, `NOT`/`AND`/`OR`. Im festen Format erkennt `source_format.py` Direktiven ab Spalte 8 und mit `>` in Spalte 7; vorher verschluckten sie dort beide Zweige ohne Fehlermeldung. | Sicher inaktive Zweige entfallen, Zeilennummern bleiben. Was sich nicht entscheiden lässt (Wert fehlt im Buildprofil), bleibt als bedingte Kante mit Ausdruck (`meta.condition`), nie geraten. Abgleich mit Herstellercompilern steht aus. |
 | Gegenprobe mit eingerücktem `>>SOURCE FORMAT FREE`: als Free erkannt, Programmstruktur vorhanden. | Explizite Formatvorgaben haben Vorrang; ohne sie bleibt die Heuristik sichtbar gekennzeichnet. |
 | **O-120 erledigt (14.09.2026):** `AnalysisStatus` klassifiziert `complete`/`partial`/`text_fallback`/`skipped` anhand von `errors`, strukturierten O-119-Diagnosen und F-029-Fallbacks. `GitConnector` persistiert den Status je Datei und macht auch übersprungene Binär-, Größenlimit- und Nicht-UTF-8-Dateien sichtbar; API, Editor, Graph, Chat-Zitate und Diagnosebericht reichen ihn durch. | Unvollständige Analyse wird nicht mehr als uneingeschränkt vollständig dargestellt. Der Graph weist Status bewusst auf Datei-Ebene aus; belastbare Herkunft und Unsicherheit einzelner Entities/Kanten bleiben O-150. |
 | **O-122 erledigt (14.09.2026):** `GitConnector` speichert pro Datei einen Analyse-Fingerprint aus Git-Blob, effektivem Buildprofil, Parser-/Grammatikstand und Copybook-Bibliotheksstand. Derselbe Commit wird damit nur dann erneut analysiert, wenn eine dieser Eingaben abweicht; unveränderte Chunk-Texte behalten ihren Vektor. | Profil- oder Bibliothekswechsel vermischen keine alten und neuen Strukturergebnisse mehr. Der Bibliotheksstand ist zunächst bewusst konservativ je COBOL-Datei enthalten; eine noch feinere Entity-/Kanten-Herkunft bleibt O-150. |
@@ -141,10 +141,9 @@ MAIN-PARA.
     goback.
 ```
 
-Aufruf: `parse_program(text, "dialect-probe.cbl")`. Ist: beide CALL-Ziele,
-keine gemeldeten Fehler. Soll bei diesem bekannten Ausdruck: nur `ACTIVE`.
-Bei unbekannten Defines dürfen mehrere Möglichkeiten bestehen bleiben, müssen
-aber als bedingt und mit dem jeweiligen Ausdruck gekennzeichnet werden.
+Aufruf: `parse_program(text, "dialect-probe.cbl")`. Ergebnis seit 03.12.2026 in freiem und festem Format: nur
+`ACTIVE`. Bei unbekannten Defines bleiben alle möglichen Zweige bestehen und tragen ihren Ausdruck
+(`parser/tests/test_cobol_conditional.py`, Fixture 17).
 
 ## Kundenprofil aufnehmen
 

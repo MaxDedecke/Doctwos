@@ -194,6 +194,12 @@ def _append_columnar_line(
     if indicator in _DIRECTIVE_INDICATORS:
         lines.append(LogicalLine(lineno, lineno, [], fmt, is_comment=True, directive=code.strip()))
         return None
+    # O-124: ``>>IF``/``>>DEFINE`` & Co. stehen im festen Format ab Spalte 8 (GnuCOBOL auch ab Spalte 7);
+    # sie gehören nicht in den COBOL-Strom, sonst zerreißen sie den umgebenden Paragraphen.
+    directive = (">" + code.lstrip()) if indicator == ">" else code.strip()
+    if directive.startswith(">>"):
+        lines.append(LogicalLine(lineno, lineno, [], fmt, is_comment=True, directive=directive))
+        return None
     if _is_compiler_directive(code):
         lines.append(LogicalLine(lineno, lineno, [], fmt, is_comment=True, directive=code.strip()))
         return None

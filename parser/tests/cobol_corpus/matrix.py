@@ -113,10 +113,10 @@ MATRIX: list[CompatCase] = [
         ">>IF/>>ELSE bedingte Kompilierung mit bekanntem Ausdruck",
         "teilweise",
         note=(
-            "Numerische Gleichheit und profilierte DEFINEs werden ohne "
-            "Quellcodeausführung ausgewertet; unbekannte Bedingungen bleiben "
-            "als bedingte Kanten erhalten. Weitere EVALUATE-/Dialektformen "
-            "sind noch nicht gegen Herstellercompiler geprüft."
+            ">>DEFINE, >>IF/>>ELIF/>>ELSE und >>EVALUATE/>>WHEN werden ohne "
+            "Quellcodeausführung ausgewertet, auch im festen Format; unbekannte "
+            "Bedingungen bleiben als bedingte Kanten erhalten. Abgleich mit "
+            "Herstellercompilern steht aus."
         ),
     ),
     CompatCase(
