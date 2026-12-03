@@ -31,6 +31,7 @@ from .insight_models import (
     InsightEmbedding as InsightEmbedding,
 )
 from .topic_models import SavedQuery as SavedQuery, Topic as Topic, TopicNode as TopicNode
+from .eval_models import EvalQuestion as EvalQuestion, EvalRun as EvalRun
 
 
 class User(Base):

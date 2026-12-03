@@ -13,7 +13,8 @@ import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { cn } from '@/lib/utils';
 import { LocalDeploymentForm } from '@/components/settings/tabs/LocalDeploymentForm';
 import { ProfileCapabilities } from '@/components/settings/ProfileCapabilities';
-import { Check, ChevronRight, Edit, FileText, Play, Plus, PlugZap, Square, Trash2 } from 'lucide-react';
+import { EvalWorkbenchDialog } from '@/components/eval/EvalWorkbenchDialog';
+import { Check, ChevronRight, Edit, FileText, FlaskConical, Play, Plus, PlugZap, Square, Trash2 } from 'lucide-react';
 import React, { useState } from 'react';
 
 type ProfileKind = 'local' | 'remote' | 'cloud';
@@ -24,6 +25,7 @@ export const AiSettingsTab: React.FC = () => {
   const { theme, showToast, llmProfiles, setLlmProfiles, activeProfileId, setActiveProfileId, embeddingProfiles, setEmbeddingProfiles, activeEmbeddingProfileId, setActiveEmbeddingProfileId } = useSettings();
   const { deployments, capabilities, error: deployerError, available: deployerAvailable, refresh: refreshDeployments } = useLlmDeployments(true);
   const [editing, setEditing] = useState<LlmProfile | null>(null);
+  const [showEval, setShowEval] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
   const [kind, setKind] = useState<ProfileKind>('local');
@@ -150,7 +152,11 @@ export const AiSettingsTab: React.FC = () => {
           <h4 className={sectionTitleClass(theme)}>{t('settings.profilesTab.title')}</h4>
           <p className={helpTextClass}>{t('settings.profilesTab.description')}</p>
         </div>
-        {!showForm && <Button size="sm" onClick={startAdd} className={primaryButtonClass}><Plus className="w-3.5 h-3.5" />{t('settings.profilesTab.addProfile')}</Button>}
+        {!showForm && <div className="flex shrink-0 gap-2">
+          <Button size="sm" variant="outline" onClick={() => setShowEval(true)} title={t('evalWorkbench.openHint')} className={secondaryButtonClass(theme)}><FlaskConical className="w-3.5 h-3.5" />{t('evalWorkbench.open')}</Button>
+          <Button size="sm" onClick={startAdd} className={primaryButtonClass}><Plus className="w-3.5 h-3.5" />{t('settings.profilesTab.addProfile')}</Button>
+        </div>}
+        {showEval && <EvalWorkbenchDialog theme={theme} profiles={llmProfiles} isAdmin onClose={() => setShowEval(false)} />}
       </div>
       {!showForm ? <div className="max-h-[28rem] space-y-2 overflow-y-auto pr-1">{llmProfiles.map(profile =>
         <div key={profile.id} className={cn(profile.id === activeProfileId ? activeCardClass(theme) : cardClass(theme), 'p-3.5 flex flex-wrap items-center gap-2')}>
