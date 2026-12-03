@@ -18,8 +18,8 @@ Bewertung:
 
 | Punkte | Vorher | Neu |
 |---|---|---|
-| M2, M4, S3, S4, S6, A3 | Anderes Konzept / Offene Lücke | **Erfüllt** |
-| M16 Expertenmodus „alle Daten“ | Anderes Konzept | **Anderes Konzept (bewusst)**, mit Begründung |
+| M2, M4, S3, S4, A3 | Anderes Konzept / Offene Lücke | **Erfüllt** |
+| M16 Expertenmodus „alle Daten“, S6 Relationsvergleich | Anderes Konzept | **Anderes Konzept (bewusst)**, mit Begründung |
 | M6 Semantischer Auswahltest für LLMs | im Bericht „voll“, gemeint war aber die Suche | **Adressiert** (Messung per Skript, kein Werkzeug in der Oberfläche) |
 | S2 und Dok. 2 S. 10/39 (`.spch`) | Teilweise / Offen | **Erfüllt, Abnahme offen** (echte `.spch`-Datei) |
 | M10 Fachliche Korrektheit | Nicht prüfbar | **Adressiert** (Messung am DRV-Bestand per Skript) |
@@ -28,7 +28,7 @@ Bewertung:
 | Bedingte Kompilierung `>>IF` (O-124) | Offen | **Erfüllt** |
 | BS2000 / COBOL2000 | Nicht abgenommen | **Adressiert** (braucht anonymisierte DRV-Programme) |
 
-Offen bleibt außer M6 und M16 (Auswahltest und „alle Daten“ in der Oberfläche bewusst nicht gewollt) keine Lücke, die Codena allein schließen
+Offen bleibt außer M6, M16 und S6 (Auswahltest, „alle Daten“ und Importvergleich bewusst nicht gewollt) keine Lücke, die Codena allein schließen
 könnte. Was übrig bleibt, braucht Material oder eine Messung der DRV: den Vertrag, eine `.spch`-Datei, Programme aus
 rvSystem und eine fachliche Bewertung durch die Tester.
 
@@ -44,7 +44,7 @@ rvSystem und eine fachliche Bewertung durch die Tester.
 | S2 | Dokumentation (DiMa) korrekt anzeigen, auch `.spch` | Teilweise | **Erfüllt, Abnahme offen** | Anhänge unbekannten Typs (etwa `application/octet-stream`) werden bis 2 MB geladen und als Text indiziert, wenn ihr Inhalt erkennbar Text ist. In der Webansicht öffnet „Text anzeigen“ den indizierten Text, und der Chat kann daraus zitieren. `parser/connectors/attachment_text.py`. **Offen:** Probe mit einer echten `.spch`-Datei. Ist das Format binär, bleibt es beim Download; dann braucht es einen eigenen Leser und dafür die Formatbeschreibung. |
 | S3 | Dokumenttyp laut Klassifizierung berücksichtigen | Offene Lücke | **Erfüllt** | Topics sind zugleich die Klassifizierung, wie im Auftrag vorgeschlagen: Eine Confluence-Seite wird in Codena einem Topic zugeordnet, auf Wunsch samt Unterseiten, statt dass der Titel ein Themenpräfix tragen muss. Die Zuordnung erfolgt direkt in der Webansicht. Der Chat kann auf Topics samt Unterthemen eingrenzen. Jeder gefundene Abschnitt bringt seinen Dokumenttyp als Zeile „Thema: …“ mit ins Modell. `services/topic_scope.py`, `components/WebDocumentTopics.tsx`. **Einrichtung:** Die DiMa-Typen (Arbeitshilfe, BtV, Entwicklung, GRA, Norm, Oberfläche, Schlüssel, TAA, Test, Urteil) werden einmal als Topics angelegt und die Teilbäume zugeordnet. |
 | S4 | Sprung an die richtige Stelle einer langen Confluence-Seite | Offene Lücke | **Erfüllt** | Zitate und Verknüpfungen tragen die Zeile im Index. Daraus ermittelt `/resolve` die Abschnittsüberschrift und den Zeilentext. Die Webansicht sucht in der Live-Seite nacheinander nach Anker-ID, Zeilentext im Abschnitt, Überschrift und Zeilentext, springt hin und hebt die Stelle hervor. Ein Neuindizieren ist nicht nötig. `services/web_documents/locate.py`, `lib/webDocumentLocate.ts`. |
-| S6 | Re-Import: alte und neue Relationen vergleichen | Anderes Konzept | **Erfüllt** | Nach jedem Import wird der Beziehungsstand je Projekt mit dem vorigen verglichen. Gezählt werden neue, entfallene und geänderte Dateibeziehungen, jeweils mit Kantenzahl und Beziehungsarten. Die Ergebnisse erscheinen unter der Quelle in der Sidebar als Zusammenfassung mit Detaildialog; die letzten 50 Vergleiche bleiben erhalten. `codena_models/relation_diff.py`, `api/relation_diffs.py`, `components/sidebar/RelationChanges.tsx`. |
+| S6 | Re-Import: alte und neue Relationen vergleichen | Anderes Konzept | **Anderes Konzept (bewusst)** | Ein automatischer Vergleich der Dateibeziehungen je Import war am 03.12.2026 kurz eingebaut und ist wieder entfernt: Auf Dateiebene beantwortet er keine Fachfrage und trennt nicht zwischen Code- und Analyseänderung. Codena beantwortet „was hat sich durch die Änderung verschoben“ stattdessen am Commit: Das Änderungspaket ordnet Git-Diff-Zeilen Routinen zu und zeigt deren Aufrufer und Abhängigkeiten (`GET /projects/{id}/change-package?base_ref=…&head_ref=…`), die Commit-Prüfung markiert betroffene Erkenntnisse als veraltet, und der inkrementelle Sync erhält bestätigte Verknüpfungen über Inhalts-Fingerprints. |
 | A2 | Funktionalitäten aus dem Vertrag abgebildet | Nicht prüfbar | **Adressiert** | Der Vertrag beziehungsweise Anforderungskatalog liegt Codena nicht vor. **Weg:** Sobald er vorliegt, bekommt jede Vertragsposition eine Zeile in diesem Dokument: Anforderung, Funktion in Codena, Nachweis (Test oder Prüffrage im Auswahltest). Funktionale Positionen werden zusätzlich als Prüffragen hinterlegt, damit die Abnahme wiederholbar ist. **Von der DRV:** Vertrag oder Leistungsbeschreibung. |
 | A3 | Abfragen in Paketen bündeln, Redundanzen vermeiden | Anderes Konzept | **Erfüllt** | Gespeicherte Abfragen und Anfragen liegen in Paketen (Topics, hierarchisch). Ein Paket bündelt wiederkehrende Fragen samt Filter. Freigegebene Erkenntnisse speisen weiterhin künftige Antworten. |
 

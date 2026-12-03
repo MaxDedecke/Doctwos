@@ -95,7 +95,6 @@ from api import (
     embedding_migrations,
     ai_capabilities,
     saved_queries,
-    relation_diffs,
     topic_tree,
 )
 from api.config_router import router as config_router
@@ -156,7 +155,6 @@ app.include_router(entity_links.router, dependencies=_authenticated)
 app.include_router(link_runs.router, dependencies=_authenticated)
 app.include_router(knowledge_links.router, dependencies=_authenticated)
 app.include_router(saved_queries.router, dependencies=_authenticated)
-app.include_router(relation_diffs.router, dependencies=_authenticated)
 app.include_router(topic_tree.router, dependencies=_authenticated)
 app.include_router(topics.router, dependencies=[Depends(require_admin)])
 app.include_router(diagnostics.router, dependencies=[Depends(require_admin)])

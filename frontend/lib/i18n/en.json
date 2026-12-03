@@ -2936,20 +2936,5 @@
     "empty": "No saved queries yet. Save a question here and run it again later with the same filters.",
     "loadFailed": "Queries could not be loaded.",
     "saveFailed": "The change was not saved."
-  },
-  "relationChanges": {
-    "summary": "Relations since the previous import: {{counts}}",
-    "counts": "+{{added}} new · −{{removed}} gone · ~{{changed}} changed",
-    "hint": "Comparison of code relations (file to file) with the previous import",
-    "title": "Relation changes after import",
-    "choose": "Choose comparison",
-    "close": "Close",
-    "totals": "File relations before {{before}}, after {{after}}.",
-    "listed": "(largest {{count}} listed)",
-    "kind": {
-      "added": "New ({{count}})",
-      "removed": "Gone ({{count}})",
-      "changed": "Changed ({{count}})"
-    }
   }
 }

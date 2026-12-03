@@ -31,7 +31,6 @@ from .insight_models import (
     InsightEmbedding as InsightEmbedding,
 )
 from .topic_models import SavedQuery as SavedQuery, Topic as Topic, TopicNode as TopicNode
-from .relation_models import RelationDiff as RelationDiff, RelationPair as RelationPair
 
 
 class User(Base):
