@@ -44,6 +44,8 @@ Die genaue Bezeichnung der Einstellungen hängt vom IdP ab. Für Keycloak ist di
 https://sso.example.com/realms/codena
 ```
 
+Für Microsoft Entra ID stehen Registrierung, Issuer und Besonderheiten in Abschnitt 9.
+
 ## 3. Codena konfigurieren
 
 In der `.env` des Codena-Deployments folgende Werte setzen:
@@ -116,7 +118,7 @@ OIDC_ROLES_CLAIM=realm_access.roles
 OIDC_GROUPS_CLAIM=groups
 ```
 
-Codena wertet ausschließlich das **ID-Token** aus. Rollen und Gruppen müssen dort ankommen; was nur im Access-Token steht, sieht Codena nicht. Stehen `realm_access.roles` oder `resource_access.*.roles` im ID-Token, werden sie zusätzlich berücksichtigt. Für andere IdPs die tatsächlich gelieferten Claims mit deren Token-/Claim-Ansicht prüfen (Entra ID: Gruppen-Claim unter „Token configuration“ hinzufügen; Okta: Groups-Claim im Authorization Server).
+Codena wertet ausschließlich das **ID-Token** aus. Rollen und Gruppen müssen dort ankommen; was nur im Access-Token steht, sieht Codena nicht. Stehen `realm_access.roles` oder `resource_access.*.roles` im ID-Token, werden sie zusätzlich berücksichtigt. Für andere IdPs die tatsächlich gelieferten Claims mit deren Token-/Claim-Ansicht prüfen (Entra ID: App-Rollen oder Gruppen-Claim, siehe Abschnitt 9; Okta: Groups-Claim im Authorization Server).
 
 Fehlen bei gesetztem `OIDC_ADMIN_ROLES` oder `OIDC_TEAM_MAPPING` alle Rollen- und Gruppen-Claims im ID-Token, schreibt das Backend beim Login eine Warnung ins Log („enthält keine Rollen- oder Gruppen-Claims“). Bei einem Nutzer, der im IdP tatsächlich keine Rolle und keine Gruppe hat, ist sie harmlos. Achtung: Mit gesetztem `OIDC_ADMIN_ROLES` wird ein Nutzer ohne passende Rolle bei jedem Login auf `user` zurückgesetzt, auch wenn er in Codena von Hand zum Superuser gemacht wurde.
 
@@ -212,3 +214,73 @@ Prüfen, ob `OIDC_DEFAULT_TEAM` oder `OIDC_TEAM_MAPPING` auf ein tatsächlich vo
 - `OIDC_ADMIN_ROLES` nur mit ausdrücklich freigegebenen Admin-Rollen befüllen.
 - Den lokalen Bootstrap-Administrator als Notfallzugang geschützt aufbewahren.
 - Nach einer Änderung der IdP-Rollen mit einem Testkonto prüfen, ob Rolle und Teamzuordnung wie erwartet synchronisiert werden.
+
+## 9. Microsoft Entra ID
+
+Entra ID (früher Azure AD) ist ein gewöhnlicher OIDC-Anbieter; Codena braucht dafür keine Sonderbehandlung. Die Schritte unten folgen dem dokumentierten Verhalten von Entra. Ein Lauf gegen einen echten Entra-Tenant steht noch aus (echt geprüft ist bisher Keycloak 26.8, siehe `docs/DEPLOYMENT.md`).
+
+### App registrieren
+
+Im Microsoft Entra Admin Center unter *App registrations → New registration*:
+
+- **Supported account types:** nur dieses Verzeichnis (*Single tenant*).
+- **Redirect URI:** Plattform *Web*, Wert `<API_URL>/auth/oidc/callback`. Entra akzeptiert nur `https://`-Adressen; einzige Ausnahme ist `http://localhost`. Ein Codena-Server ohne TLS lässt sich mit Entra nicht anbinden.
+- Unter *Certificates & secrets* ein **Client-Secret** anlegen. Der Wert wird nur einmal angezeigt. Codena unterstützt nur Secrets, keine Zertifikate.
+- Unter *API permissions* genügen die delegierten Berechtigungen `openid`, `profile` und `email`. Ist die Nutzerzustimmung im Tenant abgeschaltet, muss ein Entra-Admin einmal *Grant admin consent* auslösen.
+
+Werte für die `.env`:
+
+```dotenv
+OIDC_ISSUER=https://login.microsoftonline.com/<Directory (tenant) ID>/v2.0
+OIDC_CLIENT_ID=<Application (client) ID>
+OIDC_CLIENT_SECRET=<Secret-Wert>
+```
+
+Der Issuer muss die Tenant-ID enthalten. Mit `common` oder `organizations` liefert Entra einen Platzhalter statt des echten Issuers, und Codena lehnt jedes ID-Token ab.
+
+### Zugriff auf zugewiesene Nutzer beschränken
+
+Ab Werk darf sich jeder Nutzer des Tenants anmelden; Codena legt ihn beim ersten Login an und ordnet ihn gegebenenfalls `OIDC_DEFAULT_TEAM` zu. Deshalb unter *Enterprise applications → <App> → Properties* **Assignment required** auf **Yes** stellen und unter *Users and groups* nur die vorgesehenen Nutzer oder Gruppen zuweisen.
+
+### Rollen und Teams über App-Rollen
+
+Empfohlen ist, Admin-Rechte **und** Teams über App-Rollen abzubilden statt über Gruppen:
+
+1. In der App-Registrierung unter *App roles* je Zweck eine Rolle anlegen, *Allowed member types* „Users/Groups“, zum Beispiel mit den Werten `Codena.Admin`, `Codena.Team.Entwicklung`, `Codena.Team.Betrieb`.
+2. Unter *Enterprise applications → <App> → Users and groups* Nutzer oder Gruppen den Rollen zuweisen. Gruppen zuzuweisen setzt eine Entra-ID-P1-Lizenz voraus; ohne sie werden Nutzer einzeln zugewiesen.
+3. In Codena:
+
+```dotenv
+OIDC_ADMIN_ROLES=Codena.Admin
+OIDC_TEAM_MAPPING=Codena.Team.Entwicklung=Entwicklung,Codena.Team.Betrieb=Betrieb
+```
+
+Zugewiesene App-Rollen stehen ohne weitere Einstellung im Claim `roles` des ID-Tokens, `OIDC_ROLES_CLAIM` und `OIDC_GROUPS_CLAIM` bleiben leer. Codena wertet Rollen und Gruppen gemeinsam aus, deshalb funktioniert `OIDC_TEAM_MAPPING` auch mit Rollen.
+
+### Wenn doch Gruppen verwendet werden
+
+Unter *Token configuration → Add groups claim* den Gruppen-Claim für das ID-Token aktivieren, am besten mit der Auswahl „Groups assigned to the application“. Zu beachten:
+
+- Entra liefert für Cloud-Gruppen die **Objekt-ID** (GUID), nicht den Namen. Das Mapping lautet dann zum Beispiel `OIDC_TEAM_MAPPING={"3f2a8c1e-…": "Entwicklung"}`.
+- Ist ein Nutzer in mehr als 200 Gruppen, lässt Entra den Gruppen-Claim ganz weg und verweist stattdessen auf Microsoft Graph. Codena fragt Graph nicht ab; die Teamzuordnung fällt für diesen Nutzer still aus. Die Auswahl „Groups assigned to the application“ oder App-Rollen vermeiden das.
+
+### E-Mail und Benutzername
+
+Der Claim `email` ist bei Entra nicht garantiert. Unter *Token configuration → Add optional claim → ID* `email` hinzufügen; er kommt trotzdem nur, wenn beim Nutzer eine E-Mail-Adresse gepflegt ist. Fehlt er, bildet Codena den Benutzernamen aus `preferred_username` (meist der UPN, z. B. `max.muster-firma.de`) und lässt die E-Mail leer.
+
+### App-Registrierung nicht neu anlegen
+
+Codena erkennt SSO-Nutzer an `sub`. Bei Entra ist `sub` je App-Registrierung verschieden. Wird die Registrierung gelöscht und neu angelegt (neue Client-ID), legt Codena beim nächsten Login für jeden Nutzer ein **zweites Konto** an; Rollen und Teams lassen sich über das Mapping neu herstellen, persönliche Daten wie Chats hängen am alten Konto. Bei abgelaufenem Secret deshalb nur ein neues Secret in der bestehenden Registrierung erzeugen.
+
+### Laufender Betrieb
+
+- **Secret-Ablauf:** Entra-Secrets gelten höchstens 24 Monate. Nach Ablauf scheitert jeder SSO-Login mit „Anmeldung beim Identity Provider ist fehlgeschlagen“; im Backend-Log steht ein `AADSTS`-Fehlercode. Ablaufdatum im Betriebskalender führen und rechtzeitig ein neues Secret eintragen (`.env`, danach `docker compose up -d`).
+- **Austritte:** Eine Sperre in Entra beendet keine laufende Codena-Sitzung; sie gilt bis zu 14 Tage weiter. Beim Offboarding das Codena-Konto zusätzlich unter **Einstellungen → Nutzer** deaktivieren.
+- **Abmelden:** Die Abmeldung in Codena beendet nicht die Microsoft-Sitzung. Ein erneuter Klick auf SSO meldet ohne Passwortabfrage wieder an.
+- **MFA und Conditional Access** greifen vollständig bei Microsoft; Codena muss dafür nichts einstellen.
+
+### Netzwerk und Proxy
+
+Das Backend ruft `https://login.microsoftonline.com` selbst auf (Discovery, Token-Austausch, Signaturschlüssel). Ausgehendes HTTPS dorthin muss erlaubt sein. Braucht das Netz einen Proxy: `docker-compose.yml` reicht keine Proxy-Variablen durch. Sie lassen sich für alle Container über die Docker-Client-Konfiguration des Betriebsnutzers setzen (`~/.docker/config.json`, Abschnitt `proxies`). Dort unbedingt `noProxy` mit den internen Dienstnamen füllen (`db,redis,ollama,backend-api,frontend,localhost,127.0.0.1` sowie interne Modell-Endpunkte), sonst laufen auch interne Aufrufe über den Proxy. Danach die Container mit `docker compose up -d --force-recreate` neu erzeugen.
+
+In vollständig abgeschotteten Netzen ist Entra ID nicht erreichbar. Dort kommt ein lokaler IdP in Frage, etwa AD FS ab Version 2016 (spricht OIDC) oder Keycloak mit Anbindung an das Active Directory.
