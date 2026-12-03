@@ -1,7 +1,7 @@
 """Themen als Klassifizierung, Chat-Filter und Paket (DRV-Abgleich S3, M2, M4, A3).
 
 Abdeckung: Unterthemen und Zyklen, Seiten samt Unterseiten über den Seitenbaum, Code bleibt bei reinen
-Dokumentthemen frei, Themenzeile im Modellkontext, Anfragen mit Thema und Status, gespeicherte Abfragen.
+Dokumentthemen frei, Themenzeile im Modellkontext, Anfragen mit Thema, gespeicherte Abfragen.
 """
 
 import uuid
@@ -168,7 +168,7 @@ def test_labels_reach_model_context_and_web_view(client, db_session, wiki):
     assert [t["path"] for t in tree] == ["DiMa", "DiMa / Urteile"]
 
 
-def test_sessions_get_topic_and_status_and_filter_by_package(client, db_session, wiki):
+def test_sessions_get_topic_and_filter_by_package(client, db_session, wiki):
     dima = _topic(client, wiki.project_id, "DiMa")
     gra = _topic(client, wiki.project_id, "GRA", dima)
     user = db_session.query(User).filter(User.username == TEST_USERNAME).first()
@@ -179,11 +179,9 @@ def test_sessions_get_topic_and_status_and_filter_by_package(client, db_session,
     db_session.add_all(sessions)
     db_session.commit()
     try:
-        res = client.patch(
-            f"/chat/sessions/{sessions[0].id}", json={"topic_id": gra, "status": "resolved"}
-        )
+        res = client.patch(f"/chat/sessions/{sessions[0].id}", json={"topic_id": gra})
         assert res.status_code == 200
-        assert res.json()["topic"]["name"] == "GRA" and res.json()["status"] == "resolved"
+        assert res.json()["topic"]["name"] == "GRA" and "status" not in res.json()
         client.patch(f"/chat/sessions/{sessions[1].id}", json={"topic_id": dima})
 
         page = client.get(
@@ -191,10 +189,9 @@ def test_sessions_get_topic_and_status_and_filter_by_package(client, db_session,
         ).json()
         assert {s["id"] for s in page["sessions"]} == {sessions[0].id, sessions[1].id}
         page = client.get(
-            "/chat/sessions/page",
-            params={"project_id": wiki.project_id, "topic_id": dima, "status": "open"},
+            "/chat/sessions/page", params={"project_id": wiki.project_id, "topic_id": gra}
         ).json()
-        assert [s["id"] for s in page["sessions"]] == [sessions[1].id]
+        assert [s["id"] for s in page["sessions"]] == [sessions[0].id]
 
         res = client.patch(f"/chat/sessions/{sessions[1].id}", json={"title": "Neu"})
         assert res.json()["topic_id"] == dima

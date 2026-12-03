@@ -5,7 +5,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/components/ui/dropdown-menu';
-import { CheckCircle2, CircleDot, Download, MessageSquare, MoreHorizontal, Pencil, Pin, PinOff, Tag, Trash2 } from 'lucide-react';
+import { Download, MessageSquare, MoreHorizontal, Pencil, Pin, PinOff, Tag, Trash2 } from 'lucide-react';
 import { orderTopicTree } from '@/lib/topicTree';
 import type { TopicTreeEntry } from '@/types/domain';
 import { useEffect, useRef, useState } from 'react';
@@ -24,7 +24,6 @@ export interface SidebarSession {
   is_pinned?: boolean;
   topic_id?: number | null;
   topic?: { id: number; name: string; color: string } | null;
-  status?: 'open' | 'resolved';
 }
 
 interface VirtualizedSessionListProps {
@@ -42,10 +41,9 @@ interface VirtualizedSessionListProps {
   onRename?: (id: number, title: string) => void;
   onTogglePin?: (session: SidebarSession) => void;
   onExport?: (id: number) => void;
-  /** Pakete (Topics), denen eine Anfrage zugeordnet werden kann, und Status erledigt/offen. */
+  /** Pakete (Topics), denen eine Anfrage zugeordnet werden kann. */
   topics?: TopicTreeEntry[];
   onSetTopic?: (id: number, topicId: number | null) => void;
-  onToggleResolved?: (session: SidebarSession) => void;
 }
 
 /**
@@ -67,7 +65,6 @@ export function VirtualizedSessionList({
   onExport,
   topics = [],
   onSetTopic,
-  onToggleResolved,
 }: VirtualizedSessionListProps) {
   const { t } = useLanguage();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -127,9 +124,7 @@ export function VirtualizedSessionList({
                     : (theme === 'dark' ? "text-ds-zinc-400 hover:bg-ds-zinc-800 hover:text-ds-zinc-200" : "text-ds-zinc-600 hover:bg-ds-zinc-200/50 hover:text-ds-zinc-900")
                 )}
               >
-                {session.status === 'resolved'
-                  ? <CheckCircle2 className="w-3.5 h-3.5 text-ds-emerald-500 shrink-0" aria-label={t('sidebar.sessionResolved')} />
-                  : session.is_pinned
+                {session.is_pinned
                   ? <Pin className="w-3.5 h-3.5 text-ds-indigo-500 shrink-0" />
                   : <MessageSquare className="w-3.5 h-3.5 text-ds-zinc-500 shrink-0" />}
                 {renaming?.id === session.id ? (
@@ -197,12 +192,6 @@ export function VirtualizedSessionList({
                     {onExport && (
                       <DropdownMenuItem className={menuItemClass} onClick={() => onExport(session.id)}>
                         <Download className="w-3.5 h-3.5" />{t('sidebar.exportSession')}
-                      </DropdownMenuItem>
-                    )}
-                    {onToggleResolved && (
-                      <DropdownMenuItem className={menuItemClass} onClick={() => onToggleResolved(session)}>
-                        {session.status === 'resolved' ? <CircleDot className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                        {t(session.status === 'resolved' ? 'sidebar.reopenSession' : 'sidebar.resolveSession')}
                       </DropdownMenuItem>
                     )}
                     {onSetTopic && topics.length > 0 && (

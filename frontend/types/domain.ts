@@ -332,10 +332,9 @@ export interface ChatSession {
   created_at?: string | null;
   is_public?: boolean;
   is_pinned?: boolean;
-  /** Paket (Topic) der Anfrage und ob sie erledigt ist (DRV-Abgleich M2/A3). */
+  /** Paket (Topic) der Anfrage (DRV-Abgleich M2/A3). */
   topic_id?: number | null;
   topic?: { id: number; name: string; color: string } | null;
-  status?: 'open' | 'resolved';
 }
 /** Ein Topic im Baum (GET /topic-tree): Pfad „Eltern / Kind“. */
 export interface TopicTreeEntry {

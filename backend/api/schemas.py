@@ -127,7 +127,6 @@ class ChatSessionUpdate(BaseModel):
     is_pinned: Optional[bool] = None
     # Thema (Paket) der Anfrage; ausdrücklich null löst die Zuordnung.
     topic_id: Optional[int] = None
-    status: Optional[Literal["open", "resolved"]] = None
 
 
 class ChatSessionCreate(BaseModel):

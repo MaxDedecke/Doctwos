@@ -1221,15 +1221,6 @@
     "filesLoadFailed": "Dateien konnten nicht geladen werden.",
     "sessionTopicFilter": "Nach Paket filtern",
     "sessionAllTopics": "Alle Pakete",
-    "sessionStatusFilter": "Nach Status filtern",
-    "sessionStatus": {
-      "all": "Alle",
-      "open": "Offen",
-      "resolved": "Erledigt"
-    },
-    "sessionResolved": "Erledigt",
-    "resolveSession": "Als erledigt markieren",
-    "reopenSession": "Wieder öffnen",
     "sessionSetTopic": "Paket zuordnen",
     "sessionNoTopic": "Kein Paket"
   },

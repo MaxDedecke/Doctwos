@@ -162,7 +162,6 @@ def page_own_sessions(
     q: Optional[str] = None,
     pinned: Optional[bool] = None,
     topic_id: Optional[int] = None,
-    status: Optional[str] = None,
 ) -> tuple[list[ChatSession], bool]:
     """Cursor-Seite (``before_id`` = kleinste bereits geladene ID), neueste zuerst.
 
@@ -183,8 +182,6 @@ def page_own_sessions(
         query = query.filter(ChatSession.is_pinned.is_(pinned))
     if topic_id is not None:
         query = query.filter(ChatSession.topic_id.in_(session_topic_ids(db, project_id, topic_id)))
-    if status:
-        query = query.filter(ChatSession.status == status)
     rows = query.order_by(ChatSession.id.desc()).limit(limit + 1).all()
     return rows[:limit], len(rows) > limit
 
@@ -201,14 +198,11 @@ def update_session(
     title: Optional[str] = None,
     is_pinned: Optional[bool] = None,
     topic_id: Optional[int] | object = KEEP,
-    status: Optional[str] = None,
 ) -> ChatSession:
-    """Umbenennen, Anheften, Thema und Status; nur der Besitzer."""
+    """Umbenennen, Anheften und Thema; nur der Besitzer."""
     session = _owned_session(db, user, session_id, "ändern")
     if topic_id is not KEEP:
         session.topic_id = checked_session_topic(db, session, topic_id)
-    if status is not None:
-        session.status = status
     if title is not None:
         title = title.strip()
         if not title:

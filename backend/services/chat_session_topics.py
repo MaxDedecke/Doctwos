@@ -34,7 +34,6 @@ def session_topic_fields(session: ChatSession) -> dict:
     return {
         "topic_id": session.topic_id,
         "topic": {"id": topic.id, "name": topic.name, "color": topic.color} if topic else None,
-        "status": session.status or "open",
     }
 
 

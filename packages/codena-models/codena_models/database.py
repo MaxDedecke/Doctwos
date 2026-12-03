@@ -305,9 +305,8 @@ class ChatSession(Base):
     owner_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     is_public = Column(Boolean, default=False, nullable=False)
     is_pinned = Column(Boolean, default=False, nullable=False, server_default="false")
-    # Anfrage einem Thema (Paket) zuordnen und als erledigt markieren (DRV M2/A3).
+    # Anfrage einem Thema (Paket) zuordnen (DRV M2/A3).
     topic_id = Column(Integer, ForeignKey("topics.id", ondelete="SET NULL"), nullable=True)
-    status = Column(String(20), nullable=False, server_default="open")  # open | resolved
     snapshot_json = Column(
         JSON, nullable=True
     )  # workspace/panel content-nav state, see buildWorkspaceSnapshot (frontend)

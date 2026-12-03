@@ -1221,15 +1221,6 @@
     "filesLoadFailed": "Files could not be loaded.",
     "sessionTopicFilter": "Filter by package",
     "sessionAllTopics": "All packages",
-    "sessionStatusFilter": "Filter by status",
-    "sessionStatus": {
-      "all": "All",
-      "open": "Open",
-      "resolved": "Done"
-    },
-    "sessionResolved": "Done",
-    "resolveSession": "Mark as done",
-    "reopenSession": "Reopen",
     "sessionSetTopic": "Assign package",
     "sessionNoTopic": "No package"
   },
