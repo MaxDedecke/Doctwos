@@ -3007,5 +3007,20 @@
       "partial": "teilweise",
       "wrong": "falsch"
     }
+  },
+  "relationChanges": {
+    "summary": "Beziehungen seit dem vorigen Import: {{counts}}",
+    "counts": "+{{added}} neu · −{{removed}} entfallen · ~{{changed}} geändert",
+    "hint": "Vergleich der Code-Beziehungen (Datei zu Datei) mit dem vorigen Import",
+    "title": "Beziehungsänderungen nach Import",
+    "choose": "Vergleich wählen",
+    "close": "Schließen",
+    "totals": "Dateibeziehungen vorher {{before}}, nachher {{after}}.",
+    "listed": "(die {{count}} größten gelistet)",
+    "kind": {
+      "added": "Neu ({{count}})",
+      "removed": "Entfallen ({{count}})",
+      "changed": "Geändert ({{count}})"
+    }
   }
 }

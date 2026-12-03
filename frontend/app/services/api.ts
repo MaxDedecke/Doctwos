@@ -3,6 +3,7 @@ import axios from 'axios';
 import type { InsightPage, InsightDetail, InsightAssignees, InsightInboxData, InsightAssignment, Evidence } from '@/lib/insights';
 import type { UsageReference } from '@/lib/usageAnchors';
 import type { EvalQuestion, EvalQuestionInput, EvalRating, EvalResult, EvalRun } from '@/lib/evalTypes';
+import type { RelationDiff } from '@/lib/relationDiff';
 import type { AnalysisStatusInfo } from '@/lib/analysisStatus';
 import type { SourceTreePage } from '@/lib/lazySourceTree';
 import type { SourceScanSummaryData } from '@/components/sidebar/SourceScanSummary';
@@ -184,6 +185,9 @@ export const api = {
     /** Direkte Einträge eines Ordners der Quelle, seitenweise (Seitenleiste lädt beim Aufklappen). */
     getSourceTree: (id: number | string, params: { dir?: string; offset?: number; limit?: number }) =>
         axios.get<SourceTreePage>(`${API_URL}/knowledge-sources/${id}/tree`, { params }),
+    // Beziehungsänderungen von Import zu Import (DRV S6).
+    listRelationDiffs: (params: { source_id?: number; project_id?: number; limit?: number }) => axios.get<RelationDiff[]>(`${API_URL}/relation-diffs`, { params }),
+    getRelationDiff: (id: number) => axios.get<RelationDiff>(`${API_URL}/relation-diffs/${id}`),
     getSourceScanSummary: (id: number | string) =>
         axios.get<SourceScanSummaryData>(`${API_URL}/knowledge-sources/${id}/scan-summary`),
     resolveWebOrigin: (id: number | string, url: string, line?: number | null) => axios.get<{ format: string; document: WebDocumentData; url: string | null; locator?: WebLocator; topics?: TopicTreeEntry[]; index_key?: string }>(`${API_URL}/knowledge-sources/${id}/resolve`, { params: line ? { url, line } : { url } }),

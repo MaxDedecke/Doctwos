@@ -10,6 +10,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronDown, ChevronRight, Folder, Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SourceScanSummary, type SourceScanSummaryData } from './SourceScanSummary';
+import { RelationChanges } from './RelationChanges';
 
 const PAGE_SIZE = 200;
 // Grobe Zeilenhöhe (py-1 + Icon); `measureElement` gleicht an die tatsächliche Höhe an.
@@ -191,6 +192,7 @@ export function LazySourceTree({ sourceId, sourceType, selectedFile, onFileSelec
   return (
     <>
       <SourceScanSummary summary={summary} theme={theme} />
+      <RelationChanges sourceId={sourceId} theme={theme} onFileSelect={onFileSelect} />
       <div ref={scrollRef} className="max-h-[300px] overflow-y-auto pr-1">
         <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
           {virtualizer.getVirtualItems().map((virtualRow) => {

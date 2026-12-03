@@ -32,6 +32,7 @@ from .insight_models import (
 )
 from .topic_models import SavedQuery as SavedQuery, Topic as Topic, TopicNode as TopicNode
 from .eval_models import EvalQuestion as EvalQuestion, EvalRun as EvalRun
+from .relation_models import RelationDiff as RelationDiff, RelationPair as RelationPair
 
 
 class User(Base):
