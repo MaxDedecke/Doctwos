@@ -31,6 +31,12 @@ from codena_models.database import (
 )
 from services import chat_attachments
 from services.chat_errors import ChatForbidden, ChatInvalid, ChatNotFound
+from services.chat_session_topics import (
+    KEEP,
+    checked_session_topic,
+    session_topic_fields,
+    session_topic_ids,
+)
 
 if TYPE_CHECKING:
     from api.schemas import ChatRequest
@@ -155,6 +161,8 @@ def page_own_sessions(
     general: bool,
     q: Optional[str] = None,
     pinned: Optional[bool] = None,
+    topic_id: Optional[int] = None,
+    status: Optional[str] = None,
 ) -> tuple[list[ChatSession], bool]:
     """Cursor-Seite (``before_id`` = kleinste bereits geladene ID), neueste zuerst.
 
@@ -173,6 +181,10 @@ def page_own_sessions(
         query = query.filter(ChatSession.title.ilike(f"%{_escape_like(q.strip())}%", escape="\\"))
     if pinned is not None:
         query = query.filter(ChatSession.is_pinned.is_(pinned))
+    if topic_id is not None:
+        query = query.filter(ChatSession.topic_id.in_(session_topic_ids(db, project_id, topic_id)))
+    if status:
+        query = query.filter(ChatSession.status == status)
     rows = query.order_by(ChatSession.id.desc()).limit(limit + 1).all()
     return rows[:limit], len(rows) > limit
 
@@ -188,9 +200,15 @@ def update_session(
     *,
     title: Optional[str] = None,
     is_pinned: Optional[bool] = None,
+    topic_id: Optional[int] | object = KEEP,
+    status: Optional[str] = None,
 ) -> ChatSession:
-    """Umbenennen und Anheften; nur der Besitzer."""
+    """Umbenennen, Anheften, Thema und Status; nur der Besitzer."""
     session = _owned_session(db, user, session_id, "ändern")
+    if topic_id is not KEEP:
+        session.topic_id = checked_session_topic(db, session, topic_id)
+    if status is not None:
+        session.status = status
     if title is not None:
         title = title.strip()
         if not title:
@@ -532,6 +550,7 @@ def serialize_session(s: ChatSession, user: User) -> dict:
         "snapshot_json": sanitize_workspace_snapshot(s.snapshot_json, user),
         "is_public": s.is_public,
         "is_pinned": bool(s.is_pinned),
+        **session_topic_fields(s),
         "created_at": s.created_at.isoformat() if s.created_at else None,
     }
 

@@ -168,7 +168,7 @@ describe('TopicsPanel — Thema anlegen', () => {
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
       'http://api.test/topics',
-      expect.objectContaining({ method: 'POST', body: JSON.stringify({ name: 'Neues Thema', description: 'Kurzbeschreibung', color: 'emerald' }) }),
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ name: 'Neues Thema', description: 'Kurzbeschreibung', color: 'emerald', parent_id: null }) }),
     ));
 
     // Neu angelegtes Thema ist selektiert (Detailkopf zeigt seinen Namen) und
@@ -222,7 +222,7 @@ describe('TopicsPanel — Thema bearbeiten und löschen', () => {
       'http://api.test/topics/1',
       expect.objectContaining({
         method: 'PATCH',
-        body: JSON.stringify({ name: 'Zahlungsverkehr (neu)', description: 'Alles rund um Zahlungen', color: 'indigo' }),
+        body: JSON.stringify({ name: 'Zahlungsverkehr (neu)', description: 'Alles rund um Zahlungen', color: 'indigo', parent_id: null }),
       }),
     ));
     expect(await screen.findByRole('heading', { name: 'Zahlungsverkehr (neu)' })).toBeTruthy();

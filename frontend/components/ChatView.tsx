@@ -1048,7 +1048,7 @@ export function ChatView({
         theme={theme}
         currentMessage={currentMessage}
         setCurrentMessage={setCurrentMessage}
-        handleSendChat={(attachments) => handleSendChat(undefined, undefined, attachments)}
+        handleSendChat={(attachments, text) => handleSendChat(text, undefined, attachments)}
         isLoading={isLoading}
         onStop={() => chatControls?.stop()}
         canEditLast={canEditLast}

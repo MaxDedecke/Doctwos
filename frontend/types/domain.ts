@@ -332,6 +332,30 @@ export interface ChatSession {
   created_at?: string | null;
   is_public?: boolean;
   is_pinned?: boolean;
+  /** Paket (Topic) der Anfrage und ob sie erledigt ist (DRV-Abgleich M2/A3). */
+  topic_id?: number | null;
+  topic?: { id: number; name: string; color: string } | null;
+  status?: 'open' | 'resolved';
+}
+/** Ein Topic im Baum (GET /topic-tree): Pfad „Eltern / Kind“. */
+export interface TopicTreeEntry {
+  id: number;
+  name: string;
+  color: string;
+  parent_id: number | null;
+  project_id: number | null;
+  path: string;
+}
+/** Gespeicherte Abfrage (GET /saved-queries): Frage samt Filtern, optional in einem Topic. */
+export interface SavedQuery {
+  id: number;
+  title: string;
+  question: string;
+  project_id: number | null;
+  topic_id: number | null;
+  filters: { topic_ids?: number[]; source_id?: number; source_filters?: Record<string, string | string[]>; chat_mode?: 'normal' | 'evidence' };
+  is_shared: boolean;
+  is_own: boolean;
 }
 /** Ein Anhang an einer Frage (Quelltext, Log, Auszug); nur Text. */
 export interface ChatAttachment {
@@ -352,6 +376,8 @@ export interface ChatRequest {
   pinned_label: string | null;
   pinned_source_id: number | string | null;
   pinned_entity_id: number | null;
+  /** Topics (samt Unterthemen), auf die der Abruf beschränkt ist. */
+  topic_ids?: number[] | null;
   branch: string;
   temperature?: number;
   system_prompt: string;

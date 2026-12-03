@@ -37,6 +37,8 @@ export interface ChatTurnFocus {
   project: ChatFocusProject | null;
   source: ChatFocusSource | null;
   pinned: ChatPinnedFocus | null;
+  /** Topics, auf die der Abruf beschränkt ist (samt Unterthemen); fehlt bei älteren Nachrichten. */
+  topics?: Array<{ id: number; path: string }> | null;
 }
 
 type MessageMetadata = ChatMetadata | null | undefined;
@@ -66,8 +68,10 @@ export function createChatTurnFocus(
   selectedProject: ChatFocusProject | null,
   selectedSource: ChatFocusSource | null,
   pinnedCode: ChatPinnedFocus | null,
+  topics: Array<{ id: number; path: string }> = [],
 ): ChatTurnFocus {
   return {
+    ...(topics.length ? { topics: topics.map(topic => ({ ...topic })) } : {}),
     project: selectedProject ? { id: selectedProject.id, name: selectedProject.name } : null,
     source: selectedSource
       ? {
@@ -92,6 +96,7 @@ export function getChatTurnFocus(message: { metadata?: ChatMetadata } | null | u
       project: canonical.project ?? null,
       source: canonical.source ?? null,
       pinned: normalizePinnedFocus(canonical.pinned, legacyRef),
+      ...(canonical.topics?.length ? { topics: canonical.topics } : {}),
     };
   }
 
@@ -151,6 +156,7 @@ export function chatFocusRequestFields(focus: ChatTurnFocus) {
     project_id: focus.project?.id ?? null,
     source_id: focus.source?.id ?? null,
     source_filters: focus.source?.filters ?? null,
+    topic_ids: focus.topics?.map(topic => topic.id) ?? null,
     pinned_file: focus.pinned?.filepath ?? null,
     pinned_line: focus.pinned?.line ?? null,
     pinned_end_line: focus.pinned?.endLine ?? null,

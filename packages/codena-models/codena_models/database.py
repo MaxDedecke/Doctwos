@@ -30,6 +30,7 @@ from .insight_models import (
     InsightNotification as InsightNotification,
     InsightEmbedding as InsightEmbedding,
 )
+from .topic_models import SavedQuery as SavedQuery, Topic as Topic, TopicNode as TopicNode
 
 
 class User(Base):
@@ -303,6 +304,9 @@ class ChatSession(Base):
     owner_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     is_public = Column(Boolean, default=False, nullable=False)
     is_pinned = Column(Boolean, default=False, nullable=False, server_default="false")
+    # Anfrage einem Thema (Paket) zuordnen und als erledigt markieren (DRV M2/A3).
+    topic_id = Column(Integer, ForeignKey("topics.id", ondelete="SET NULL"), nullable=True)
+    status = Column(String(20), nullable=False, server_default="open")  # open | resolved
     snapshot_json = Column(
         JSON, nullable=True
     )  # workspace/panel content-nav state, see buildWorkspaceSnapshot (frontend)
@@ -903,39 +907,6 @@ class LinkBuilderDirtyItem(Base):
             "chunk_id",
         ),
     )
-
-
-class Topic(Base):
-    __tablename__ = "topics"
-    id = Column(Integer, primary_key=True, index=True)
-    project_id = Column(
-        Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=True, index=True
-    )
-    name = Column(String(200), nullable=False, index=True)
-    description = Column(Text, nullable=True)
-    color = Column(String(20), default="indigo")
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-    nodes = relationship(
-        "TopicNode",
-        back_populates="topic",
-        cascade="all, delete-orphan",
-        order_by="TopicNode.node_type",
-    )
-
-
-class TopicNode(Base):
-    __tablename__ = "topic_nodes"
-    id = Column(Integer, primary_key=True, index=True)
-    topic_id = Column(Integer, ForeignKey("topics.id", ondelete="CASCADE"), nullable=False)
-    node_type = Column(
-        String(30), nullable=False
-    )  # 'project' | 'repository' | 'entity' | 'document' | 'knowledge_source'
-    node_id = Column(Integer, nullable=False)
-    node_label = Column(String(500), nullable=False)
-    node_url = Column(Text, nullable=True)
-    node_meta = Column(JSON, nullable=True)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-    topic = relationship("Topic", back_populates="nodes")
 
 
 class SourceScanFile(Base):

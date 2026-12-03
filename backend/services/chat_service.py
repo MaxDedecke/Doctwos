@@ -31,6 +31,8 @@ from services import document_filters
 from services.graph_retrieval import expand_chunks_with_graph
 from services.ollama_client import embed_text
 from services.chat_context_formatting import chunk_header as chunk_header, _format_chunk_context
+from services.embedding_profile_args import embedding_kwargs
+from services.topic_scope import label_topics, resolve_scope
 
 from core.projects import (
     build_document_chunk_code_gate,
@@ -481,6 +483,7 @@ async def retrieve_chat_context(
     embedding_model: Optional[str] = None,
     embedding_profile: Optional[Any] = None,
     source_filters: Optional[dict] = None,
+    topic_ids: Optional[list[int]] = None,
 ) -> ChatRetrieval:
     """Embed a chat question and assemble its permission-scoped context.
 
@@ -513,12 +516,16 @@ async def retrieve_chat_context(
     selected_embedding_model = (embedding_model or cfg.OLLAMA_EMBED_MODEL).strip()
     model_filter = embedding_model_filter(selected_embedding_model)
 
+    topics = resolve_scope(db, project_id, topic_ids)
+
     def in_file_scope(query):
         clause = _file_target_clause(file_targets)
-        return query.filter(clause) if clause is not None else query
+        query = query.filter(clause) if clause is not None else query
+        return query.filter(topics.clause()) if topics else query
 
     def keep_file_scope(chunks: list[DocumentChunk]) -> list[DocumentChunk]:
-        return _restrict_to_file_targets(chunks, file_targets)
+        kept = _restrict_to_file_targets(chunks, file_targets)
+        return label_topics(db, project_id, [c for c in kept if not topics or topics.matches(c)])
 
     focused_entity = _focused_entity(
         db,
@@ -589,34 +596,7 @@ async def retrieve_chat_context(
     query_embedding = None
     try:
         query_text = message
-        embed_kwargs = {}
-        if embedding_profile is not None:
-            profile_provider = getattr(embedding_profile, "embedding_provider", None) or getattr(
-                embedding_profile, "provider", None
-            )
-            profile_base_url = getattr(embedding_profile, "embedding_base_url", None) or getattr(
-                embedding_profile, "base_url", None
-            )
-            profile_path = getattr(embedding_profile, "embedding_path", None) or getattr(
-                embedding_profile, "path", None
-            )
-            profile_api_key = getattr(embedding_profile, "embedding_api_key", None)
-            if profile_api_key is None:
-                profile_api_key = getattr(embedding_profile, "api_key", None)
-            profile_dimension = getattr(embedding_profile, "embedding_dimension", None) or getattr(
-                embedding_profile, "dimension", None
-            )
-            profile_context = getattr(
-                embedding_profile, "embedding_context_length", None
-            ) or getattr(embedding_profile, "context_length", None)
-            embed_kwargs = {
-                "provider": profile_provider,
-                "base_url": profile_base_url,
-                "path": profile_path,
-                "api_key": profile_api_key,
-                "dimension": profile_dimension,
-                "context_length": profile_context,
-            }
+        embed_kwargs = embedding_kwargs(embedding_profile)
         query_embedding = await embed_text(
             embedding_query, is_query=True, model=selected_embedding_model, **embed_kwargs
         )
@@ -776,6 +756,8 @@ async def retrieve_chat_context(
     except Exception as exc:
         logger.error("Fehler beim Kontext-Retrieval: %s", exc)
         query_text = message
+    if topics:
+        context = topics.prompt_note() + context
 
     pinned_context = build_pinned_context(
         pinned_file=pinned_file,

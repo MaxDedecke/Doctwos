@@ -25,6 +25,7 @@ from services.source_access import source_visible
 from services.web_documents import adapter_for, is_web_source
 from services.web_documents.base import FetchContext, NotRenderable, WebDocument
 from services.web_documents.locate import locate_line
+from services.topic_scope import document_topics
 from services.web_documents.mentions import find_code_refs
 
 logger = logging.getLogger(__name__)
@@ -310,6 +311,9 @@ def resolve_web_document(
         "document": asdict(document),
         "url": document.url,
         "locator": locate_line(db, source.id, key, line),
+        # Klassifizierung der Seite (Topics) und ihr Index-Schlüssel, unter dem sie einem Topic zugeordnet wird.
+        "topics": document_topics(db, source.project_id, source.id, key),
+        "index_key": key,
     }
 
 

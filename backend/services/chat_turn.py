@@ -499,6 +499,7 @@ class ChatTurnRun:
             embedding_model=embedding_profile.model,
             embedding_profile=embedding_profile,
             source_filters=request.source_filters,
+            topic_ids=request.topic_ids,
         )
         self.telemetry.retrieval_wait_ms = max(0, round((monotonic() - started_at) * 1000))
         return _Context(

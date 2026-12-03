@@ -131,6 +131,11 @@ Regeln dafür:
   Kontrastanpassung, Hinweis und Links (Impressum, Datenschutz, Support) auf der Anmeldeseite. Codena-Zeichen,
   Markenverlauf, Schrift und Layout bleiben fest (`services/branding.py`, `frontend/lib/branding*.ts`).
 
+- **Expliziter Auftrag 03.12.2026 (DRV-Abgleich):** Alle Lücken aus dem Evaluationsabgleich gegen den DRV-BB-WDS-PoC
+  schließen und offene Punkte adressieren (`docs/DRV_ABGLEICH.md`). Topics sind hierarchisch und zugleich
+  Klassifizierung (Dokumenttyp statt Titelpräfix), Chat-Filter und Paket für Anfragen und gespeicherte Abfragen
+  (`services/topic_scope.py`); die Webansicht springt zur zitierten Stelle (`services/web_documents/locate.py`).
+
 - **Branch:** `develop`. `main` bleibt stabilen Releases vorbehalten.
 - **Lange Läufe** (Klonen, Parsen, Einbetten) gehören in Celery-Tasks im
   `parser`-Service, nie in einen Request-Handler.

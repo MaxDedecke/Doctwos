@@ -1218,7 +1218,20 @@
     "noSessionMatches": "No session matches.",
     "sessionActionFailed": "Action failed.",
     "loadMoreFiles": "Load more ({{loaded}} of {{total}})",
-    "filesLoadFailed": "Files could not be loaded."
+    "filesLoadFailed": "Files could not be loaded.",
+    "sessionTopicFilter": "Filter by package",
+    "sessionAllTopics": "All packages",
+    "sessionStatusFilter": "Filter by status",
+    "sessionStatus": {
+      "all": "All",
+      "open": "Open",
+      "resolved": "Done"
+    },
+    "sessionResolved": "Done",
+    "resolveSession": "Mark as done",
+    "reopenSession": "Reopen",
+    "sessionSetTopic": "Assign package",
+    "sessionNoTopic": "No package"
   },
   "chatView": {
     "modeLabel": "Chat mode",
@@ -1370,8 +1383,22 @@
     "sourceFilterUnassigned": "Unassigned",
     "sourceFilterNone": "Not set",
     "sourceFilterChip": "{{label}}: {{value}}",
-    "sourceFilterState": { "open": "Open", "closed": "Closed" },
-    "sourceFilterNames": { "state": "Status", "assignee": "Assignee", "priority": "Priority", "issue_type": "Issue type", "label": "Label", "component": "Component", "milestone": "Milestone", "space": "Space", "ancestor": "Below page", "author": "Last edited by" },
+    "sourceFilterState": {
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "sourceFilterNames": {
+      "state": "Status",
+      "assignee": "Assignee",
+      "priority": "Priority",
+      "issue_type": "Issue type",
+      "label": "Label",
+      "component": "Component",
+      "milestone": "Milestone",
+      "space": "Space",
+      "ancestor": "Below page",
+      "author": "Last edited by"
+    },
     "sourceFilterMore": "{{value}} +{{count}}",
     "sourceFilterOr": " or ",
     "sourceFilterReset": "Reset all filters",
@@ -1475,7 +1502,11 @@
     "attachmentSize": "{{count}} characters",
     "editQuestionTitle": "Edit question (↑ in the empty input)",
     "resend": "Answer again",
-    "searchingEvidence": "Searching the index for evidence …"
+    "searchingEvidence": "Searching the index for evidence …",
+    "topicFilterTitle": "Limit to topics",
+    "topicFilterHint": "Search only uses content of these topics including subtopics. Code stays unrestricted when a topic only holds documents.",
+    "topicChip": "Topic: {{name}}",
+    "topicRemove": "Remove topic {{name}}"
   },
   "openGraphDialog": {
     "title": "Open knowledge graph",
@@ -2206,7 +2237,11 @@
       "networkError": "Network error",
       "alreadyLinked": "Already linked",
       "linkFailed": "Error linking"
-    }
+    },
+    "parentLabel": "Parent topic",
+    "parentNone": "No parent topic (top level)",
+    "includeChildren": "+ child pages",
+    "includeChildrenTitle": "Include child pages in the page tree"
   },
   "bimCadViewer": {
     "title": "CAD/BIM Model Viewer",
@@ -2574,7 +2609,12 @@
       "author": "Author",
       "milestone": "Milestone",
       "closed": "Closed"
-    }
+    },
+    "topics": "Topics",
+    "topicAssign": "Assign topic",
+    "topicAssignHint": "Replaces topic prefixes in page titles. \"+ child pages\" includes the page tree below.",
+    "topicAlready": "Already assigned",
+    "topicFailed": "Assignment failed"
   },
   "dropView": {
     "title": "Dependencies View: layers around the start point",
@@ -2867,5 +2907,25 @@
     },
     "unreadCount": "{{count}} unread notifications",
     "noNotifications": "No notifications."
+  },
+  "savedQueries": {
+    "title": "Saved queries",
+    "new": "New query",
+    "close": "Close",
+    "titleLabel": "Title",
+    "questionLabel": "Question",
+    "packageLabel": "Package (topic)",
+    "noPackage": "No package",
+    "topicFilterLabel": "Limit to these topics when running",
+    "sharedLabel": "Visible to all project members",
+    "save": "Save",
+    "cancel": "Cancel",
+    "run": "Run",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Delete query \"{{title}}\"?",
+    "empty": "No saved queries yet. Save a question here and run it again later with the same filters.",
+    "loadFailed": "Queries could not be loaded.",
+    "saveFailed": "The change was not saved."
   }
 }

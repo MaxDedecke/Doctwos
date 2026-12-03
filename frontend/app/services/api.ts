@@ -1,4 +1,4 @@
-import type { ChatFeedbackDiagnosticSettings, ChatFeedbackReview, ChatSession, CodeEntity, EntityNeighbor, FileReference, NeighborGroupPage, ProjectReferencesPage, KnowledgeSource, McpAuditPage, OidcConnectionTestResult, OidcMappingSimulationResult, Project, ProjectStats, SearchResult, FeedbackReason, StoredChatMessage, StoredChatMessagePage, SystemConfigResponse, Team, User, WorkspaceSnapshot } from '@/types/domain';
+import type { ChatFeedbackDiagnosticSettings, ChatFeedbackReview, ChatSession, SavedQuery, TopicTreeEntry, CodeEntity, EntityNeighbor, FileReference, NeighborGroupPage, ProjectReferencesPage, KnowledgeSource, McpAuditPage, OidcConnectionTestResult, OidcMappingSimulationResult, Project, ProjectStats, SearchResult, FeedbackReason, StoredChatMessage, StoredChatMessagePage, SystemConfigResponse, Team, User, WorkspaceSnapshot } from '@/types/domain';
 import axios from 'axios';
 import type { InsightPage, InsightDetail, InsightAssignees, InsightInboxData, InsightAssignment, Evidence } from '@/lib/insights';
 import type { UsageReference } from '@/lib/usageAnchors';
@@ -185,7 +185,7 @@ export const api = {
         axios.get<SourceTreePage>(`${API_URL}/knowledge-sources/${id}/tree`, { params }),
     getSourceScanSummary: (id: number | string) =>
         axios.get<SourceScanSummaryData>(`${API_URL}/knowledge-sources/${id}/scan-summary`),
-    resolveWebOrigin: (id: number | string, url: string, line?: number | null) => axios.get<{ format: string; document: WebDocumentData; url: string | null; locator?: WebLocator }>(`${API_URL}/knowledge-sources/${id}/resolve`, { params: line ? { url, line } : { url } }),
+    resolveWebOrigin: (id: number | string, url: string, line?: number | null) => axios.get<{ format: string; document: WebDocumentData; url: string | null; locator?: WebLocator; topics?: TopicTreeEntry[]; index_key?: string }>(`${API_URL}/knowledge-sources/${id}/resolve`, { params: line ? { url, line } : { url } }),
     uploadLocalDocument: (formData: FormData) => axios.post(`${API_URL}/knowledge-sources/upload`, formData, {
         headers: {
             'Content-Type': 'multipart/form-data',
@@ -249,8 +249,14 @@ export const api = {
         }),
     getProjectReferences: (projectId: number, filePath: string, entityName?: string) => axios.get<FileReference[]>(`${API_URL}/projects/${projectId}/references`, { params: { file_path: filePath, entity_name: entityName } }),
     getChatSessions: () => axios.get<ChatSession[]>(`${API_URL}/chat/sessions`),
+    getTopicTree: (projectId: number | string | null) => axios.get<TopicTreeEntry[]>(`${API_URL}/topic-tree`, { params: projectId ? { project_id: projectId } : {} }),
+    getDocumentTopics: (sourceId: number | string, filePath: string) => axios.get<TopicTreeEntry[]>(`${API_URL}/topic-tree/for-document`, { params: { source_id: sourceId, file_path: filePath } }),
+    listSavedQueries: (projectId: number | string | null, topicId?: number | null) => axios.get<SavedQuery[]>(`${API_URL}/saved-queries`, { params: { ...(projectId ? { project_id: projectId } : {}), ...(topicId ? { topic_id: topicId } : {}) } }),
+    createSavedQuery: (data: Omit<SavedQuery, 'id' | 'is_own' | 'project_id'> & { project_id: number | string | null }) => axios.post<SavedQuery>(`${API_URL}/saved-queries`, data),
+    updateSavedQuery: (id: number, data: Partial<Pick<SavedQuery, 'title' | 'question' | 'topic_id' | 'filters' | 'is_shared'>>) => axios.patch<SavedQuery>(`${API_URL}/saved-queries/${id}`, data),
+    deleteSavedQuery: (id: number) => axios.delete(`${API_URL}/saved-queries/${id}`),
     /** Seitenweise (Cursor `before_id`), neueste zuerst; `general` = nur Sessions ohne Projekt. */
-    getChatSessionsPage: (params: { limit?: number; before_id?: number; project_id?: number; general?: boolean; q?: string; pinned?: boolean } = {}) =>
+    getChatSessionsPage: (params: { limit?: number; before_id?: number; project_id?: number; general?: boolean; q?: string; pinned?: boolean; topic_id?: number; status?: 'open' | 'resolved' } = {}) =>
         axios.get<{ sessions: ChatSession[]; has_more: boolean; limit: number }>(`${API_URL}/chat/sessions/page`, { params }),
     // O-038: legt eine benannte Sitzung ohne Chat-Nachricht an -- z.B. ein Befund,
     // der nur über mehrere Views (Graph + Code) entsteht, ohne dass der Chat je
@@ -264,7 +270,7 @@ export const api = {
     getChatMessagesByUuid: (uuid: string) => axios.get<StoredChatMessage[]>(`${API_URL}/chat/sessions/by-uuid/${uuid}/messages`),
     shareChatSession: (sessionId: number) => axios.post(`${API_URL}/chat/sessions/${sessionId}/share`),
     deleteChatSession: (sessionId: number) => axios.delete(`${API_URL}/chat/sessions/${sessionId}`),
-    updateChatSession: (sessionId: number, data: { title?: string; is_pinned?: boolean }) =>
+    updateChatSession: (sessionId: number, data: { title?: string; is_pinned?: boolean; topic_id?: number | null; status?: 'open' | 'resolved' }) =>
         axios.patch<ChatSession>(`${API_URL}/chat/sessions/${sessionId}`, data),
     exportChatSession: (sessionId: number) =>
         axios.get<Blob>(`${API_URL}/chat/sessions/${sessionId}/export`, { responseType: 'blob' }),

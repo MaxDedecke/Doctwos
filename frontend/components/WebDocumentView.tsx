@@ -6,6 +6,7 @@ import { getEntityTypeLabel } from '@/lib/graphTaxonomy';
 import { cn } from '@/lib/utils';
 import { WEB_LINK_MESSAGE, buildWebDocumentHtml, webAssetHref, type WebCrumb, type WebDocumentData, type WebFact, type WebRelated } from '@/lib/webDocumentHtml';
 import { addWebLocatorScroll, type WebLocator } from '@/lib/webDocumentLocate';
+import { WebDocumentTopics } from './WebDocumentTopics';
 import { useGraphStyleRevision } from '@/hooks/useGraphStyleRevision';
 import { AlertTriangle, ChevronRight, Code2, ExternalLink, Paperclip, Link2 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef } from 'react';
@@ -113,6 +114,9 @@ export function WebDocumentView({ document: doc, theme, locator, onOpenKnown, on
               </div>
             ))}
           </dl>
+        )}
+        {doc.index_key && doc.source_id != null && (
+          <WebDocumentTopics theme={theme} sourceId={doc.source_id} indexKey={doc.index_key} title={doc.title} projectId={doc.project_id ?? null} topics={doc.topics ?? []} />
         )}
         {doc.notice && (
           <p role="status" className="flex items-start gap-1.5 rounded border border-ds-amber-500/30 bg-ds-amber-500/10 px-2 py-1 text-[0.6875rem] text-ds-amber-400">

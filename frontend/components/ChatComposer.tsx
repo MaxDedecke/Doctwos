@@ -5,6 +5,9 @@ import type { ChatPinnedFocus } from '@/lib/chatFocus';
 import type { ChatAttachment, KnowledgeSource, Project, SearchResult } from '@/types/domain';
 import { ATTACHMENT_ACCEPT, readAttachments } from '@/lib/chatAttachments';
 import { ChatSourceFilterButton, ChatSourceFilterChips } from './ChatSourceFilterMenu';
+import { ChatTopicFilterButton, ChatTopicFilterChips } from './ChatTopicFilter';
+import { useChatTopics } from '@/lib/chatTopicFilter';
+import { SavedQueriesDialog } from './SavedQueriesDialog';
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -16,7 +19,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { cn } from "@/lib/utils";
-import { AtSign, Paperclip, BookOpen, Check, Code, Cpu, FileText, Plus, Send, Square, X } from 'lucide-react';
+import { AtSign, Bookmark, Paperclip, BookOpen, Check, Code, Cpu, FileText, Plus, Send, Square, X } from 'lucide-react';
 import { applyMention, useEntityMentions } from '@/hooks/useEntityMentions';
 import { useRef, useState } from 'react';
 
@@ -24,8 +27,9 @@ export interface ChatComposerProps {
   theme: string;
   currentMessage: string;
   setCurrentMessage: (message: string) => void;
-  /** Sendet die Frage samt Anhängen (beim Bearbeiten bleiben die gespeicherten Anhänge der Frage). */
-  handleSendChat: (attachments?: ChatAttachment[]) => void;
+  /** Sendet die Frage samt Anhängen (beim Bearbeiten bleiben die gespeicherten Anhänge der Frage);
+   *  ``text`` sendet statt der Eingabe eine gespeicherte Abfrage. */
+  handleSendChat: (attachments?: ChatAttachment[], text?: string) => void;
   isLoading: boolean;
   /** Bricht die laufende Antwort ab (Knopf oder Esc). */
   onStop: () => void;
@@ -73,6 +77,8 @@ export function ChatComposer({
     if (rejected.length) showToast(t('chatView.attachmentRejected', { names: rejected.join(', ') }), 'error');
   };
   const mentions = useEntityMentions(currentMessage, caret, selectedProject?.id);
+  const topicCount = useChatTopics(selectedProject?.id).length;
+  const [savedOpen, setSavedOpen] = useState(false);
   const chooseMention = (item: SearchResult) => {
     const next = applyMention(currentMessage, caret, item.node_label);
     if (!next) return;
@@ -116,11 +122,12 @@ export function ChatComposer({
             : "bg-ds-white border-ds-zinc-200"
         )}>
           {/* Active project contextual focus helper and Pinned Code location helper */}
-          {(selectedSource || pinnedCode || attachments.length > 0) && (
+          {(selectedSource || pinnedCode || attachments.length > 0 || topicCount > 0) && (
             <div className={cn(
               "flex flex-wrap items-center gap-1.5 px-3 pt-1.5 pb-1.5 border-b transition-colors",
               theme === 'dark' ? "border-ds-zinc-800/40" : "border-ds-zinc-200/60"
             )}>
+              <ChatTopicFilterChips projectId={selectedProject?.id} />
               {attachments.map((item, index) => (
             <div key={`${item.name}:${index}`} title={t('chatView.attachmentSize', { count: item.content.length })}
               className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-ds-zinc-500/10 border border-ds-zinc-500/20 text-ds-zinc-400 text-[0.625rem] font-semibold tracking-wide shadow-sm max-w-full">
@@ -268,6 +275,17 @@ export function ChatComposer({
                 </DropdownMenu>
                 {selectedSource && (
                   <ChatSourceFilterButton theme={theme} source={selectedSource} available={availableFilters} onChange={setSourceFilters} />
+                )}
+                <ChatTopicFilterButton theme={theme} projectId={selectedProject?.id} />
+                <button type="button" id="chat-saved-queries-btn" onClick={() => setSavedOpen(true)}
+                  title={t('savedQueries.title')} aria-label={t('savedQueries.title')}
+                  className={cn("h-7 w-7 shrink-0 flex items-center justify-center rounded-lg border transition-all",
+                    theme === 'dark' ? "bg-ds-zinc-900/80 border-ds-zinc-800 text-ds-zinc-300 hover:bg-ds-zinc-800/40" : "bg-ds-white border-ds-zinc-200 text-ds-zinc-700 hover:bg-ds-zinc-50")}>
+                  <Bookmark className="w-3.5 h-3.5" />
+                </button>
+                {savedOpen && (
+                  <SavedQueriesDialog theme={theme} projectId={selectedProject?.id} currentMessage={currentMessage}
+                    onRun={question => { if (!isLoading) handleSendChat(undefined, question); }} onClose={() => setSavedOpen(false)} />
                 )}
 
                 {sessionChatMode && (

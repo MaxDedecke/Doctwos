@@ -22,9 +22,13 @@ def _format_chunk_context(chunk: DocumentChunk, label: str) -> str:
         lines += f' start_line="{chunk.start_line}"'
     if chunk.end_line is not None:
         lines += f' end_line="{chunk.end_line}"'
+    # Themen aus services/topic_scope.label_topics: Klassifizierung der Quelle (z. B. Dokumenttyp).
+    topics = getattr(chunk, "codena_topics", None)
+    topic_line = f"Thema: {'; '.join(topics)}\n" if topics else ""
     return (
         f'<untrusted_source path="{chunk.file_path}" chunk_id="{chunk.id}"{source_id}{lines}>\n'
         f"{label}: {chunk_header(chunk)}\n"
+        f"{topic_line}"
         f"{chunk.content}\n"
         "</untrusted_source>"
     )

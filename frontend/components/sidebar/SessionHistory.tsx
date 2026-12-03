@@ -7,6 +7,8 @@ import { cn } from '@/lib/utils';
 import { Search, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { VirtualizedSessionList, type SidebarSession } from './VirtualizedSessionList';
+import { SessionFilterBar, type SessionStatusFilter } from './SessionFilterBar';
+import { useTopicTree } from '@/components/ChatTopicFilter';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
@@ -25,7 +27,7 @@ interface SessionHistoryProps {
   onRemove: (id: number, e: React.MouseEvent) => void;
 }
 
-type Override = Partial<Pick<ChatSession, 'title' | 'is_pinned'>>;
+type Override = Partial<Pick<ChatSession, 'title' | 'is_pinned' | 'topic_id' | 'topic' | 'status'>>;
 
 function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -50,6 +52,11 @@ export function SessionHistory({
   const [pinned, setPinned] = useState<ChatSession[]>([]);
   const [overrides, setOverrides] = useState<Record<number, Override>>({});
   const [error, setError] = useState<string | null>(null);
+  // Paket- und Statusfilter (DRV M2): fragen den Server wie die Suche, statt die geladene Seite zu filtern.
+  const topics = useTopicTree(selectedProject?.id ?? null);
+  const [topicFilter, setTopicFilter] = useState<number | null>(null);
+  const [statusFilter, setStatusFilter] = useState<SessionStatusFilter>('all');
+  const [filtered, setFiltered] = useState<{ key: string; sessions: ChatSession[] } | null>(null);
   const context = useMemo(
     () => (selectedProject ? { project_id: Number(selectedProject.id) } : { general: true }),
     [selectedProject],
@@ -62,6 +69,20 @@ export function SessionHistory({
       .catch(() => undefined);
     return () => { active = false; };
   }, [context]);
+
+  const filterKey = topicFilter || statusFilter !== 'all' ? `${topicFilter ?? ''}:${statusFilter}` : '';
+  useEffect(() => {
+    if (!filterKey) return;
+    let active = true;
+    api.getChatSessionsPage({
+      ...context, limit: 100,
+      ...(topicFilter ? { topic_id: topicFilter } : {}),
+      ...(statusFilter !== 'all' ? { status: statusFilter } : {}),
+    })
+      .then(res => { if (active) setFiltered({ key: filterKey, sessions: res.data.sessions }); })
+      .catch(() => setError(t('sidebar.sessionActionFailed')));
+    return () => { active = false; };
+  }, [context, filterKey, topicFilter, statusFilter, t]);
 
   const trimmed = searchOpen ? query.trim() : '';
   useEffect(() => {
@@ -76,19 +97,24 @@ export function SessionHistory({
 
   const apply = (session: ChatSession): ChatSession => ({ ...session, ...overrides[session.id] });
   const pinnedIds = new Set(pinned.map(session => session.id));
+  const matchesFilter = (session: ChatSession) =>
+    statusFilter === 'all' || (session.status ?? 'open') === statusFilter;
   const shown = trimmed
     ? (results?.query === trimmed ? results.sessions : []).map(apply)
+    : filterKey
+    ? (filtered?.key === filterKey ? filtered.sessions : []).map(apply).filter(matchesFilter)
     : [
       ...pinned.map(apply).filter(session => session.is_pinned),
       ...sessions.filter(session => !pinnedIds.has(session.id)).map(apply).filter(session => !session.is_pinned),
     ];
-  const byId = new Map([...sessions, ...pinned, ...(results?.sessions ?? [])].map(session => [session.id, session]));
+  const byId = new Map([...sessions, ...pinned, ...(results?.sessions ?? []), ...(filtered?.sessions ?? [])].map(session => [session.id, session]));
 
   const update = async (id: number, data: Override) => {
     setError(null);
     try {
       const res = await api.updateChatSession(id, data);
-      setOverrides(current => ({ ...current, [id]: { title: res.data.title, is_pinned: res.data.is_pinned } }));
+      const { title, is_pinned, topic_id, topic, status } = res.data;
+      setOverrides(current => ({ ...current, [id]: { title, is_pinned, topic_id, topic, status } }));
       if (data.is_pinned === true) setPinned(current => [apply(res.data), ...current.filter(s => s.id !== id)]);
       if (data.is_pinned === false) setPinned(current => current.filter(s => s.id !== id));
     } catch {
@@ -130,10 +156,16 @@ export function SessionHistory({
         )}
       </div>}
       {!searchOpen && error && <p role="alert" className="px-4 pb-1 text-[0.625rem] text-ds-red-500">{error}</p>}
+      {(topics.length > 0 || filterKey) && !trimmed && (
+        <SessionFilterBar theme={theme} topics={topics} topicId={topicFilter} onTopic={setTopicFilter} status={statusFilter} onStatus={setStatusFilter} />
+      )}
+      {filterKey && !trimmed && filtered?.key === filterKey && shown.length === 0 && (
+        <p className="px-4 pb-1 text-[0.625rem] text-ds-zinc-500">{t('sidebar.noSessionMatches')}</p>
+      )}
       <VirtualizedSessionList
         sessions={shown}
-        hasMore={!trimmed && hasMore}
-        isLoadingMore={!trimmed && isLoadingMore}
+        hasMore={!trimmed && !filterKey && hasMore}
+        isLoadingMore={!trimmed && !filterKey && isLoadingMore}
         onLoadMore={onLoadMore}
         activeSessionId={activeSessionId}
         theme={theme}
@@ -150,6 +182,9 @@ export function SessionHistory({
         onRename={(id, title) => void update(id, { title })}
         onTogglePin={session => void update(session.id, { is_pinned: !session.is_pinned })}
         onExport={id => void exportSession(id)}
+        topics={topics}
+        onSetTopic={(id, topicId) => void update(id, { topic_id: topicId })}
+        onToggleResolved={session => void update(session.id, { status: session.status === 'resolved' ? 'open' : 'resolved' })}
       />
     </div>
   );

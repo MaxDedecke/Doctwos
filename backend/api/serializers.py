@@ -186,6 +186,8 @@ def serialize_topic(t: Topic) -> dict:
         "name": t.name,
         "description": t.description,
         "color": t.color,
+        "parent_id": t.parent_id,
+        "project_id": t.project_id,
         "node_count": len(t.nodes),
         "created_at": t.created_at.isoformat() if t.created_at else None,
     }

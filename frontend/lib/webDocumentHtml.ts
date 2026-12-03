@@ -1,6 +1,7 @@
 import { canvasColor } from './designTokens';
 import { sanitizeHtml } from './sanitize';
 import type { WebLocator } from './webDocumentLocate';
+import type { TopicTreeEntry } from '@/types/domain';
 
 /** Das gemeinsame Format aller Web-Systeme (backend/services/web_documents/base.py). */
 export interface WebFact { key: string; label: string; values: string[]; kind: 'text' | 'status' | 'date' }
@@ -28,6 +29,11 @@ export interface WebDocumentData {
   synced_at?: string | null;
   /** Fundstelle eines Zitats, vom Server zur Zeile ermittelt. */
   locator?: WebLocator | null;
+  /** Klassifizierung (Topics) der Seite, ihr Index-Schlüssel und ihre Quelle (für die Zuordnung). */
+  topics?: TopicTreeEntry[];
+  index_key?: string;
+  source_id?: number | string;
+  project_id?: number | null;
 }
 
 export const WEB_LINK_MESSAGE = 'codena-web-link';

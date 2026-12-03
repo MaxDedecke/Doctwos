@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus, X, Check, Pencil, Trash2, GitBranch, FileCode,
   FileText, Database, Search, Loader2, AlertCircle, Tag,
-  ChevronRight,
+  ChevronRight, ListTree,
 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -13,6 +13,8 @@ import { api, API_URL } from '@/app/services/api';
 import { getEntityTypeLabel } from '@/lib/graphTaxonomy';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { KnowledgeNodeIcon } from './KnowledgeNodeIcon';
+import { TopicParentSelect } from './TopicParentSelect';
+import { orderTopicTree } from '@/lib/topicTree';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -21,6 +23,7 @@ interface Topic {
   name: string;
   description: string | null;
   color: string;
+  parent_id?: number | null;
   node_count: number;
   created_at: string | null;
 }
@@ -103,6 +106,7 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [newColor, setNewColor] = useState<Color>('indigo');
+  const [newParentId, setNewParentId] = useState<number | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState('');
 
@@ -111,6 +115,7 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
   const [editName, setEditName] = useState('');
   const [editDesc, setEditDesc] = useState('');
   const [editColor, setEditColor] = useState<Color>('indigo');
+  const [editParentId, setEditParentId] = useState<number | null>(null);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   // Add node form
@@ -226,21 +231,22 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
       const res = await api.fetch(`${API_URL}/topics${scope}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newName.trim(), description: newDesc.trim() || null, color: newColor }),
+        body: JSON.stringify({ name: newName.trim(), description: newDesc.trim() || null, color: newColor, parent_id: newParentId }),
       });
       if (!res.ok) { setCreateError(t('topicsPanel.errors.createFailed')); return; }
       const created: Topic = await res.json();
       setTopics(prev => [created, ...prev]);
       setSelectedTopicId(created.id);
       setShowCreate(false);
-      setNewName(''); setNewDesc(''); setNewColor('indigo');
+      setNewName(''); setNewDesc(''); setNewColor('indigo'); setNewParentId(null);
     } catch { setCreateError(t('topicsPanel.errors.networkError')); }
     finally { setIsCreating(false); }
   };
 
   const deleteTopic = async (topicId: number) => {
     await api.fetch(`${API_URL}/topics/${topicId}${scope}`, { method: 'DELETE' });
-    setTopics(prev => prev.filter(t => t.id !== topicId));
+    // Unterthemen landen wie auf dem Server (ON DELETE SET NULL) auf der obersten Stufe.
+    setTopics(prev => prev.filter(t => t.id !== topicId).map(t => (t.parent_id === topicId ? { ...t, parent_id: null } : t)));
     if (selectedTopicId === topicId) setSelectedTopicId(null);
   };
 
@@ -248,6 +254,7 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
     setEditName(topic.name);
     setEditDesc(topic.description ?? '');
     setEditColor((topic.color as Color) ?? 'indigo');
+    setEditParentId(topic.parent_id ?? null);
     setIsEditing(true);
   };
 
@@ -258,8 +265,9 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
       const res = await api.fetch(`${API_URL}/topics/${selectedTopicId}${scope}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: editName.trim(), description: editDesc.trim() || null, color: editColor }),
+        body: JSON.stringify({ name: editName.trim(), description: editDesc.trim() || null, color: editColor, parent_id: editParentId }),
       });
+      if (!res.ok) return;
       const updated: Topic = await res.json();
       setTopics(prev => prev.map(t => t.id === selectedTopicId ? updated : t));
       setIsEditing(false);
@@ -292,6 +300,16 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
     } catch { setAddNodeError(t('topicsPanel.errors.networkError')); }
   };
 
+  const toggleChildren = async (node: TopicNode) => {
+    if (!selectedTopicId) return;
+    const res = await api.fetch(`${API_URL}/topics/${selectedTopicId}/nodes/${node.id}${scope}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ include_children: !node.node_meta?.include_children }),
+    });
+    if (res.ok) { const updated: TopicNode = await res.json(); setNodes(prev => prev.map(n => n.id === node.id ? updated : n)); }
+  };
+
   const detachNode = async (nodeId: number) => {
     if (!selectedTopicId) return;
     await api.fetch(`${API_URL}/topics/${selectedTopicId}/nodes/${nodeId}${scope}`, { method: 'DELETE' });
@@ -301,9 +319,10 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
 
   // ── Derived ───────────────────────────────────────────────────────────────
 
-  const filteredTopics = topics.filter(t =>
-    !topicSearch || t.name.toLowerCase().includes(topicSearch.toLowerCase())
-  );
+  // Ohne Suche als Baum, mit Suche flach (Treffer ohne ihre Eltern).
+  const filteredTopics = topicSearch
+    ? topics.filter(t => t.name.toLowerCase().includes(topicSearch.toLowerCase())).map(topic => ({ topic, depth: 0 }))
+    : orderTopicTree(topics);
   const selectedTopic = topics.find(t => t.id === selectedTopicId) ?? null;
 
   const nodesByType = NODE_TYPES.map(nt => ({
@@ -344,7 +363,7 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
             </p>
           ) : (
             <div className="p-1.5 space-y-0.5">
-              {filteredTopics.map(t => {
+              {filteredTopics.map(({ topic: t, depth }) => {
                 const { dot } = getColor(t.color, isDark);
                 const isActive = selectedTopicId === t.id;
                 return (
@@ -355,6 +374,7 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
                       'w-full flex items-center gap-2 px-2.5 py-2 rounded-md border text-left transition-colors',
                       isActive ? activeItem : inactItem,
                     )}
+                    style={{ paddingLeft: `${0.625 + depth * 0.875}rem` }}
                   >
                     <span className={cn('w-2 h-2 rounded-full shrink-0', dot)} />
                     <span className={cn('text-xs flex-1 truncate', isActive ? titleText : subText)}>
@@ -396,6 +416,7 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
                     onChange={e => setNewDesc(e.target.value)}
                     className={cn('w-full text-xs rounded-md px-2.5 py-1.5 border focus:outline-none', inputCls)}
                   />
+                  <TopicParentSelect topics={topics} value={newParentId} onChange={setNewParentId} className={inputCls} />
                   {/* Color picker */}
                   <div className="flex gap-1.5 flex-wrap">
                     {COLORS.map(c => (
@@ -467,6 +488,7 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
                   placeholder={t('topicsPanel.descriptionPlaceholderShort')}
                   className={cn('w-full text-xs rounded-md px-2.5 py-1.5 border focus:outline-none', inputCls)}
                 />
+                <TopicParentSelect topics={topics} value={editParentId} onChange={setEditParentId} editingId={selectedTopic.id} className={inputCls} />
                 <div className="flex items-center gap-3">
                   <div className="flex gap-1.5">
                     {COLORS.map(c => (
@@ -577,6 +599,18 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
                             <span className={cn('text-[0.625rem] max-w-[100px] truncate', subText)}>
                               {node.node_meta.file_path.split('/').pop()}
                             </span>
+                          )}
+                          {key === 'document' && (
+                            <button
+                              type="button"
+                              onClick={() => toggleChildren(node)}
+                              aria-pressed={Boolean(node.node_meta?.include_children)}
+                              title={t('topicsPanel.includeChildrenTitle')}
+                              className={cn('shrink-0 flex items-center gap-0.5 px-1 rounded text-[0.625rem]',
+                                node.node_meta?.include_children ? 'text-ds-emerald-500' : cn(subText, 'opacity-60 hover:opacity-100'))}
+                            >
+                              <ListTree className="w-3 h-3" />{node.node_meta?.include_children ? t('topicsPanel.includeChildren') : null}
+                            </button>
                           )}
                           <button
                             onClick={() => detachNode(node.id)}

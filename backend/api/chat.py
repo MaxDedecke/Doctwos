@@ -18,7 +18,7 @@ import json
 import logging
 from contextlib import contextmanager
 from time import monotonic
-from typing import AsyncIterator
+from typing import Literal, AsyncIterator
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response, StreamingResponse
@@ -177,6 +177,8 @@ def get_chat_sessions_page(
     general: bool = Query(default=False),
     q: str | None = Query(default=None, max_length=200),
     pinned: bool | None = Query(default=None),
+    topic_id: int | None = Query(default=None, ge=1),
+    status: Literal["open", "resolved"] | None = Query(default=None),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -195,6 +197,8 @@ def get_chat_sessions_page(
         general=general,
         q=q,
         pinned=pinned,
+        topic_id=topic_id,
+        status=status,
     )
     return {
         "sessions": [sessions.serialize_session(s, user) for s in rows],
@@ -255,10 +259,17 @@ def update_chat_session(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Umbenennen und Anheften (nur der Besitzer)."""
+    """Umbenennen, Anheften, Thema und Status (nur der Besitzer)."""
+    topic = body.topic_id if "topic_id" in body.model_fields_set else sessions.KEEP
     with _http_errors():
         session = sessions.update_session(
-            db, user, session_id, title=body.title, is_pinned=body.is_pinned
+            db,
+            user,
+            session_id,
+            title=body.title,
+            is_pinned=body.is_pinned,
+            topic_id=topic,
+            status=body.status,
         )
     return sessions.serialize_session(session, user)
 

@@ -9,6 +9,7 @@ import {
   createChatTurnFocus,
   getChatTurnFocus,
 } from '@/lib/chatFocus';
+import { getChatTopics } from '@/lib/chatTopicFilter';
 import { fromStoredMessages, normalizeInitialUserMessage } from '@/lib/chatMessage';
 import { parseChatStreamEvent } from '@/lib/chatStream';
 import { withCompaction, withReasoningChunk } from '@/lib/chatSteps';
@@ -529,7 +530,7 @@ export function useChatController({
     if (!msgToSend || isLoading) return;
 
     const userMsgContent = msgToSend;
-    const turnFocus = createChatTurnFocus(selectedProject, selectedSource, pinnedCode);
+    const turnFocus = createChatTurnFocus(selectedProject, selectedSource, pinnedCode, getChatTopics(selectedProject?.id));
     const newUserMsg: ChatMessage = {
       role: 'user',
       content: userMsgContent,

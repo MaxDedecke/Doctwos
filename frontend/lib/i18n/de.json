@@ -1218,7 +1218,20 @@
     "noSessionMatches": "Keine Sitzung passt.",
     "sessionActionFailed": "Aktion fehlgeschlagen.",
     "loadMoreFiles": "Weitere laden ({{loaded}} von {{total}})",
-    "filesLoadFailed": "Dateien konnten nicht geladen werden."
+    "filesLoadFailed": "Dateien konnten nicht geladen werden.",
+    "sessionTopicFilter": "Nach Paket filtern",
+    "sessionAllTopics": "Alle Pakete",
+    "sessionStatusFilter": "Nach Status filtern",
+    "sessionStatus": {
+      "all": "Alle",
+      "open": "Offen",
+      "resolved": "Erledigt"
+    },
+    "sessionResolved": "Erledigt",
+    "resolveSession": "Als erledigt markieren",
+    "reopenSession": "Wieder öffnen",
+    "sessionSetTopic": "Paket zuordnen",
+    "sessionNoTopic": "Kein Paket"
   },
   "chatView": {
     "modeLabel": "Chatmodus",
@@ -1370,8 +1383,22 @@
     "sourceFilterUnassigned": "Nicht zugewiesen",
     "sourceFilterNone": "Ohne Angabe",
     "sourceFilterChip": "{{label}}: {{value}}",
-    "sourceFilterState": { "open": "Offen", "closed": "Geschlossen" },
-    "sourceFilterNames": { "state": "Status", "assignee": "Bearbeiter", "priority": "Priorität", "issue_type": "Vorgangstyp", "label": "Label", "component": "Komponente", "milestone": "Meilenstein", "space": "Bereich", "ancestor": "Unterhalb von", "author": "Zuletzt bearbeitet von" },
+    "sourceFilterState": {
+      "open": "Offen",
+      "closed": "Geschlossen"
+    },
+    "sourceFilterNames": {
+      "state": "Status",
+      "assignee": "Bearbeiter",
+      "priority": "Priorität",
+      "issue_type": "Vorgangstyp",
+      "label": "Label",
+      "component": "Komponente",
+      "milestone": "Meilenstein",
+      "space": "Bereich",
+      "ancestor": "Unterhalb von",
+      "author": "Zuletzt bearbeitet von"
+    },
     "sourceFilterMore": "{{value}} +{{count}}",
     "sourceFilterOr": " oder ",
     "sourceFilterReset": "Alle Filter zurücksetzen",
@@ -1475,7 +1502,11 @@
     "attachmentSize": "{{count}} Zeichen",
     "editQuestionTitle": "Frage bearbeiten (↑ im leeren Eingabefeld)",
     "resend": "Neu beantworten",
-    "searchingEvidence": "Sucht Belege im Index …"
+    "searchingEvidence": "Sucht Belege im Index …",
+    "topicFilterTitle": "Auf Topics eingrenzen",
+    "topicFilterHint": "Die Suche berücksichtigt nur Inhalte dieser Topics samt Unterthemen. Code bleibt frei, wenn ein Topic nur Dokumente enthält.",
+    "topicChip": "Topic: {{name}}",
+    "topicRemove": "Topic {{name}} entfernen"
   },
   "openGraphDialog": {
     "title": "Wissensgraph öffnen",
@@ -2206,7 +2237,11 @@
       "networkError": "Netzwerkfehler",
       "alreadyLinked": "Bereits verknüpft",
       "linkFailed": "Fehler beim Verknüpfen"
-    }
+    },
+    "parentLabel": "Übergeordnetes Topic",
+    "parentNone": "Kein übergeordnetes Topic (oberste Stufe)",
+    "includeChildren": "+ Unterseiten",
+    "includeChildrenTitle": "Unterseiten im Seitenbaum mit einbeziehen"
   },
   "bimCadViewer": {
     "title": "CAD/BIM Modell-Viewer",
@@ -2574,7 +2609,12 @@
       "author": "Autor",
       "milestone": "Meilenstein",
       "closed": "Geschlossen"
-    }
+    },
+    "topics": "Topics",
+    "topicAssign": "Topic zuordnen",
+    "topicAssignHint": "Ersetzt Themenpräfixe im Seitentitel. „+ Unterseiten“ nimmt den Seitenbaum darunter mit.",
+    "topicAlready": "Bereits zugeordnet",
+    "topicFailed": "Zuordnung fehlgeschlagen"
   },
   "dropView": {
     "title": "Abhängigkeiten-View: Ebenen um den Startpunkt",
@@ -2867,5 +2907,25 @@
     },
     "unreadCount": "{{count}} ungelesene Hinweise",
     "noNotifications": "Keine Hinweise."
+  },
+  "savedQueries": {
+    "title": "Gespeicherte Abfragen",
+    "new": "Neue Abfrage",
+    "close": "Schließen",
+    "titleLabel": "Titel",
+    "questionLabel": "Frage",
+    "packageLabel": "Paket (Topic)",
+    "noPackage": "Ohne Paket",
+    "topicFilterLabel": "Beim Ausführen auf diese Topics eingrenzen",
+    "sharedLabel": "Für alle Projektmitglieder sichtbar",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "run": "Ausführen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "confirmDelete": "Abfrage „{{title}}“ löschen?",
+    "empty": "Noch keine gespeicherten Abfragen. Eine Frage lässt sich hier speichern und später mit denselben Filtern erneut ausführen.",
+    "loadFailed": "Abfragen konnten nicht geladen werden.",
+    "saveFailed": "Die Änderung wurde nicht gespeichert."
   }
 }

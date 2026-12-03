@@ -449,7 +449,7 @@ export const SplitPaneWorkspace: React.FC<SplitPaneWorkspaceProps> = ({
             try {
               const res = await api.resolveWebOrigin(docId, selectedDoc.url || selectedDoc.name, selectedDoc.startLine);
               if (cancelled) return;
-              setWebDocument({ ...res.data.document, locator: res.data.locator });
+              setWebDocument({ ...res.data.document, locator: res.data.locator, topics: res.data.topics, index_key: res.data.index_key, source_id: docId, project_id: selectedProject?.id ?? null });
             } catch (err) {
               if (cancelled) return;
               const detail = (err as { response?: { data?: { detail?: unknown } } }).response?.data?.detail;

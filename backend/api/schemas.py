@@ -116,6 +116,8 @@ class ChatRequest(BaseModel):
     # Filter der fokussierten Wissensquelle, z. B. {"state": "open", "assignee": ["Anna", "Ben"]}
     # (codena_models.document_filters); mehrere Werte eines Filters gelten mit „oder“.
     source_filters: Optional[Dict[str, Union[str, List[str]]]] = None
+    # Themen (mit Unterthemen), auf die der Abruf beschränkt ist (services/topic_scope.py).
+    topic_ids: Optional[List[int]] = Field(default=None, max_length=20)
     # Anhänge einer neuen oder bearbeiteten Frage (services/chat_attachments.py).
     attachments: Optional[list[ChatAttachment]] = None
 
@@ -123,6 +125,9 @@ class ChatRequest(BaseModel):
 class ChatSessionUpdate(BaseModel):
     title: Optional[str] = None
     is_pinned: Optional[bool] = None
+    # Thema (Paket) der Anfrage; ausdrücklich null löst die Zuordnung.
+    topic_id: Optional[int] = None
+    status: Optional[Literal["open", "resolved"]] = None
 
 
 class ChatSessionCreate(BaseModel):
@@ -413,20 +418,28 @@ class KnowledgeLinkUpdate(BaseModel):
 
 
 class TopicCreate(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=200)
     description: Optional[str] = None
     color: Optional[str] = "indigo"
+    parent_id: Optional[int] = None
 
 
 class TopicUpdate(BaseModel):
-    name: Optional[str] = None
+    name: Optional[str] = Field(default=None, min_length=1, max_length=200)
     description: Optional[str] = None
     color: Optional[str] = None
+    # Ausdrücklich null gesetzt: Thema wird zur obersten Stufe.
+    parent_id: Optional[int] = None
 
 
 class TopicNodeAttach(BaseModel):
     node_type: str  # 'project' | 'repository' | 'entity' | 'document' | 'knowledge_source'
+    # Bei 'document' darf 0 stehen, wenn node_meta source_id und file_path nennt (Webansicht).
     node_id: int
     node_label: str
     node_url: Optional[str] = None
     node_meta: Optional[dict] = None
+
+
+class TopicNodeUpdate(BaseModel):
+    include_children: bool
