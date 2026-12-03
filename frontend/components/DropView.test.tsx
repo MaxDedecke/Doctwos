@@ -204,6 +204,17 @@ describe('DropView', () => {
     await waitFor(() => expect(spy).toHaveBeenLastCalledWith(1, expect.objectContaining({ includeTests: true })));
   });
 
+  it('shows all data with one switch: every kind, tests, deepest layers, truncated layers expanded (M16)', async () => {
+    const spy = vi.spyOn(api, 'getEntityDrop').mockResolvedValue({ data: RESULT } as never);
+    renderView();
+    await screen.findByTestId('drop-node-2');
+    fireEvent.click(screen.getByRole('button', { name: 'Alle Daten' }));
+    await waitFor(() => expect(spy).toHaveBeenLastCalledWith(1, expect.objectContaining({
+      includeTests: true, layers: 6, expand: [1, 2, 3, 4, 5, 6], kinds: expect.arrayContaining(['control', 'data']),
+    })));
+    expect(screen.getByRole('button', { name: 'Alle Daten' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('offers what exists instead when the first layer is empty', async () => {
     const empty = { ...RESULT, layers: [RESULT.layers[0], { layer: 1, count: 0, unresolved: 1, nodes: [], edges: [] }],
       alternatives: [{ direction: 'down', kind: 'data', count: 37 }, { direction: 'up', kind: 'control', count: 3 }] };

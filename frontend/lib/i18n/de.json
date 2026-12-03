@@ -1924,7 +1924,9 @@
     "fromLabel": "Von",
     "toLabel": "Nach",
     "legendLabel": "Legende",
-    "onlyLinkedElements": "Nur verlinkte Elemente anzeigen"
+    "onlyLinkedElements": "Nur verlinkte Elemente anzeigen",
+    "expertMode": "Alle Daten anzeigen (Expertenmodus)",
+    "expertBadge": "Alle Daten"
   },
   "globalSearch": {
     "focusInGraph": "Im Wissensgraph fokussieren",
@@ -2686,7 +2688,9 @@
       "sourceUnavailable": "Quellstelle nicht verfügbar",
       "openSource": "Fundstelle öffnen",
       "close": "Details schließen"
-    }
+    },
+    "allData": "Alle Daten",
+    "allDataHint": "Expertenmodus: alle Beziehungsarten samt Tests, größte Tiefe, gekürzte Ebenen aufgeklappt"
   },
   "insightEvidence": {
     "openSource": "Quelle öffnen",

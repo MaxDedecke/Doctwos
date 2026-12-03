@@ -1924,7 +1924,9 @@
     "fromLabel": "From",
     "toLabel": "To",
     "legendLabel": "Legend",
-    "onlyLinkedElements": "Show only linked elements"
+    "onlyLinkedElements": "Show only linked elements",
+    "expertMode": "Show all data (expert mode)",
+    "expertBadge": "All data"
   },
   "globalSearch": {
     "focusInGraph": "Focus in knowledge graph",
@@ -2686,7 +2688,9 @@
       "sourceUnavailable": "Source location unavailable",
       "openSource": "Open location",
       "close": "Close details"
-    }
+    },
+    "allData": "All data",
+    "allDataHint": "Expert mode: every relationship kind including tests, deepest layers, truncated layers expanded"
   },
   "insightEvidence": {
     "openSource": "Open source",
