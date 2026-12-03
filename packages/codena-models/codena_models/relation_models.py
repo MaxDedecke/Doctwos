@@ -23,7 +23,8 @@ class RelationPair(Base):
     ds = Column(Integer, nullable=False)
     df = Column(String, nullable=False)
     edge_count = Column(Integer, nullable=False)
-    types = Column(ARRAY(String), nullable=False)
+    # SQLite-Variante nur für Tests, die das Schema ohne Postgres anlegen.
+    types = Column(ARRAY(String).with_variant(JSON, "sqlite"), nullable=False)
 
     __table_args__ = (Index("ix_relation_pairs_project", "project_key"),)
 
