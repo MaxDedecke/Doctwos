@@ -55,6 +55,16 @@ describe('WebDocumentView', () => {
     expect(frame.getAttribute('srcdoc')).toContain('<p>Inhalt</p>');
   });
 
+  it('opens an attachment indexed as text in Codena and offers a search bar on Ctrl+F', () => {
+    const onOpenKnown = show({ ...DOC, source_id: 4, attachments: [{ name: 'regel.spch', url: '/a', index_key: 'DRV/1/attachments/7' }] });
+    fireEvent.click(screen.getByRole('button', { name: 'Text anzeigen' }));
+    expect(onOpenKnown).toHaveBeenCalledWith('DRV/1/attachments/7', 4);
+    fireEvent.keyDown(screen.getByTestId('web-document'), { key: 'f', ctrlKey: true });
+    expect(screen.getByRole('search')).toBeTruthy();
+    fireEvent.keyDown(screen.getByLabelText('Suchtext'), { key: 'Escape' });
+    expect(screen.queryByRole('search')).toBeNull();
+  });
+
   it('lists mentioned code as a mention and opens it at its line', () => {
     const onOpenCode = vi.fn();
     show({ ...DOC, code_refs: [{ entity_id: 5, name: 'PropagationActions', type: 'interface', file_path: 'src/P.java', start_line: 7, source_id: 8, cite: 'src/P.java:7', mentions: 2 }] }, vi.fn(), onOpenCode);

@@ -2614,7 +2614,18 @@
     "topicAssign": "Assign topic",
     "topicAssignHint": "Replaces topic prefixes in page titles. \"+ child pages\" includes the page tree below.",
     "topicAlready": "Already assigned",
-    "topicFailed": "Assignment failed"
+    "topicFailed": "Assignment failed",
+    "attachmentText": "Show text",
+    "find": {
+      "open": "Find in document (Ctrl+F)",
+      "label": "Search text",
+      "placeholder": "Find in document",
+      "count": "{{index}} of {{count}}",
+      "none": "No matches",
+      "previous": "Previous match",
+      "next": "Next match",
+      "close": "Close search"
+    }
   },
   "dropView": {
     "title": "Dependencies View: layers around the start point",

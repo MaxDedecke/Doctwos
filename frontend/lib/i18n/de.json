@@ -2614,7 +2614,18 @@
     "topicAssign": "Topic zuordnen",
     "topicAssignHint": "Ersetzt Themenpräfixe im Seitentitel. „+ Unterseiten“ nimmt den Seitenbaum darunter mit.",
     "topicAlready": "Bereits zugeordnet",
-    "topicFailed": "Zuordnung fehlgeschlagen"
+    "topicFailed": "Zuordnung fehlgeschlagen",
+    "attachmentText": "Text anzeigen",
+    "find": {
+      "open": "Im Dokument suchen (Strg+F)",
+      "label": "Suchtext",
+      "placeholder": "Im Dokument suchen",
+      "count": "{{index}} von {{count}}",
+      "none": "Keine Treffer",
+      "previous": "Vorheriger Treffer",
+      "next": "Nächster Treffer",
+      "close": "Suche schließen"
+    }
   },
   "dropView": {
     "title": "Abhängigkeiten-View: Ebenen um den Startpunkt",

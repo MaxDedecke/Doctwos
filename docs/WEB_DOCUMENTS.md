@@ -31,3 +31,14 @@ bereinigen, auf den Index zurückfallen, wenn die Quelle nicht antwortet, im Tex
 - **Zugangsdaten gehen nur an die eigene Adresse der Quelle**, auch bei Weiterleitungen.
 - **Inhalte der Quelle sind nicht vertrauenswürdig.** Sie laufen durch DOMPurify und in ein iframe ohne `allow-same-origin`.
   Metadaten stellt React dar. Das iframe sendet kein Sitzungs-Cookie, deshalb die signierten Verweise (1 Stunde gültig).
+
+## Suche und Anhänge
+
+- **Suche im Dokument:** Lupe im Kopf oder Strg+F (auch im Dokument selbst) öffnet eine Suchleiste. Sie markiert alle
+  Treffer, zählt sie und springt mit Enter/Umschalt+Enter weiter. Das iframe bleibt abgeschottet; Leiste und Dokument
+  sprechen nur per Nachricht (`frontend/lib/webDocumentFind.ts`).
+- **Anhänge als Text:** Ist ein Anhang als Text indiziert, zeigt die Liste „Text anzeigen“ und öffnet den Indexstand in
+  Codena (`Attachment.index_key`). Das gilt auch für fremde Endungen wie `.spch`: Confluence-Anhänge unbekannten Typs
+  (etwa `application/octet-stream`) und Ordnerdateien mit fremder Endung werden bis 2 MB geladen und als Text
+  indiziert, wenn ihr Inhalt erkennbar Text ist; Bilder, Archive und Programme bleiben außen vor
+  (`parser/connectors/attachment_text.py`).

@@ -65,6 +65,7 @@ def sources(db_session, monkeypatch):
         "Text aus dem Anhang",
         title="Runbook — plan.pdf",
         url=f"{WIKI}/download/attachments/123/plan.pdf",
+        attachment_filename="plan.pdf",
     )
     db_session.commit()
     return SimpleNamespace(jira=jira, wiki=wiki, chunk=chunk, source=source)
@@ -250,6 +251,8 @@ def test_page_has_title_path_comments_attachments_and_links_across_sources(db_se
         sources.wiki.id, doc["attachments"][0]["url"].split("token=")[1]
     )
     assert url == f"{WIKI}/download/attachments/123/plan.pdf" and name == "plan.pdf"
+    # Als Text indizierte Anhänge (auch .spch) öffnet Codena selbst.
+    assert doc["attachments"][0]["index_key"] == "ENG/123/attachments/9"
 
 
 @respx.mock

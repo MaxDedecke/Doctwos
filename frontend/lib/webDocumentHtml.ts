@@ -1,13 +1,14 @@
 import { canvasColor } from './designTokens';
 import { sanitizeHtml } from './sanitize';
 import type { WebLocator } from './webDocumentLocate';
+import { WEB_FIND_SCRIPT, WEB_FIND_STYLE } from './webDocumentFind';
 import type { TopicTreeEntry } from '@/types/domain';
 
 /** Das gemeinsame Format aller Web-Systeme (backend/services/web_documents/base.py). */
 export interface WebFact { key: string; label: string; values: string[]; kind: 'text' | 'status' | 'date' }
 export interface WebCrumb { title: string; url?: string | null; source_id?: number | null }
 export interface WebComment { author: string; created?: string | null; body_html: string }
-export interface WebAttachment { name: string; url: string; size?: number | null; mime?: string | null }
+export interface WebAttachment { name: string; url: string; size?: number | null; mime?: string | null; index_key?: string | null }
 export interface WebRelated { relation: string; title: string; url: string; identifier?: string | null; status?: string | null; source_id?: number | null }
 export interface WebCodeRef { entity_id: number; name: string; type: string; file_path: string; start_line?: number | null; source_id?: number | null; cite: string; mentions: number }
 export interface WebDocumentData {
@@ -114,7 +115,7 @@ export function buildWebDocumentHtml(doc: WebDocumentData, theme: string, apiUrl
   const total = Math.max(doc.comments_total ?? 0, doc.comments.length);
   const body = doc.body_html.trim() ? prepareContent(doc.body_html, apiUrl) : `<p class="wd-empty">${escapeText(labels.empty)}</p>`;
   const style = `${baseStyle(theme)}\n${doc.extra_css}`.replace(/<\/style/gi, '');
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${style}</style></head><body><main>${body}</main>${
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${style}\n${WEB_FIND_STYLE}</style></head><body><main>${body}</main>${
     comments ? `<section class="wd-comments"><h2>${escapeText(labels.comments(doc.comments.length, total))}</h2>${comments}</section>` : ''
-  }${LINK_SCRIPT}</body></html>`;
+  }${LINK_SCRIPT}<script>${WEB_FIND_SCRIPT}</script></body></html>`;
 }

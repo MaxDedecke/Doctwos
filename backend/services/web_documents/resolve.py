@@ -244,7 +244,28 @@ def _rewrite_html(html: str, page_url: str, source: KnowledgeSource, known: dict
     return _TAG_RE.sub(replace, html)
 
 
-def _finish(db: Session, user: User, source: KnowledgeSource, document: WebDocument) -> WebDocument:
+def _indexed_attachments(db: Session, source: KnowledgeSource, key: str) -> dict[str, str]:
+    """Dateiname → Index-Schlüssel der als Text indizierten Anhänge einer Seite."""
+    rows = (
+        db.query(DocumentChunk.file_path, DocumentChunk.metadata_json)
+        .filter(
+            DocumentChunk.source_id == source.id,
+            DocumentChunk.file_path.startswith(f"{key}/attachments/", autoescape=True),
+        )
+        .limit(500)
+        .all()
+    )
+    found: dict[str, str] = {}
+    for file_path, meta in rows:
+        name = (meta or {}).get("attachment_filename")
+        if name:
+            found.setdefault(name, file_path.split("#", 1)[0])
+    return found
+
+
+def _finish(
+    db: Session, user: User, source: KnowledgeSource, document: WebDocument, key: str = ""
+) -> WebDocument:
     page_url = document.url or (source.url or "")
     document.code_refs = find_code_refs(
         db,
@@ -267,7 +288,9 @@ def _finish(db: Session, user: User, source: KnowledgeSource, document: WebDocum
         related.source_id = known.get(related.url)
     for crumb in document.breadcrumbs:
         crumb.source_id = known.get(crumb.url) if crumb.url else None
+    indexed = _indexed_attachments(db, source, key) if key and document.attachments else {}
     for attachment in document.attachments:
+        attachment.index_key = indexed.get(attachment.name)
         if _same_origin(attachment.url, source.url or ""):
             attachment.url = asset_url(source.id, attachment.url, attachment.name or "download")
     return document
@@ -305,7 +328,7 @@ def resolve_web_document(
     except Exception as exc:  # noqa: BLE001 - jeder Fehler der Quelle endet beim Indexstand, nicht beim Nutzer
         logger.warning("Webansicht: Quelle %s nicht abrufbar: %s", source.id, type(exc).__name__)
         document = _from_index(db, source, key, meta, "unreachable")
-    document = _finish(db, user, source, document)
+    document = _finish(db, user, source, document, key)
     return {
         "format": "web_document",
         "document": asdict(document),

@@ -22,7 +22,6 @@ Pagination:
     enthält exponentielles Backoff für Rate-Limiting (HTTP 429).
 """
 
-import io
 import asyncio
 from datetime import datetime
 from html.parser import HTMLParser
@@ -30,26 +29,18 @@ from urllib.parse import urlparse
 
 import httpx
 
+from connectors.attachment_text import (  # noqa: F401 - Tests und Altimporte lesen die Helfer hier
+    SNIFF_MAX_BYTES,
+    _extract_attachment_text,
+    _is_supported_mime,
+    sniff_candidate,
+)
 from connectors.base import BaseConnector, Document
 from connectors.http_retry import request_with_retry
 from codena_models.database import DocumentChunk
 from codena_models.document_filters import named_values, person_name
 
 ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024  # 20 MB
-
-_SUPPORTED_MIME_PREFIXES = ("text/",)
-_XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-_PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-_RTF_MIMES = {"application/rtf", "text/rtf"}
-_SUPPORTED_MIME_EXACT = {
-    "application/pdf",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "application/msword",
-    _XLSX_MIME,
-    _PPTX_MIME,
-    *_RTF_MIMES,
-}
-
 
 _HEADINGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6"})
 
@@ -215,74 +206,6 @@ def _html_to_text(html: str) -> tuple[str, list[str | None]]:
     parser = _ConfluenceHTMLParser()
     parser.feed(html)
     return parser.get_lines_with_sections()
-
-
-def _extract_attachment_text(data: bytes, mime_type: str) -> str | None:
-    """Extracts plaintext from attachment bytes. Returns None if unsupported or empty."""
-    mime = (mime_type or "").split(";")[0].strip().lower()
-
-    if mime == "application/pdf":
-        try:
-            from pypdf import PdfReader
-
-            reader = PdfReader(io.BytesIO(data))
-            pages = [page.extract_text() or "" for page in reader.pages]
-            return "\n\n".join(p.strip() for p in pages if p.strip()) or None
-        except Exception:
-            return None
-
-    suffix = {_XLSX_MIME: ".xlsx", _PPTX_MIME: ".pptx", "application/msword": ".doc"}.get(mime)
-    if suffix is None and mime in _RTF_MIMES:
-        suffix = ".rtf"
-    if suffix:
-        # Die Bibliotheken lesen Dateien; deshalb über eine Temp-Datei mit passender Endung.
-        import os
-        import tempfile
-
-        from connectors.folder import _extract_text
-
-        try:
-            with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as handle:
-                handle.write(data)
-                temp_path = handle.name
-            try:
-                return _extract_text(temp_path).strip() or None
-            finally:
-                os.unlink(temp_path)
-        except Exception:
-            return None
-
-    if mime == "text/html":
-        from connectors.office import html_to_text
-
-        return html_to_text(data.decode("utf-8", errors="replace")) or None
-
-    if mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-        try:
-            from docx import Document as DocxDoc
-
-            doc = DocxDoc(io.BytesIO(data))
-            paragraphs = [p.text.strip() for p in doc.paragraphs if p.text.strip()]
-            return "\n\n".join(paragraphs) or None
-        except Exception:
-            return None
-
-    if mime.startswith("text/"):
-        try:
-            from connectors.textio import decode_text
-
-            return decode_text(data).strip() or None
-        except Exception:
-            return None
-
-    return None
-
-
-def _is_supported_mime(mime_type: str) -> bool:
-    mime = (mime_type or "").split(";")[0].strip().lower()
-    return mime in _SUPPORTED_MIME_EXACT or any(
-        mime.startswith(p) for p in _SUPPORTED_MIME_PREFIXES
-    )
 
 
 class ConfluenceConnector(BaseConnector):
@@ -731,15 +654,16 @@ class ConfluenceConnector(BaseConnector):
             client, base_url, auth, headers, page_id, page_title
         ):
             mime_type = att.get("metadata", {}).get("mediaType", "")
-            if not _is_supported_mime(mime_type):
-                continue
-
             filename = att.get("title", "attachment")
             file_size = att.get("extensions", {}).get("fileSize", 0)
-            if file_size and file_size > ATTACHMENT_MAX_BYTES:
-                self._log(
-                    f"Anhang '{filename}' übersprungen (>{ATTACHMENT_MAX_BYTES // (1024 * 1024)} MB)."
-                )
+            # Unbekannte Typen (etwa .spch als octet-stream) werden geladen und auf Text geprüft.
+            limit = ATTACHMENT_MAX_BYTES
+            if not _is_supported_mime(mime_type):
+                if not sniff_candidate(mime_type, filename):
+                    continue
+                limit = SNIFF_MAX_BYTES
+            if file_size and file_size > limit:
+                self._log(f"Anhang '{filename}' übersprungen (>{limit // (1024 * 1024)} MB).")
                 continue
 
             # Schlüssel über die Anhangs-ID: stabil beim Umbenennen und eindeutig je Seite.
@@ -786,7 +710,7 @@ class ConfluenceConnector(BaseConnector):
                 self._incomplete = True
                 continue
 
-            text = _extract_attachment_text(dl_resp.content, mime_type)
+            text = _extract_attachment_text(dl_resp.content, mime_type, filename)
             if not text:
                 continue
 

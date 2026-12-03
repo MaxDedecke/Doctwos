@@ -9,7 +9,8 @@ Ablauf:
     3. Nur neue oder veränderte Dateien als Document yielden (Delta-Sync)
     4. Nach dem Sync: SourceScanFile-Tabelle aktualisieren + Orphan-Chunks löschen
 
-Unterstützte Formate: PDF (Text-Layer + OCR-Fallback), DOCX/DOC, TXT, MD
+Unterstützte Formate: PDF (Text-Layer + OCR-Fallback), DOCX/DOC, TXT, MD, Office/ODF, RTF, HTML
+                  und Textdateien mit fremder Endung (erkannt am Inhalt, bis 2 MB)
 Konfiguration:    KnowledgeSource.url = absoluter Ordnerpfad (innerhalb des Containers)
 """
 
@@ -19,6 +20,7 @@ import os
 from dataclasses import dataclass, field
 from typing import AsyncIterator
 
+from connectors.attachment_text import SNIFF_MAX_BYTES, looks_like_text, sniff_candidate
 from connectors.base import BaseConnector, Document
 from connectors.office import (
     OFFICE_EXTENSIONS,
@@ -114,6 +116,19 @@ def extract_docx_text(file_path: str) -> str:
     return "\n".join(parts)
 
 
+def _is_text_file(full_path: str, fname: str) -> bool:
+    """Datei mit fremder Endung (etwa ``.spch``), deren Anfang erkennbar Text ist."""
+    if not sniff_candidate(None, fname):
+        return False
+    try:
+        if os.path.getsize(full_path) > SNIFF_MAX_BYTES:
+            return False
+        with open(full_path, "rb") as handle:
+            return looks_like_text(handle.read(8192))
+    except OSError:
+        return False
+
+
 def _extract_text(file_path: str) -> str:
     ext = os.path.splitext(file_path)[1].lower()
     if ext == ".pdf":
@@ -187,11 +202,13 @@ def _scan_folder(
     for root, dirs, files in os.walk(folder_path, onerror=on_error):
         dirs[:] = [d for d in dirs if not _is_excluded_dir(d)]
         for fname in files:
-            if os.path.splitext(fname)[1].lower() not in SUPPORTED_EXTENSIONS or _is_excluded_file(
-                fname
-            ):
+            if _is_excluded_file(fname):
                 continue
             full_path = os.path.join(root, fname)
+            if os.path.splitext(fname)[1].lower() not in SUPPORTED_EXTENSIONS and not (
+                full_path in known or _is_text_file(full_path, fname)
+            ):
+                continue
             try:
                 st = os.stat(full_path)
                 if st.st_size > MAX_FILE_BYTES:

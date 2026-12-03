@@ -42,6 +42,8 @@ class Attachment:
     url: str
     size: int | None = None
     mime: str | None = None
+    # Index-Schlüssel, wenn der Anhang als Text indiziert ist: Codena zeigt ihn dann selbst an.
+    index_key: str | None = None
 
 
 @dataclass

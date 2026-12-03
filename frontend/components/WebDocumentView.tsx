@@ -7,9 +7,10 @@ import { cn } from '@/lib/utils';
 import { WEB_LINK_MESSAGE, buildWebDocumentHtml, webAssetHref, type WebCrumb, type WebDocumentData, type WebFact, type WebRelated } from '@/lib/webDocumentHtml';
 import { addWebLocatorScroll, type WebLocator } from '@/lib/webDocumentLocate';
 import { WebDocumentTopics } from './WebDocumentTopics';
+import { WebDocumentFindBar } from './WebDocumentFindBar';
 import { useGraphStyleRevision } from '@/hooks/useGraphStyleRevision';
-import { AlertTriangle, ChevronRight, Code2, ExternalLink, Paperclip, Link2 } from 'lucide-react';
-import React, { useEffect, useMemo, useRef } from 'react';
+import { AlertTriangle, ChevronRight, Code2, ExternalLink, FileText, Paperclip, Link2 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 const TRANSLATED_FACTS = new Set([
   'type', 'status', 'priority', 'resolution', 'assignee', 'reporter', 'labels', 'components', 'fix_versions', 'affects_versions',
@@ -39,6 +40,8 @@ export function WebDocumentView({ document: doc, theme, locator, onOpenKnown, on
   const isDark = theme === 'dark';
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const styleRevision = useGraphStyleRevision();
+  const [frameLoads, setFrameLoads] = useState(0);
+  const [findRequests, setFindRequests] = useState(0);
 
   const formatDate = useMemo(() => (value: string) => {
     const date = new Date(value);
@@ -89,17 +92,21 @@ export function WebDocumentView({ document: doc, theme, locator, onOpenKnown, on
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col" data-testid="web-document">
+    <div className="flex h-full min-h-0 flex-col" data-testid="web-document"
+      onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') { event.preventDefault(); setFindRequests(count => count + 1); } }}>
       <header className={cn('shrink-0 space-y-1.5 border-b px-4 py-3', border)}>
         {doc.breadcrumbs.length > 0 && (
           <nav aria-label={t('webDocument.breadcrumbs')} className={cn('flex flex-wrap items-center gap-1 text-[0.6875rem]', muted)}>
             {doc.breadcrumbs.map(crumb)}
           </nav>
         )}
-        <h1 className={cn('text-sm font-bold leading-snug', isDark ? 'text-ds-zinc-100' : 'text-ds-zinc-900')}>
-          {doc.identifier && <span className="mr-1.5 font-mono text-xs text-ds-indigo-400">{doc.identifier}</span>}
-          {doc.title}
-        </h1>
+        <div className="flex items-start justify-between gap-2">
+          <h1 className={cn('text-sm font-bold leading-snug', isDark ? 'text-ds-zinc-100' : 'text-ds-zinc-900')}>
+            {doc.identifier && <span className="mr-1.5 font-mono text-xs text-ds-indigo-400">{doc.identifier}</span>}
+            {doc.title}
+          </h1>
+          <WebDocumentFindBar theme={theme} frame={frameRef} frameLoads={frameLoads} openRequests={findRequests} />
+        </div>
         {doc.facts.length > 0 && (
           <dl className="flex flex-wrap gap-x-3 gap-y-1 text-[0.6875rem]">
             {doc.facts.map(fact => (
@@ -177,6 +184,11 @@ export function WebDocumentView({ document: doc, theme, locator, onOpenKnown, on
                 <li key={item.url} className="flex flex-wrap items-center gap-1.5">
                   <a className="text-ds-indigo-400 hover:underline" href={webAssetHref(item.url, API_URL)} target="_blank" rel="noopener noreferrer">{item.name}</a>
                   {item.size ? <span className={muted}>{formatSize(item.size)}</span> : null}
+                  {item.index_key && doc.source_id != null && (
+                    <button type="button" className="inline-flex items-center gap-0.5 text-ds-indigo-400 hover:underline" onClick={() => onOpenKnown(item.index_key!, Number(doc.source_id))}>
+                      <FileText className="h-3 w-3" aria-hidden />{t('webDocument.attachmentText')}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -188,6 +200,7 @@ export function WebDocumentView({ document: doc, theme, locator, onOpenKnown, on
         srcDoc={srcDoc}
         className={cn('min-h-0 w-full flex-1 border-none', isDark ? 'bg-ds-zinc-950' : 'bg-ds-white')}
         title={doc.title}
+        onLoad={() => setFrameLoads(count => count + 1)}
         sandbox="allow-popups allow-popups-to-escape-sandbox allow-scripts"
       />
     </div>
