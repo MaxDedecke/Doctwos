@@ -138,6 +138,12 @@ def doc_location(chunk) -> Optional[dict]:
     }
 
 
+def doc_path(chunk) -> Optional[str]:
+    """Index-Pfad der Seite ohne Abschnittssuffix (``#...``)."""
+    file_path = getattr(chunk, "file_path", None) if chunk is not None else None
+    return file_path.split("#", 1)[0] if file_path else None
+
+
 def serialize_link(
     link: EntityDocLink, entity: CodeEntity = None, chunk: DocumentChunk = None
 ) -> dict:
@@ -165,6 +171,8 @@ def serialize_link(
         # ohne Chunk-Bezug, dann bleibt die Navigation dorthin aus.
         "doc_source_id": chunk.source_id if chunk else None,
         "doc_location": doc_location(chunk),
+        # Index-Pfad der Dokumentseite: Der Link-Manager folgt damit dem im Dokument-Panel gewählten Eintrag.
+        "doc_path": doc_path(chunk),
         # Ein automatischer Vorschlag ohne Abschnitt: Ein Re-Index hat ihn entfernt, die Begründung lässt sich
         # nicht mehr nachprüfen. Der nächste Link-Lauf bewertet die Entity neu (link_builder._orphaned_links).
         "section_missing": link.chunk_id is None and link.created_by == "auto",
@@ -216,6 +224,7 @@ def _knowledge_link_side(
     entity_nav,
     doc_source_id,
     doc_location_of=None,
+    doc_path_of=None,
 ) -> dict:
     side = {
         "type": source_type,
@@ -237,11 +246,14 @@ def _knowledge_link_side(
     location = doc_location_of(chunk_id) if doc_location_of and chunk_id else None
     if location:
         side["doc_location"] = location
+    path = doc_path_of(chunk_id) if doc_path_of and chunk_id else None
+    if path:
+        side["doc_path"] = path
     return side
 
 
 def serialize_knowledge_link(
-    link: KnowledgeLink, entity_nav=None, doc_source_id=None, doc_location_of=None
+    link: KnowledgeLink, entity_nav=None, doc_source_id=None, doc_location_of=None, doc_path_of=None
 ) -> dict:
     return {
         "id": link.id,
@@ -255,6 +267,7 @@ def serialize_knowledge_link(
             entity_nav,
             doc_source_id,
             doc_location_of,
+            doc_path_of,
         ),
         "source_b": _knowledge_link_side(
             link.source_b_type,
@@ -266,6 +279,7 @@ def serialize_knowledge_link(
             entity_nav,
             doc_source_id,
             doc_location_of,
+            doc_path_of,
         ),
         "score": link.score,
         "link_type": link.link_type,

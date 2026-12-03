@@ -2204,7 +2204,13 @@
     "filtersLabel": "Verknüpfungen filtern",
     "statusLabel": "Status",
     "relationshipLabel": "Beziehungsart",
-    "scoreLabel": "Mindest-Score"
+    "scoreLabel": "Mindest-Score",
+    "focus": {
+      "coupled": "Nur Verknüpfungen von {{name}}",
+      "decoupled": "Alle Verknüpfungen (Auswahl: {{name}})",
+      "decouple": "Abkoppeln",
+      "couple": "An Auswahl koppeln"
+    }
   },
   "topicsPanel": {
     "nodeTypes": {

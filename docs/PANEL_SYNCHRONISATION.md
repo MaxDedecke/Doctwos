@@ -1,6 +1,6 @@
 # Doctwos — Panel-Synchronisation (Soll-Matrix)
 
-**Stand:** 29.10.2026 (Abschnitt 7 neu: wer welchen Zustand besitzt, Projektwechsel als ein Übergang, veraltete Antworten; PS-31. Fokus-Debugging: PS-11, PS-12 und PS-24 geändert, PS-32 neu. Davor 06.09.2026: D-1 bis D-4 entschieden, offen ist nur D-5)
+**Stand:** 03.12.2026 (D-5 entschieden: der Link-Manager folgt der Auswahl, PS-30 geändert). Davor 29.10.2026 (Abschnitt 7 neu: wer welchen Zustand besitzt, Projektwechsel als ein Übergang, veraltete Antworten; PS-31. Fokus-Debugging: PS-11, PS-12 und PS-24 geändert, PS-32 neu. Davor 06.09.2026: D-1 bis D-4 entschieden, offen ist nur D-5)
 **Anlass:** O-092 (abgeschlossen; aktiver Backlog: [TODO.md](TODO.md)) — „Eine Aktion in einer Ansicht wird
 nicht in jeder Konstellation korrekt in die anderen Ansichten synchronisiert; das
 Verhalten wirkt fallabhängig."
@@ -170,7 +170,7 @@ eigener O-Punkt) · ❓ noch nicht entschieden (siehe Abschnitt 5)
 | ID | Konstellation | Ist-Verhalten | Soll | Status |
 |---|---|---|---|---|
 | PS-29 | Im Chat ein Dokument öffnen, während ein `callgraph`-Panel offen ist | Der Call-Graph behält seinen Objektfokus: eine eingehende Auswahl ohne Entity wird für `callgraph`-Panels übersprungen (D-3 umgesetzt 06.09.2026) | wie Ist | ✅ |
-| PS-30 | `linkmanager`-Panel offen, Navigation an anderer Stelle | Synchronisiert nie (weder ein- noch ausgehend); der Link-Manager ist eine Insel | vorerst wie Ist | ❓ [D-5] |
+| PS-30 | `linkmanager`-Panel offen, Navigation an anderer Stelle | Synchronisierte nie (weder ein- noch ausgehend) | Folgt der Auswahl wie Graph/Call-Graph und zeigt nur die Verknüpfungen der gewählten Datei, des gewählten Objekts oder Dokuments; „Abkoppeln“ zeigt wieder alle. Ausgehend öffnet er Code und Doku (O-114) | ✅ [D-5] |
 
 ---
 
@@ -181,7 +181,7 @@ entschieden sein, bevor die betroffenen Zeilen automatisiert werden — sonst ze
 die Tests einen Zustand, den niemand beschlossen hat.
 
 **D-1 bis D-4 sind am 06.09.2026 entschieden** (D-1 bis D-3 mit Codeänderung, D-4
-bestätigt den Ist-Zustand); offen ist nur noch D-5.
+bestätigt den Ist-Zustand); D-5 ist seit 03.12.2026 entschieden.
 
 | ID | Frage | Betrifft | Vorschlag |
 |---|---|---|---|
@@ -189,7 +189,7 @@ bestätigt den Ist-Zustand); offen ist nur noch D-5.
 | **D-2** ✅ | Was passiert, wenn kein passendes Panel offen ist und die 4-Panel-Grenze erreicht ist? (Vorher: stiller Abbruch in allen drei Varianten.) | PS-04, PS-12, PS-21 | **Entschieden 06.09.2026: kurzer Hinweis** (`page.toast.noPanelSpace`), kein automatisches Umwidmen eines fremden Panels. `addPanel`/`ensurePanelType`/`ensureLivePanelType` melden den Fehlschlag als Rückgabewert. |
 | **D-3** ✅ | Soll ein `callgraph`-Panel seinen Fokus verlieren, wenn anderswo ein Dokument geöffnet wird? | PS-29 | **Entschieden 06.09.2026: nein** — Fokus behalten, wenn die eingehende Auswahl keine Entity enthält. Umgesetzt in der Sync-Regel in `useWorkspaceLayout`. |
 | **D-4** ✅ | Soll die Historie eines Live-Panels die anderen Live-Panels mitziehen? | PS-25, PS-26 | **Entschieden 06.09.2026: ja, alle Live-Panels ziehen mit, eingefrorene nicht.** „Zurück" ist eine Bewegung der Arbeitssituation, nicht eines einzelnen Fensters; das Einfrieren ist der Ausstieg aus dieser Bewegung. Entspricht dem Ist-Zustand, ist jetzt als PS-25 getestet. |
-| **D-5** ❓ | Bleibt der Link-Manager eine Insel? | PS-30 | **Empfehlung nach näherer Prüfung am 06.09.2026: nein.** Wer eine Verknüpfung beurteilen soll, muss beide Seiten sehen können — genau das geht dort nicht. Als eigener Punkt [O-114] erfasst (samt der Nebenbefunde [O-115] toter `link_chat.py`-Endpunkt und [O-116] Umgehung der zentralen API-Schicht), nicht als Teil dieser Aufräumarbeit. |
+| **D-5** ✅ | Bleibt der Link-Manager eine Insel? | PS-30 | **Nein (03.12.2026, DRV-Abgleich).** Ausgehend öffnet er beide Seiten einer Verknüpfung (O-114); eingehend folgt er der Auswahl (`useWorkspaceLayout`, Always-Sync-Liste) und filtert auf deren Verknüpfungen (`lib/linkManagerFocus.ts`, Chip „Abkoppeln“). Dokumentseiten erkennt er am Index-Pfad (`doc_path`), Webseiten an ihrer Adresse. |
 
 ---
 
@@ -207,7 +207,7 @@ bestätigt den Ist-Zustand); offen ist nur noch D-5.
   prüft `frontend/components/KnowledgeGraphView.test.tsx` — dort auch strukturell,
   damit kein zweiter Navigationsweg unbemerkt zurückkommt.
 - **Kein `it.todo`** mehr offen: D-4 ist entschieden und als PS-25 ausformuliert. Für
-  D-5 (Link-Manager) gibt es nichts zu testen, solange er bewusst keine Navigation hat.
+  D-5 (Link-Manager) prüfen PS-30 und `lib/linkManagerFocus.test.ts`.
 
 Zwei Korrekturen an der Matrix stammen aus dem Schreiben der Tests selbst:
 

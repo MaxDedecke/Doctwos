@@ -23,6 +23,7 @@ export interface EntityDocLink {
   doc_location?: DocLocation | null;
   /** Automatischer Vorschlag, dessen Abschnitt ein Re-Index entfernt hat. */
   section_missing?: boolean;
+  doc_path?: string | null;
   source_type: string | null;
   score: number | null;
   link_type: string;
@@ -40,6 +41,7 @@ export interface KnowledgeLinkSide {
   code_ref?: CodeRef | null;
   doc_source_id?: number | string | null;
   doc_location?: DocLocation | null;
+  doc_path?: string | null;
 }
 
 export interface KnowledgeLink {

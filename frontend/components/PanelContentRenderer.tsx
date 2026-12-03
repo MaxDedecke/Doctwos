@@ -233,6 +233,7 @@ export function PanelContentRenderer({
         // CallGraphView.onFileSelect) — der Link-Manager war die einzige Insel.
         onOpenCode={(path, line, sourceId) => handlePanelFileSelect(index, path, line, sourceId, true)}
         onOpenDoc={(filePath, sourceId, locator) => handleDocFocusRequest(filePath, sourceId, locator, true, true)}
+        selection={selection}
       />
     );
   }

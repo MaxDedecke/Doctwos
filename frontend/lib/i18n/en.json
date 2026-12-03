@@ -2204,7 +2204,13 @@
     "filtersLabel": "Filter links",
     "statusLabel": "Status",
     "relationshipLabel": "Relationship type",
-    "scoreLabel": "Minimum score"
+    "scoreLabel": "Minimum score",
+    "focus": {
+      "coupled": "Only links of {{name}}",
+      "decoupled": "All links (selection: {{name}})",
+      "decouple": "Decouple",
+      "couple": "Follow selection"
+    }
   },
   "topicsPanel": {
     "nodeTypes": {

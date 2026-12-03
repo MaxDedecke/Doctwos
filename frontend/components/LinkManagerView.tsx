@@ -3,8 +3,8 @@ import { DEFAULT_EMBEDDING_MODEL, type LlmProfile } from '@/hooks/useAiSettings'
 
 import { api, API_URL } from '@/app/services/api';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
-import { formatDocLocation, type DocLocation } from '@/lib/docLocation';
-import { DOCUMENTATION_ENTITY_TYPES, getEntityTypeLabel } from '@/lib/graphTaxonomy';
+import { formatDocLocation } from '@/lib/docLocation';
+import { DOCUMENTATION_ENTITY_TYPES } from '@/lib/graphTaxonomy';
 import { cn } from '@/lib/utils';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -29,8 +29,12 @@ import { KnowledgeNodeIcon } from './KnowledgeNodeIcon';
 import { TopicsPanel } from './TopicsPanel';
 import { LinkManagerToolbar, LinkManagerFilters } from './LinkManagerControls';
 import { LinkRunWorkspace } from './LinkRunWorkspace';
-import { isCodeLinkSide, knowledgeRelationshipKind, type LinkKindFilter, type LinkRelationshipKind } from '@/lib/linkRelationshipKind';
-import type { CodeRef, LinkCounts } from '@/lib/linkManagerTypes';
+import type { LinkKindFilter } from '@/lib/linkRelationshipKind';
+import type { LinkCounts } from '@/lib/linkManagerTypes';
+import { buildUnifiedLinks, type UnifiedLink, type UnifiedSide } from '@/lib/linkManagerUnified';
+import { linkFocusFromSelection, linkMatchesFocus } from '@/lib/linkManagerFocus';
+import type { PanelSelection } from '@/lib/panelHistory';
+import { LinkManagerFocusChip } from './LinkManagerFocusChip';
 import { useProjectLinks } from '@/hooks/useProjectLinks';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -51,39 +55,13 @@ interface LinkManagerViewProps {
   // PanelContentRenderer bekommt — der Link-Manager war das einzige ohne.
   onOpenCode?: (filePath: string, line: number | null, sourceId: number | string | null) => void;
   onOpenDoc?: (filePath: string, sourceId: number | string | null, locator?: Partial<import('@/types/domain').WorkspaceDocument>) => void;
+  /** Auswahl dieses Panels (folgt Code- und Dokument-Panel, D-5); gekoppelt zeigt die Liste nur deren Verknüpfungen. */
+  selection?: PanelSelection | null;
 }
 
 type Segment = 'links' | 'topics';
 type TabStatus = 'pending' | 'approved' | 'rejected';
 type KindFilter = LinkKindFilter;
-
-interface UnifiedSide {
-  label: string;
-  caption?: string | null;
-  sourceType?: string | null;
-  url?: string | null;
-  icon?: 'code';
-  codeRef?: CodeRef | null;
-  docSourceId?: number | string | null;
-  location?: DocLocation | null;
-  /** Der bewertete Abschnitt wurde bei einem Re-Index entfernt; die Begründung ist nicht nachprüfbar. */
-  sectionMissing?: boolean;
-}
-
-interface UnifiedLink {
-  id: string;
-  kind: 'entity' | 'knowledge';
-  relationshipKind: LinkRelationshipKind;
-  rawId: number;
-  left: UnifiedSide;
-  right: UnifiedSide;
-  score: number | null;
-  linkType: string;
-  direction?: 'directed' | 'undirected' | 'bidirectional';
-  status: string;
-  context: string | null;
-  createdBy: string;
-}
 
 // score is stored as a 0..1 float and rounded for display (ScoreBadge: Math.round(score * 100)).
 // Guard against float noise (e.g. 0.999999...) so "100%" candidates are still caught.
@@ -119,7 +97,7 @@ export function LinkManagerView(props: LinkManagerViewProps) {
 function ProjectLinkManagerView({
   selectedProject, theme, currentUser,
   llmProfiles = [], activeProfileId, activeEmbeddingModel, setActiveProfileId, showToast,
-  onOpenCode, onOpenDoc,
+  onOpenCode, onOpenDoc, selection,
 }: LinkManagerViewProps) {
   const { t, language } = useLanguage();
   const isDark = theme === 'dark';
@@ -136,6 +114,9 @@ function ProjectLinkManagerView({
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const analysisTriggerRef = useRef<HTMLButtonElement>(null);
   const [search, setSearch] = useState('');
+  const [coupled, setCoupled] = useState(true);
+  const selectionFocus = useMemo(() => linkFocusFromSelection(selection), [selection]);
+  const focus = coupled ? selectionFocus : null;
   const [isComputing, setIsComputing] = useState(false);
   const [isAcceptingAll, setIsAcceptingAll] = useState(false);
   const [reviewingLinkIds, setReviewingLinkIds] = useState<Set<string>>(new Set());
@@ -557,57 +538,15 @@ function ProjectLinkManagerView({
 
   // ── Derived ───────────────────────────────────────────────────────────────
 
-  const unifiedLinks: UnifiedLink[] = useMemo(() => {
-    const fromEntity: UnifiedLink[] = entityLinks.map(l => ({
-      id: `e-${l.id}`,
-      kind: 'entity',
-      relationshipKind: 'codeDoc',
-      rawId: l.id,
-      left: {
-        label: l.entity?.name ?? t('linkManagerView.entityFallbackName', { id: l.entity_id }),
-        caption: `${getEntityTypeLabel(l.entity?.type, language)}${l.entity?.file_path ? ' · ' + l.entity.file_path : ''}${l.entity?.start_line ? ':' + l.entity.start_line : ''}`,
-        icon: 'code',
-        codeRef: l.entity
-          ? { file_path: l.entity.file_path, line: l.entity.start_line ?? null, source_id: l.entity.source_id ?? null }
-          : null,
-      },
-      right: { label: l.doc_title, sourceType: l.source_type, url: l.doc_url, docSourceId: l.doc_source_id ?? null, location: l.doc_location ?? null, sectionMissing: l.section_missing ?? false },
-      score: l.score,
-      linkType: l.link_type,
-      direction: l.direction,
-      status: l.status,
-      context: l.context,
-      createdBy: l.created_by,
-    }));
-    const fromKnowledge: UnifiedLink[] = knowledgeLinks.map(l => ({
-      id: `k-${l.id}`,
-      kind: 'knowledge',
-      relationshipKind: knowledgeRelationshipKind(l.source_a, l.source_b),
-      rawId: l.id,
-      left: {
-        label: l.source_a.title, caption: l.source_a.type, icon: isCodeLinkSide(l.source_a) ? 'code' : undefined, sourceType: l.source_a.source_type, url: l.source_a.url,
-        codeRef: l.source_a.code_ref ?? null, docSourceId: l.source_a.doc_source_id ?? null, location: l.source_a.doc_location ?? null,
-      },
-      right: {
-        label: l.source_b.title, caption: l.source_b.type, icon: isCodeLinkSide(l.source_b) ? 'code' : undefined, sourceType: l.source_b.source_type, url: l.source_b.url,
-        codeRef: l.source_b.code_ref ?? null, docSourceId: l.source_b.doc_source_id ?? null, location: l.source_b.doc_location ?? null,
-      },
-      score: l.score,
-      linkType: l.link_type,
-      direction: l.direction,
-      status: l.status,
-      context: l.context,
-      createdBy: l.created_by,
-    }));
-    return [...fromEntity, ...fromKnowledge].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
-  }, [entityLinks, knowledgeLinks, t]);
+  const unifiedLinks = useMemo(() => buildUnifiedLinks(entityLinks, knowledgeLinks, t, language), [entityLinks, knowledgeLinks, t, language]);
 
   const filteredLinks = useMemo(() => unifiedLinks.filter(l => {
     if (kindFilter !== 'all' && l.relationshipKind !== kindFilter) return false;
+    if (!linkMatchesFocus(l, focus)) return false;
     if (!search) return true;
     const q = search.toLowerCase();
     return l.left.label?.toLowerCase().includes(q) || l.right.label?.toLowerCase().includes(q) || (l.left.caption ?? '').toLowerCase().includes(q);
-  }), [unifiedLinks, kindFilter, search]);
+  }), [unifiedLinks, kindFilter, search, focus]);
 
   const perfectPendingLinks = tab === 'pending'
     ? filteredLinks.filter(l => (l.score ?? 0) >= PERFECT_SCORE_THRESHOLD && hasConcreteReason(l))
@@ -787,6 +726,7 @@ function ProjectLinkManagerView({
                 )}
               </AnimatePresence>
 
+              <LinkManagerFocusChip isDark={isDark} focus={selectionFocus} coupled={coupled} onToggle={() => setCoupled(value => !value)} />
               <LinkManagerFilters isDark={isDark} status={tab} onStatus={setTab} counts={counts}
                 search={search} onSearch={setSearch} minScore={minScore} onMinScore={setMinScore}
                 kind={kindFilter} onKind={setKindFilter} perfectCount={perfectPendingLinks.length}

@@ -13,7 +13,7 @@ from codena_models.database import (
     User,
 )
 from api.schemas import KnowledgeLinkCreate, KnowledgeLinkUpdate, LlmReviewRequest
-from api.serializers import doc_location, serialize_knowledge_link
+from api.serializers import doc_location, doc_path, serialize_knowledge_link
 from core.auth_dependency import get_current_user
 from core.teams import get_visible_team_ids, is_admin
 from core.projects import assert_project_visible, get_visible_project_ids
@@ -158,6 +158,7 @@ class LinkVisibilityIndex:
                     DocumentChunk.id,
                     DocumentChunk.project_id,
                     DocumentChunk.source_id,
+                    DocumentChunk.file_path,
                     DocumentChunk.start_line,
                     DocumentChunk.end_line,
                     DocumentChunk.metadata_json,
@@ -264,6 +265,9 @@ class LinkVisibilityIndex:
             return None
         return doc_location(self._chunks.get(chunk_id))
 
+    def doc_path(self, chunk_id: Optional[int]) -> Optional[str]:
+        return doc_path(self._chunks.get(chunk_id)) if chunk_id is not None else None
+
 
 @router.post("")
 def create_knowledge_link(
@@ -361,6 +365,7 @@ def list_knowledge_links(
             entity_nav=visibility.entity_nav,
             doc_source_id=visibility.doc_source_id,
             doc_location_of=visibility.doc_location,
+            doc_path_of=visibility.doc_path,
         )
         for link in links
         if visibility.is_visible(link)

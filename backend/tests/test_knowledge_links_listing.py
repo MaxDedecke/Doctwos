@@ -374,6 +374,8 @@ def test_liste_liefert_fundstelle_der_dokumentseite(client, db_session, test_pro
         }
         # Alte Chunks ohne Ortsangabe liefern kein Feld statt eines leeren Objekts.
         assert "doc_location" not in served["source_b"]
+        # Der Index-Pfad koppelt den Link-Manager an das Dokument-Panel.
+        assert served["source_a"]["doc_path"] == "handbuch.pdf"
     finally:
         db_session.query(KnowledgeLink).filter(KnowledgeLink.id == link.id).delete(
             synchronize_session=False

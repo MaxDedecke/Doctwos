@@ -295,13 +295,18 @@ describe('Pfad A — globale Navigation (Sidebar, globale Suche)', () => {
   });
 
 
-  it('PS-30: ein Link-Manager-Panel synchronisiert keine Datei-Auswahl', () => {
+  it('PS-30: ein Link-Manager-Panel folgt der Datei- und Dokumentauswahl (D-5)', () => {
     const { result } = renderLayout();
 
     act(() => { result.current.addPanel('linkmanager'); });
     act(() => { result.current.setSelectedFile('app/main.cbl'); });
+    expect(result.current.panelSelections[1]).toMatchObject({ selectedFile: 'app/main.cbl', selectedDoc: null });
 
-    expect(result.current.panelSelections[1]).toMatchObject({ selectedFile: null, selectedDoc: null });
+    act(() => {
+      result.current.setSelectedFile(null);
+      result.current.setSelectedDoc({ id: 8, name: 'handbuch.pdf' });
+    });
+    expect(result.current.panelSelections[1]).toMatchObject({ selectedFile: null, selectedDoc: { id: 8, name: 'handbuch.pdf' } });
   });
 });
 

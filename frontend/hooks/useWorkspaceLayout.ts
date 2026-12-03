@@ -213,6 +213,8 @@ export function useWorkspaceLayout({
       const panelType = panelConfigs[index];
       const shouldSync = (
         panelType === 'chat' || panelType === 'graph' || panelType === 'callgraph' || panelType === 'dropview'
+        // D-5: der Link-Manager zeigt die Verknüpfungen des gewählten Objekts (abkoppelbar im Panel).
+        || panelType === 'linkmanager'
         || incomingType === null || incomingType === panelType
       );
       if (!shouldSync) return selection;
