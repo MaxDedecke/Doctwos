@@ -2595,7 +2595,8 @@
     },
     "relations": {
       "parent": "Parent",
-      "subtask": "Subtask"
+      "subtask": "Subtask",
+      "linked": "Linked"
     },
     "facts": {
       "type": "Type",

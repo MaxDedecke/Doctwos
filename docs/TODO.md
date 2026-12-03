@@ -25,6 +25,7 @@ umgesetzt oder haben einen offenen Abnahmeschritt.
 2. **Kleine Abschlüsse ohne Dritte:** O-369, O-349 bis O-351, O-272/O-302, O-303, O-299 (Rest), O-194, O-186 (Benchmark versionieren).
 3. **Braucht den Remote-Endpunkt oder echte Clients:** O-187/O-259, O-250/O-260 bis O-263, O-251, O-199 (Streaming am Ziel-Qwen), O-254 (Betreibergrenzwerte), O-258, O-325 (VS Code im Editor, JetBrains, Eclipse).
 4. **Braucht Betreiber, Kunde oder Entscheidung:** O-117, O-130, O-185, O-274, O-275, O-278, O-289, O-246, O-157, alle Mainframe-Punkte (O-129 bis O-156, O-313, O-329, O-337), On-Prem (O-200 bis O-241), O-333 bis O-335, O-338 bis O-341 (vLLM) und alle P3-Punkte.
+5. **DRV-Abnahmeschritte (03.12.2026):** BS2000-Stichprobe aus rvSystem, DiMa-Dokumenttypen als Topics, `.spch`-Probe, fachliche Messung mit dem Auswahltest, Vertragsabbildung: [DRV_ABGLEICH.md](DRV_ABGLEICH.md).
 
 ## P0 – abgeschlossen (Entwicklung abgeschlossen, Abnahmen laufen begleitend)
 

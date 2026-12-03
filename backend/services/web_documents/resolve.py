@@ -24,6 +24,7 @@ from codena_models.database import DocumentChunk, KnowledgeSource, User
 from services.source_access import source_visible
 from services.web_documents import adapter_for, is_web_source
 from services.web_documents.base import FetchContext, NotRenderable, WebDocument
+from services.web_documents.linked_documents import linked_documents
 from services.web_documents.locate import locate_line
 from services.topic_scope import document_topics
 from services.web_documents.mentions import find_code_refs
@@ -286,6 +287,8 @@ def _finish(
         comment.body_html = _rewrite_html(comment.body_html, page_url, source, known)
     for related in document.related:
         related.source_id = known.get(related.url)
+    if key:
+        document.related += linked_documents(db, user, source.id, key)
     for crumb in document.breadcrumbs:
         crumb.source_id = known.get(crumb.url) if crumb.url else None
     indexed = _indexed_attachments(db, source, key) if key and document.attachments else {}

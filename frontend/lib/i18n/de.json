@@ -2595,7 +2595,8 @@
     },
     "relations": {
       "parent": "Übergeordnet",
-      "subtask": "Unteraufgabe"
+      "subtask": "Unteraufgabe",
+      "linked": "Verknüpft"
     },
     "facts": {
       "type": "Typ",

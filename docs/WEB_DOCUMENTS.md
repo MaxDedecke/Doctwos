@@ -42,3 +42,7 @@ bereinigen, auf den Index zurückfallen, wenn die Quelle nicht antwortet, im Tex
   (etwa `application/octet-stream`) und Ordnerdateien mit fremder Endung werden bis 2 MB geladen und als Text
   indiziert, wenn ihr Inhalt erkennbar Text ist; Bilder, Archive und Programme bleiben außen vor
   (`parser/connectors/attachment_text.py`).
+- **Verknüpfte Dokumente:** Unter „Verknüpfungen“ stehen neben den Ticketbeziehungen des Systems die im Link-Manager
+  bestätigten Dokument-zu-Dokument-Verknüpfungen der Seite (beide Richtungen, nur sichtbare Quellen, höchstens 50).
+  Sie öffnen über den Index-Schlüssel, also für jeden Quelltyp; Fachanwender kommen so ohne Code von Seite zu Seite
+  (`backend/services/web_documents/linked_documents.py`).

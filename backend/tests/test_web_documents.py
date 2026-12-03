@@ -646,3 +646,51 @@ def test_document_lists_mentioned_code_also_when_falling_back(db_session, source
     doc = web.resolve_web_document(db_session, USER, sources.jira, "ABC-3", True)["document"]
 
     assert doc["origin"] == "index" and [ref["name"] for ref in doc["code_refs"]] == ["IndexedWord"]
+
+
+@respx.mock
+def test_page_lists_confirmed_document_links_for_doc_to_doc_navigation(
+    db_session, sources, monkeypatch
+):
+    from codena_models.database import KnowledgeLink
+    from services.web_documents import linked_documents as linked
+
+    monkeypatch.setattr(linked, "source_visible", lambda db, user, source_id: True)
+    respx.get(url__startswith=f"{WIKI}/rest/").mock(side_effect=httpx.ConnectError("weg"))
+
+    def chunk_id(source, key):
+        return (
+            db_session.query(DocumentChunk.id)
+            .filter(DocumentChunk.source_id == source.id, DocumentChunk.file_path == key)
+            .scalar()
+        )
+
+    page, ticket, other = (
+        chunk_id(sources.wiki, "ENG/123"),
+        chunk_id(sources.jira, "ABC-2"),
+        chunk_id(sources.wiki, "ENG/456"),
+    )
+
+    def link(a, b, status):
+        db_session.add(
+            KnowledgeLink(
+                project_id=sources.wiki.project_id,
+                source_a_type="document",
+                source_a_chunk_id=a,
+                source_a_title="a",
+                source_b_type="document",
+                source_b_chunk_id=b,
+                source_b_title="b",
+                status=status,
+            )
+        )
+
+    link(ticket, page, "approved")
+    link(page, other, "pending")
+    db_session.commit()
+
+    doc = web.resolve_web_document(db_session, USER, sources.wiki, "ENG/123", True)["document"]
+
+    assert [(r["relation"], r["title"], r["url"], r["source_id"]) for r in doc["related"]] == [
+        ("linked", "ABC-2: Anderes", "ABC-2", sources.jira.id)
+    ]
