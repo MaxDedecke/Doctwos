@@ -18,16 +18,18 @@ Bewertung:
 
 | Punkte | Vorher | Neu |
 |---|---|---|
-| M2, M4, M6, M16, S3, S4, S6, A3 | Anderes Konzept / Offene Lücke | **Erfüllt** |
+| M2, M4, M16, S3, S4, S6, A3 | Anderes Konzept / Offene Lücke | **Erfüllt** |
+| M6 Semantischer Auswahltest für LLMs | im Bericht „voll“, gemeint war aber die Suche | **Adressiert** (Messung per Skript, kein Werkzeug in der Oberfläche) |
 | S2 und Dok. 2 S. 10/39 (`.spch`) | Teilweise / Offen | **Erfüllt, Abnahme offen** (echte `.spch`-Datei) |
-| M10 Fachliche Korrektheit | Nicht prüfbar | **Erfüllt, Abnahme offen** (Werkzeug da, Messung am DRV-Bestand) |
+| M10 Fachliche Korrektheit | Nicht prüfbar | **Adressiert** (Messung am DRV-Bestand per Skript) |
 | A2 Vertrag | Nicht prüfbar | **Adressiert** (Vertrag fehlt; Abbildungsweg steht) |
 | Dok. 2 S. 3, S. 8, S. 15 (D-5), S. 17–18, S. 44 | Teilweise / Hinweis | **Erfüllt** |
 | Bedingte Kompilierung `>>IF` (O-124) | Offen | **Erfüllt** |
 | BS2000 / COBOL2000 | Nicht abgenommen | **Adressiert** (braucht anonymisierte DRV-Programme) |
 
-Damit ist keine Lücke offen, die Codena allein schließen könnte. Was übrig bleibt, braucht Material oder eine Messung
-der DRV: den Vertrag, eine `.spch`-Datei, Programme aus rvSystem und eine fachliche Bewertung durch die Tester.
+Offen bleibt außer M6 (Auswahltest in der Oberfläche bewusst nicht gewollt) keine Lücke, die Codena allein schließen
+könnte. Was übrig bleibt, braucht Material oder eine Messung der DRV: den Vertrag, eine `.spch`-Datei, Programme aus
+rvSystem und eine fachliche Bewertung durch die Tester.
 
 ## Dokument 1: Bewertungskriterien
 
@@ -35,8 +37,8 @@ der DRV: den Vertrag, eine `.spch`-Datei, Programme aus rvSystem und eine fachli
 |---|---|---|---|---|
 | M2 | Filtern und Gruppieren von Anfragen | Anderes Konzept | **Erfüllt** | Jede Anfrage (Chat-Sitzung) bekommt ein Paket (Topic, beliebig tief geschachtelt) und einen Status (offen/erledigt). Der Verlauf in der Sidebar lässt sich nach beidem filtern; ein Paket schließt seine Unterpakete ein. `services/chat_session_topics.py`, `components/sidebar/SessionFilterBar.tsx`. |
 | M4 | Abfragen erstellen, bearbeiten, löschen | Anderes Konzept | **Erfüllt** | An die Stelle manueller Cypher-Queries treten gespeicherte Abfragen: Frage plus Topic-Filter, privat oder für das Projekt geteilt. Sie lassen sich anlegen, bearbeiten, löschen und mit einem Klick erneut ausführen. Bearbeiten darf nur der Ersteller oder ein Admin. `api/saved_queries.py`, `components/SavedQueriesDialog.tsx`. |
-| M6 | Semantischer Auswahltest für LLMs | im Bericht „voll“, gemeint war aber die Suche | **Erfüllt** | Der Auswahltest steht unter Einstellungen → KI → „Auswahltest“. Er umfasst Prüffragen mit Prüfregeln (erwartete Begriffe, Quellen, reguläre Ausdrücke) und Läufe über mehrere KI-Profile nacheinander. Jede Antwort wird automatisch bewertet und kann zusätzlich fachlich bewertet werden. Läufe bleiben zum Vergleich gespeichert. `api/eval_runs.py`, `services/eval_scoring.py` (gleiche Regeln wie `scripts/eval_chat.py`), `components/eval/`. |
-| M10 | Fachliche Korrektheit der Antworten | Nicht prüfbar | **Erfüllt, Abnahme offen** | Gemessen wird mit dem Auswahltest aus M6. Fachlich Berechtigte setzen je Antwort ein Urteil (richtig / teilweise / falsch) mit Bemerkung, das am Lauf gespeichert wird. **Offen:** die Messung selbst, siehe „Abnahmeschritte“. |
+| M6 | Semantischer Auswahltest für LLMs | im Bericht „voll“, gemeint war aber die Suche | **Adressiert** | Ein Auswahltest in der Oberfläche war gebaut und wurde am 03.12.2026 bewusst wieder entfernt. Modelle werden mit `scripts/eval_chat.py` verglichen: Fachfragen mit Prüfregeln (erwartete Begriffe, Fundstellen) aus `backend/tests/fixtures/eval_chat_cases.json`, je KI-Profil ein Lauf (`--profile`). Die syntaktische Prüfung je Profil (M5) bleibt in der Oberfläche. |
+| M10 | Fachliche Korrektheit der Antworten | Nicht prüfbar | **Adressiert** | Gemessen wird wie in M6 mit `scripts/eval_chat.py`; die fachliche Bewertung der Antworten machen die DRV-Tester anhand der Ergebnisdatei (`--out`). **Offen:** die Messung selbst, siehe „Abnahmeschritte“. |
 | M16 | Expertenmodus „alle Daten anzeigen“ | Anderes Konzept | **Erfüllt** | Ein Schalter „Alle Daten“ im Wissensgraphen zeigt auch nicht verknüpfte Knoten, hebt die Gruppierung auf und leert die Filter; die Einstellung wird gemerkt. In der Abhängigkeiten-View schaltet derselbe Schalter alle Beziehungsarten, Tests und die maximale Tiefe ein. `hooks/useGraphExpertMode.ts`, `components/DropView.tsx`. |
 | S2 | Dokumentation (DiMa) korrekt anzeigen, auch `.spch` | Teilweise | **Erfüllt, Abnahme offen** | Anhänge unbekannten Typs (etwa `application/octet-stream`) werden bis 2 MB geladen und als Text indiziert, wenn ihr Inhalt erkennbar Text ist. In der Webansicht öffnet „Text anzeigen“ den indizierten Text, und der Chat kann daraus zitieren. `parser/connectors/attachment_text.py`. **Offen:** Probe mit einer echten `.spch`-Datei. Ist das Format binär, bleibt es beim Download; dann braucht es einen eigenen Leser und dafür die Formatbeschreibung. |
 | S3 | Dokumenttyp laut Klassifizierung berücksichtigen | Offene Lücke | **Erfüllt** | Topics sind zugleich die Klassifizierung, wie im Auftrag vorgeschlagen: Eine Confluence-Seite wird in Codena einem Topic zugeordnet, auf Wunsch samt Unterseiten, statt dass der Titel ein Themenpräfix tragen muss. Die Zuordnung erfolgt direkt in der Webansicht. Der Chat kann auf Topics samt Unterthemen eingrenzen. Jeder gefundene Abschnitt bringt seinen Dokumenttyp als Zeile „Thema: …“ mit ins Modell. `services/topic_scope.py`, `components/WebDocumentTopics.tsx`. **Einrichtung:** Die DiMa-Typen (Arbeitshilfe, BtV, Entwicklung, GRA, Norm, Oberfläche, Schlüssel, TAA, Test, Urteil) werden einmal als Topics angelegt und die Teilbäume zugeordnet. |
@@ -69,8 +71,8 @@ vorhanden.
    mit Unterseiten zuordnen. Danach den Chat mit Topic-Filter auf Stichfragen prüfen.
 3. **`.spch`-Probe (S2).** Eine echte `.spch`-Datei an eine Testseite hängen und synchronisieren. Erwartet wird
    „Text anzeigen“ in der Webansicht. Ist das Format binär, muss die DRV die Formatbeschreibung liefern.
-4. **Fachliche Messung (M10).** Die Fragen aus dem Abschlusstest als Prüffragen anlegen: Warnung 235008,
-   Warnung 235220, Prüfung Bereich „Rente“, Vergleich erkannter Einträge. Dazu kommen Prüfregeln für erwartete Begriffe
-   und Quellen. Den Lauf auf dem Pilot mit `qwen3-coder:30b` fahren, danach bewerten die DRV-Tester jede Antwort im
-   Auswahltest. Das Ergebnis wird hier eingetragen.
+4. **Fachliche Messung (M6, M10).** Die Fragen aus dem Abschlusstest als Fälle für `scripts/eval_chat.py` anlegen:
+   Warnung 235008, Warnung 235220, Prüfung Bereich „Rente“, Vergleich erkannter Einträge, jeweils mit Prüfregeln für
+   erwartete Begriffe und Quellen. Den Lauf auf dem Pilot mit `qwen3-coder:30b` fahren, danach bewerten die DRV-Tester
+   die Antworten aus der Ergebnisdatei. Das Ergebnis wird hier eingetragen.
 5. **Vertrag (A2).** Sobald er vorliegt, die Vertragspositionen hier als Tabelle abbilden, wie unter A2 beschrieben.

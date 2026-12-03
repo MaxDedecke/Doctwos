@@ -6,22 +6,18 @@
 
 Das Profil wird nur für diese Anfragen übergeben (`llm_profile_id`); das aktive Profil bleibt unverändert.
 Ohne `--temperature` gilt die Temperatur des Profils (Qwen3 rät von fast deterministischem Sampling ab).
-Exit-Code 1, wenn ein Prüfpunkt verfehlt wird. Dieselben Fragen lassen sich in Codena als Prüffragen importieren und
-dort gegen mehrere KI-Profile laufen lassen (Prüfläufe, backend/api/eval_runs.py); die Bewertung ist dieselbe
-(backend/services/eval_scoring.py).
+Exit-Code 1, wenn ein Prüfpunkt verfehlt wird.
 """
 
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
 
 import requests
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
-from services.eval_scoring import score as score_answer  # noqa: E402 - gemeinsam mit den Prüfläufen in Codena
 
 CASES = (
     Path(__file__).resolve().parent.parent
@@ -70,7 +66,53 @@ def ask(session, base, project_id, question, profile, temperature=None):
 
 
 def score(case, result):
-    return score_answer(case["checks"], result["answer"], result["sources"])
+    checks, answer, items = case["checks"], result["answer"], []
+    for pattern in checks.get("answer_all", []):
+        items.append((f"Antwort nennt /{pattern}/", re.search(pattern, answer) is not None))
+    if checks.get("answer_any"):
+        items.append(
+            (
+                "Antwort kennzeichnet Unaufgelöstes",
+                any(re.search(p, answer, re.I) for p in checks["answer_any"]),
+            )
+        )
+    if checks.get("no_claim"):
+        items.append(
+            ("Antwort behauptet nichts Falsches", re.search(checks["no_claim"], answer) is None)
+        )
+    if checks.get("cites"):
+        # Zitate stehen im Antworttext (`Datei:Zeile` oder `Datei:von-bis`, oft nur mit Dateinamen);
+        # die Quellenliste enthält nur, was die Oberfläche zusätzlich verlinkt.
+        citations = [
+            (m.group(1), int(m.group(2)), int(m.group(3) or m.group(2)))
+            for m in re.finditer(r"([\w./-]+\.\w+):(\d+)(?:-(\d+))?", answer)
+        ]
+        citations += [
+            (src["file"], src["lines"][0], src["lines"][1])
+            for src in result["sources"]
+            if src.get("file") and src.get("lines")
+        ]
+
+        def cited(want):
+            return any(
+                (path == want["file"] or want["file"].endswith("/" + path))
+                and not (end < want["lines"][0] or start > want["lines"][1])
+                for path, start, end in citations
+            )
+
+        items.append(
+            (
+                "Zitat trifft erwartete Datei und Zeilen",
+                any(cited(want) for want in checks["cites"]),
+            )
+        )
+    items.append(
+        (
+            "Antwort nicht leer, nicht „nicht belastbar belegt“",
+            bool(answer.strip()) and "nicht belastbar belegt" not in answer,
+        )
+    )
+    return items
 
 
 def main():

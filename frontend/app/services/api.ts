@@ -2,7 +2,6 @@ import type { ChatFeedbackDiagnosticSettings, ChatFeedbackReview, ChatSession, S
 import axios from 'axios';
 import type { InsightPage, InsightDetail, InsightAssignees, InsightInboxData, InsightAssignment, Evidence } from '@/lib/insights';
 import type { UsageReference } from '@/lib/usageAnchors';
-import type { EvalQuestion, EvalQuestionInput, EvalRating, EvalResult, EvalRun } from '@/lib/evalTypes';
 import type { RelationDiff } from '@/lib/relationDiff';
 import type { AnalysisStatusInfo } from '@/lib/analysisStatus';
 import type { SourceTreePage } from '@/lib/lazySourceTree';
@@ -256,23 +255,6 @@ export const api = {
     getChatSessions: () => axios.get<ChatSession[]>(`${API_URL}/chat/sessions`),
     getTopicTree: (projectId: number | string | null) => axios.get<TopicTreeEntry[]>(`${API_URL}/topic-tree`, { params: projectId ? { project_id: projectId } : {} }),
     getDocumentTopics: (sourceId: number | string, filePath: string) => axios.get<TopicTreeEntry[]>(`${API_URL}/topic-tree/for-document`, { params: { source_id: sourceId, file_path: filePath } }),
-    // Prüffragen und Prüfläufe je KI-Profil (DRV M6, M10; backend/api/eval_runs.py).
-    listEvalQuestions: (projectId: number) => axios.get<EvalQuestion[]>(`${API_URL}/eval/questions`, { params: { project_id: projectId } }),
-    createEvalQuestion: (data: EvalQuestionInput & { project_id: number }) => axios.post<EvalQuestion>(`${API_URL}/eval/questions`, data),
-    updateEvalQuestion: (id: number, data: Partial<EvalQuestionInput>) => axios.patch<EvalQuestion>(`${API_URL}/eval/questions/${id}`, data),
-    deleteEvalQuestion: (id: number) => axios.delete(`${API_URL}/eval/questions/${id}`),
-    importEvalQuestions: (projectId: number, cases: unknown[]) =>
-        axios.post<{ created: number; updated: number }>(`${API_URL}/eval/questions/import`, { cases }, { params: { project_id: projectId } }),
-    exportEvalQuestions: (projectId: number) => axios.get<{ version: number; cases: unknown[] }>(`${API_URL}/eval/questions/export`, { params: { project_id: projectId } }),
-    listEvalRuns: (projectId: number) => axios.get<EvalRun[]>(`${API_URL}/eval/runs`, { params: { project_id: projectId } }),
-    getEvalRun: (id: number) => axios.get<EvalRun>(`${API_URL}/eval/runs/${id}`),
-    createEvalRun: (projectId: number, profileId: number) => axios.post<EvalRun>(`${API_URL}/eval/runs`, { project_id: projectId, profile_id: profileId }),
-    addEvalResult: (runId: number, data: { question_id: number; answer: string; sources: unknown[]; tool_calls: number; seconds: number; error: string | null }) =>
-        axios.post<EvalResult>(`${API_URL}/eval/runs/${runId}/results`, data),
-    finishEvalRun: (runId: number) => axios.post<EvalRun>(`${API_URL}/eval/runs/${runId}/finish`),
-    rateEvalResult: (runId: number, questionId: number, rating: EvalRating | null, note?: string) =>
-        axios.patch<EvalResult>(`${API_URL}/eval/runs/${runId}/results/${questionId}`, { rating, note }),
-    deleteEvalRun: (runId: number) => axios.delete(`${API_URL}/eval/runs/${runId}`),
     listSavedQueries: (projectId: number | string | null, topicId?: number | null) => axios.get<SavedQuery[]>(`${API_URL}/saved-queries`, { params: { ...(projectId ? { project_id: projectId } : {}), ...(topicId ? { topic_id: topicId } : {}) } }),
     createSavedQuery: (data: Omit<SavedQuery, 'id' | 'is_own' | 'project_id'> & { project_id: number | string | null }) => axios.post<SavedQuery>(`${API_URL}/saved-queries`, data),
     updateSavedQuery: (id: number, data: Partial<Pick<SavedQuery, 'title' | 'question' | 'topic_id' | 'filters' | 'is_shared'>>) => axios.patch<SavedQuery>(`${API_URL}/saved-queries/${id}`, data),
