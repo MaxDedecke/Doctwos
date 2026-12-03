@@ -11,6 +11,7 @@ import type { ProjectPulse } from '@/lib/chatStarters';
 import type { Branding } from '@/lib/brandingTheme';
 import type { DropDirection, DropKind, DropResult } from '@/lib/dropView';
 import type { WebDocumentData } from '@/lib/webDocumentHtml';
+import type { WebLocator } from '@/lib/webDocumentLocate';
 
 export type BrandingSettings = Pick<Branding, 'customer_name' | 'accent_color' | 'login_notice' | 'imprint_url' | 'privacy_url' | 'support_url'>;
 
@@ -184,7 +185,7 @@ export const api = {
         axios.get<SourceTreePage>(`${API_URL}/knowledge-sources/${id}/tree`, { params }),
     getSourceScanSummary: (id: number | string) =>
         axios.get<SourceScanSummaryData>(`${API_URL}/knowledge-sources/${id}/scan-summary`),
-    resolveWebOrigin: (id: number | string, url: string) => axios.get<{ format: string; document: WebDocumentData; url: string | null }>(`${API_URL}/knowledge-sources/${id}/resolve`, { params: { url } }),
+    resolveWebOrigin: (id: number | string, url: string, line?: number | null) => axios.get<{ format: string; document: WebDocumentData; url: string | null; locator?: WebLocator }>(`${API_URL}/knowledge-sources/${id}/resolve`, { params: line ? { url, line } : { url } }),
     uploadLocalDocument: (formData: FormData) => axios.post(`${API_URL}/knowledge-sources/upload`, formData, {
         headers: {
             'Content-Type': 'multipart/form-data',

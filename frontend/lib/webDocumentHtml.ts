@@ -1,5 +1,6 @@
 import { canvasColor } from './designTokens';
 import { sanitizeHtml } from './sanitize';
+import type { WebLocator } from './webDocumentLocate';
 
 /** Das gemeinsame Format aller Web-Systeme (backend/services/web_documents/base.py). */
 export interface WebFact { key: string; label: string; values: string[]; kind: 'text' | 'status' | 'date' }
@@ -25,6 +26,8 @@ export interface WebDocumentData {
   origin: 'live' | 'index';
   notice?: 'unreachable' | 'index_only' | null;
   synced_at?: string | null;
+  /** Fundstelle eines Zitats, vom Server zur Zeile ermittelt. */
+  locator?: WebLocator | null;
 }
 
 export const WEB_LINK_MESSAGE = 'codena-web-link';
@@ -108,13 +111,4 @@ export function buildWebDocumentHtml(doc: WebDocumentData, theme: string, apiUrl
   return `<!doctype html><html><head><meta charset="utf-8"><style>${style}</style></head><body><main>${body}</main>${
     comments ? `<section class="wd-comments"><h2>${escapeText(labels.comments(doc.comments.length, total))}</h2>${comments}</section>` : ''
   }${LINK_SCRIPT}</body></html>`;
-}
-
-export function addWebAnchorScroll(html: string, anchor: string | null | undefined) {
-  if (!anchor) return html;
-  const safeAnchor = JSON.stringify(anchor.replace(/^#/, '')).replace(/</g, '\\u003c');
-  const script = `<script>(()=>{const id=${safeAnchor};let decoded=id;try{decoded=decodeURIComponent(id)}catch{};const jump=()=>{const target=document.getElementById(decoded)||document.getElementsByName(decoded)[0];if(target)target.scrollIntoView({block:'start'})};requestAnimationFrame(jump);window.addEventListener('load',jump,{once:true})})();</script>`;
-  return /<\/body\s*>/i.test(html)
-    ? html.replace(/<\/body\s*>/i, `${script}</body>`)
-    : `${html}${script}`;
 }

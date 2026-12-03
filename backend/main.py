@@ -65,6 +65,7 @@ from api import (
     auth,
     chat,
     knowledge_sources,
+    knowledge_source_web,
     source_tree,
     source_profile,
     connectors,
@@ -144,7 +145,8 @@ app.include_router(projects.router, dependencies=_authenticated)
 app.include_router(chat.router, dependencies=_authenticated)
 app.include_router(knowledge_sources.router, dependencies=_authenticated)
 app.include_router(source_tree.router, dependencies=_authenticated)
-app.include_router(knowledge_sources.web_asset_router)
+app.include_router(knowledge_source_web.router, dependencies=_authenticated)
+app.include_router(knowledge_source_web.web_asset_router)
 app.include_router(source_profile.router, dependencies=_authenticated)
 app.include_router(connectors.router, dependencies=_authenticated)
 app.include_router(entity_links.router, dependencies=_authenticated)

@@ -447,9 +447,9 @@ export const SplitPaneWorkspace: React.FC<SplitPaneWorkspaceProps> = ({
           }
           if (selectedDoc.isWebOrigin || isWebSourceType(selectedDoc.type)) {
             try {
-              const res = await api.resolveWebOrigin(docId, selectedDoc.url || selectedDoc.name);
+              const res = await api.resolveWebOrigin(docId, selectedDoc.url || selectedDoc.name, selectedDoc.startLine);
               if (cancelled) return;
-              setWebDocument(res.data.document);
+              setWebDocument({ ...res.data.document, locator: res.data.locator });
             } catch (err) {
               if (cancelled) return;
               const detail = (err as { response?: { data?: { detail?: unknown } } }).response?.data?.detail;
@@ -1931,7 +1931,7 @@ export const SplitPaneWorkspace: React.FC<SplitPaneWorkspaceProps> = ({
                     <WebDocumentView
                       document={webDocument}
                       theme={theme}
-                      anchor={selectedDoc.urlAnchor}
+                      locator={{ anchor: selectedDoc.urlAnchor, section: selectedDoc.section || webDocument.locator?.section, excerpt: webDocument.locator?.excerpt || selectedDoc.excerpt }}
                       onOpenKnown={openKnownWebDocument}
                       onOpenCode={(path, line, sourceId) => { void handleFileSelect(path, line, sourceId, true); }}
                     />

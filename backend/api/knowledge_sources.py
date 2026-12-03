@@ -27,10 +27,9 @@ Render-Logik (/resolve):
 import logging
 import os
 from typing import Optional
-from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
@@ -42,7 +41,6 @@ from api.schemas import (
     GitSourceCreate,
 )
 from api.serializers import serialize_source
-from api.connectors import source_http_verify
 from core.config import UPLOADS_DIR, REPOS_ROOT
 import core.config as cfg
 from core.config import celery_app
@@ -76,18 +74,9 @@ from services import document_filters
 from services.job_control import send_tracked_task
 from services.source_file_text import indexed_text, read_source_text
 from services.web_documents import is_web_source
-from services.web_documents.resolve import (
-    ASSET_MAX_AGE_SECONDS,
-    ASSET_MAX_BYTES,
-    open_asset,
-    read_asset_token,
-    resolve_web_document,
-)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/knowledge-sources", tags=["knowledge_sources"])
-# Ohne Anmeldung eingebunden: Das abgeschottete iframe sendet kein Cookie, der signierte Verweis berechtigt.
-web_asset_router = APIRouter(prefix="/knowledge-sources", tags=["knowledge_sources"])
 
 
 MAX_KNOWLEDGE_SOURCES_PER_REPO = 2
@@ -416,21 +405,6 @@ def update_knowledge_source(
     return serialize_source(db_source)
 
 
-@router.get("/{source_id}/resolve")
-def resolve_knowledge_source_url(
-    source_id: int,
-    url: str,
-    db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
-):
-    """Ein Eintrag eines Web-Systems im gemeinsamen Format; ``url`` ist seine URL oder sein Index-Schlüssel."""
-    db_source = db.query(KnowledgeSource).filter(KnowledgeSource.id == source_id).first()
-    if not db_source:
-        raise HTTPException(status_code=404, detail="Wissensquelle nicht gefunden")
-    assert_knowledge_source_visible(db_source, user, db)
-    return resolve_web_document(db, user, db_source, url, source_http_verify(db_source.spaces))
-
-
 @router.get("/{source_id}/filter-values/{name}")
 def get_document_filter_values(
     source_id: int,
@@ -449,43 +423,6 @@ def get_document_filter_values(
     if values is None:
         raise HTTPException(status_code=404, detail="Filter für diese Quelle unbekannt")
     return {"name": name, "values": values}
-
-
-@web_asset_router.get("/{source_id}/web-asset")
-def get_web_asset(source_id: int, token: str, db: Session = Depends(get_db)):
-    """Bild oder Anhang einer Webansicht. Berechtigt ist, wer den signierten Verweis aus ``resolve`` hat."""
-    url, download_name = read_asset_token(source_id, token)
-    db_source = db.query(KnowledgeSource).filter(KnowledgeSource.id == source_id).first()
-    if not db_source:
-        raise HTTPException(status_code=404, detail="Wissensquelle nicht gefunden")
-    client, response = open_asset(db_source, url, source_http_verify(db_source.spaces))
-    media_type = response.headers.get("content-type", "application/octet-stream")
-    if not download_name and not media_type.lower().startswith("image/"):
-        response.close()
-        client.close()
-        raise HTTPException(status_code=415, detail="Nur Bilder werden eingebettet")
-
-    def stream():
-        sent = 0
-        try:
-            for chunk in response.iter_bytes():
-                sent += len(chunk)
-                if sent > ASSET_MAX_BYTES:
-                    break
-                yield chunk
-        finally:
-            response.close()
-            client.close()
-
-    headers = {
-        "Cache-Control": f"private, max-age={ASSET_MAX_AGE_SECONDS}",
-        "X-Content-Type-Options": "nosniff",
-        # Fremde Dateien (etwa SVG) dürfen beim direkten Öffnen nichts ausführen.
-        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
-    }
-    if download_name:
-        headers["Content-Disposition"] = f"attachment; filename*=UTF-8''{quote(download_name)}"
-    return StreamingResponse(stream(), media_type=media_type, headers=headers)
 
 
 @router.get("/{source_id}/files")

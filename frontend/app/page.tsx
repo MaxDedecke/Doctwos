@@ -649,7 +649,7 @@ function AppContent() {
     if (resolvedSourceId && (isWebOrigin || isDoc)) {
       if (isWebOrigin) {
         const webSourceType = connectedSources.find(source => String(source.id) === String(resolvedSourceId))?.type;
-        setSelectedDoc({ id: resolvedSourceId, name: cleanPath, isWebOrigin: true, url: cleanPath, type: webSourceType });
+        setSelectedDoc({ id: resolvedSourceId, name: cleanPath, isWebOrigin: true, url: cleanPath, type: webSourceType, startLine: line });
         setSelectedFile(null);
         setSelectedLine(null);
         setActiveRightTab('weborigin');

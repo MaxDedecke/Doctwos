@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
-import { addWebAnchorScroll, buildWebDocumentHtml, type WebDocumentData } from './webDocumentHtml';
+import { buildWebDocumentHtml, type WebDocumentData } from './webDocumentHtml';
 
 afterEach(() => document.documentElement.removeAttribute('style'));
 
@@ -55,11 +55,4 @@ it('shows comments with escaped authors, partial counts and an empty body notice
 
 it('keeps a style end tag of an adapter from breaking out', () => {
   expect(build({ extra_css: '</style><script>bad()</script>' }).match(/<\/style>/g)).toHaveLength(1);
-});
-
-it('keeps an anchor from terminating the injected script', () => {
-  const html = addWebAnchorScroll('<body>Page</body>', '#</script><script>bad()</script>');
-  expect(html.match(/<script>/g)).toHaveLength(1);
-  expect(html).toContain('\\u003c/script>');
-  expect(html).toMatch(/<\/script><\/body>$/);
 });

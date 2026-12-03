@@ -4,7 +4,8 @@ import { API_URL } from '@/app/services/api';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { getEntityTypeLabel } from '@/lib/graphTaxonomy';
 import { cn } from '@/lib/utils';
-import { WEB_LINK_MESSAGE, addWebAnchorScroll, buildWebDocumentHtml, webAssetHref, type WebCrumb, type WebDocumentData, type WebFact, type WebRelated } from '@/lib/webDocumentHtml';
+import { WEB_LINK_MESSAGE, buildWebDocumentHtml, webAssetHref, type WebCrumb, type WebDocumentData, type WebFact, type WebRelated } from '@/lib/webDocumentHtml';
+import { addWebLocatorScroll, type WebLocator } from '@/lib/webDocumentLocate';
 import { useGraphStyleRevision } from '@/hooks/useGraphStyleRevision';
 import { AlertTriangle, ChevronRight, Code2, ExternalLink, Paperclip, Link2 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef } from 'react';
@@ -18,7 +19,8 @@ const TRANSLATED_RELATIONS = new Set(['parent', 'subtask']);
 interface Props {
   document: WebDocumentData;
   theme: string;
-  anchor?: string | null;
+  /** Zitierte Stelle: Anker, Abschnittsüberschrift oder Zeilentext. */
+  locator?: WebLocator | null;
   /** Öffnet einen Eintrag, den der Index kennt, in Codena statt im fremden System. */
   onOpenKnown: (url: string, sourceId: number) => void;
   onOpenCode: (path: string, line: number | null | undefined, sourceId: number | null | undefined) => void;
@@ -31,7 +33,7 @@ function formatSize(bytes: number | null | undefined): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function WebDocumentView({ document: doc, theme, anchor, onOpenKnown, onOpenCode }: Props) {
+export function WebDocumentView({ document: doc, theme, locator, onOpenKnown, onOpenCode }: Props) {
   const { t, language } = useLanguage();
   const isDark = theme === 'dark';
   const frameRef = useRef<HTMLIFrameElement | null>(null);
@@ -43,15 +45,17 @@ export function WebDocumentView({ document: doc, theme, anchor, onOpenKnown, onO
     return date.toLocaleDateString(language === 'de' ? 'de-DE' : 'en-GB', { year: 'numeric', month: 'short', day: 'numeric' });
   }, [language]);
 
+  // Nur ein anderer Inhalt der Fundstelle lädt das iframe neu, nicht jedes neue Objekt mit gleichem Inhalt.
+  const locatorKey = JSON.stringify(locator ?? null);
   const srcDoc = useMemo(() => {
     // Die Farben werden neu aufgelöst, sobald das Theme der App wechselt.
     void styleRevision;
-    return addWebAnchorScroll(buildWebDocumentHtml(doc, theme, API_URL, {
+    return addWebLocatorScroll(buildWebDocumentHtml(doc, theme, API_URL, {
       empty: t('webDocument.emptyBody'),
       comments: (shown, total) => (shown < total ? t('webDocument.commentsPartial', { shown, total }) : t('webDocument.comments', { count: total })),
       formatDate,
-    }), anchor);
-  }, [doc, theme, anchor, styleRevision, t, formatDate]);
+    }), JSON.parse(locatorKey) as WebLocator | null);
+  }, [doc, theme, locatorKey, styleRevision, t, formatDate]);
 
   useEffect(() => {
     const handle = (event: MessageEvent) => {

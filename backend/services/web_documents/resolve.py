@@ -24,6 +24,7 @@ from codena_models.database import DocumentChunk, KnowledgeSource, User
 from services.source_access import source_visible
 from services.web_documents import adapter_for, is_web_source
 from services.web_documents.base import FetchContext, NotRenderable, WebDocument
+from services.web_documents.locate import locate_line
 from services.web_documents.mentions import find_code_refs
 
 logger = logging.getLogger(__name__)
@@ -275,7 +276,12 @@ def _finish(db: Session, user: User, source: KnowledgeSource, document: WebDocum
 
 
 def resolve_web_document(
-    db: Session, user: User, source: KnowledgeSource, reference: str, verify
+    db: Session,
+    user: User,
+    source: KnowledgeSource,
+    reference: str,
+    verify,
+    line: int | None = None,
 ) -> dict:
     if not is_web_source(source.type):
         raise HTTPException(
@@ -299,7 +305,12 @@ def resolve_web_document(
         logger.warning("Webansicht: Quelle %s nicht abrufbar: %s", source.id, type(exc).__name__)
         document = _from_index(db, source, key, meta, "unreachable")
     document = _finish(db, user, source, document)
-    return {"format": "web_document", "document": asdict(document), "url": document.url}
+    return {
+        "format": "web_document",
+        "document": asdict(document),
+        "url": document.url,
+        "locator": locate_line(db, source.id, key, line),
+    }
 
 
 def open_asset(source: KnowledgeSource, url: str, verify) -> tuple[httpx.Client, httpx.Response]:
