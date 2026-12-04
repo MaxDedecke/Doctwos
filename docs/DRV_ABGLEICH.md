@@ -1,6 +1,6 @@
 # DRV-Abgleich: Neubewertung der offenen Punkte
 
-Stand: 03.12.2026 · Auftrag vom 03.12.2026 (CLAUDE.md, „DRV-Abgleich“)
+Stand: 04.12.2026 · Auftrag vom 03.12.2026 (CLAUDE.md, „DRV-Abgleich“)
 
 Grundlage ist der Evaluationsabgleich gegen den DRV-BB-WDS-PoC (Bewertungskriterien, Dokument 1, und Abschlusstest-Befunde
 vom 10.06.2026, Dokument 2), erstellt gegen `pilot-20261202` (Commit `bbeb4af`). Hier stehen alle Punkte, die dort nicht
@@ -14,13 +14,16 @@ Bewertung:
 - **Erfüllt, Abnahme offen:** Die Funktion ist da, ihr Nutzen zeigt sich aber erst am DRV-Bestand.
 - **Adressiert:** Codena kann den Punkt nicht allein schließen. Der Weg dahin ist festgelegt, ebenso wer was liefert.
 
+Die 27 Testfälle aus Dokument 1 sind am 04.12.2026 mit den Stufen der Erstauswertung wiederholt:
+`docs/evidence/drv_evaluationsabgleich_2026-12-04.html` (vorher 17 voll abgedeckt, jetzt 24).
+
 ## Ergebnis auf einen Blick
 
 | Punkte | Vorher | Neu |
 |---|---|---|
-| M2, M4, S3, S4, A3 | Anderes Konzept / Offene Lücke | **Erfüllt** |
-| M16 Expertenmodus „alle Daten“, S6 Relationsvergleich | Anderes Konzept | **Anderes Konzept (bewusst)**, mit Begründung |
-| M6 Semantischer Auswahltest für LLMs | im Bericht „voll“, gemeint war aber die Suche | **Adressiert** (Messung per Skript, kein Werkzeug in der Oberfläche) |
+| M2, M4, S3, S4, S6, A3 | Anderes Konzept / Offene Lücke | **Erfüllt** |
+| M6 Semantischer Auswahltest für LLMs | im Bericht „voll“, gemeint war aber die Suche | **Erfüllt** (Modell als Profil, semantische Prüfung per Skript) |
+| M16 Expertenmodus „alle Daten“ | Anderes Konzept | **Anderes Konzept (bewusst)**, mit Begründung |
 | S2 und Dok. 2 S. 10/39 (`.spch`) | Teilweise / Offen | **Erfüllt, Abnahme offen** (echte `.spch`-Datei) |
 | M10 Fachliche Korrektheit | Nicht prüfbar | **Adressiert** (Messung am DRV-Bestand per Skript) |
 | A2 Vertrag | Nicht prüfbar | **Adressiert** (Vertrag fehlt; Abbildungsweg steht) |
@@ -28,8 +31,9 @@ Bewertung:
 | Bedingte Kompilierung `>>IF` (O-124) | Offen | **Erfüllt** |
 | BS2000 / COBOL2000 | Nicht abgenommen | **Adressiert** (braucht anonymisierte DRV-Programme) |
 
-Offen bleibt außer M6, M16 und S6 (Auswahltest, „alle Daten“ und Importvergleich bewusst nicht gewollt) keine Lücke, die Codena allein schließen
-könnte. Was übrig bleibt, braucht Material oder eine Messung der DRV: den Vertrag, eine `.spch`-Datei, Programme aus
+Offen bleibt außer M16 („alle Daten“ bei großen Beständen bewusst nicht gewollt) keine Lücke, die Codena allein
+schließen könnte. M6 und S6 sind nach ihrem Anlass im Altsystem bewertet (vom Kunden vorgegebenes Modell, händischer
+Relationen-Import per Excel). Was übrig bleibt, braucht Material oder eine Messung der DRV: den Vertrag, eine `.spch`-Datei, Programme aus
 rvSystem und eine fachliche Bewertung durch die Tester.
 
 ## Dokument 1: Bewertungskriterien
@@ -38,13 +42,13 @@ rvSystem und eine fachliche Bewertung durch die Tester.
 |---|---|---|---|---|
 | M2 | Filtern und Gruppieren von Anfragen | Anderes Konzept | **Erfüllt** | Jede Anfrage (Chat-Sitzung) bekommt ein Paket (Topic, beliebig tief geschachtelt). Der Verlauf in der Sidebar lässt sich danach filtern; ein Paket schließt seine Unterpakete ein. `services/chat_session_topics.py`, `components/sidebar/SessionFilterBar.tsx`. Einen Status offen/erledigt an Chats gibt es bewusst nicht (am 03.12.2026 kurz eingebaut und wieder entfernt): Chats sind persönlich, offene Klärungen im Team laufen über die Erkenntnisse mit Status, Priorität, Zuständigem und Prüfer. |
 | M4 | Abfragen erstellen, bearbeiten, löschen | Anderes Konzept | **Erfüllt** | An die Stelle manueller Cypher-Queries treten gespeicherte Abfragen: Frage plus Topic-Filter, privat oder für das Projekt geteilt. Sie lassen sich anlegen, bearbeiten, löschen und mit einem Klick erneut ausführen. Bearbeiten darf nur der Ersteller oder ein Admin. `api/saved_queries.py`, `components/SavedQueriesDialog.tsx`. |
-| M6 | Semantischer Auswahltest für LLMs | im Bericht „voll“, gemeint war aber die Suche | **Adressiert** | Ein Auswahltest in der Oberfläche war gebaut und wurde am 03.12.2026 bewusst wieder entfernt. Modelle werden mit `scripts/eval_chat.py` verglichen: Fachfragen mit Prüfregeln (erwartete Begriffe, Fundstellen) aus `backend/tests/fixtures/eval_chat_cases.json`, je KI-Profil ein Lauf (`--profile`). Die syntaktische Prüfung je Profil (M5) bleibt in der Oberfläche. |
+| M6 | Semantischer Auswahltest für LLMs | im Bericht „voll“, gemeint war aber die Suche | **Erfüllt** | Anlass im Altsystem: Der Kunde gab das Sprachmodell vor, intern war vorher ein anderes im Einsatz, daher war die Antwortqualität wiederholt neu zu bewerten. In Codena ist das Modell ein frei wählbares KI-Profil; das vorgegebene Modell wird direkt eingebunden. Die Fähigkeitsprüfung je Profil (M5) läuft in der Oberfläche, die semantische Prüfung mit demselben Fragenkatalog und denselben Prüfregeln je Profil per `scripts/eval_chat.py --profile` (Fälle in `backend/tests/fixtures/eval_chat_cases.json`), wiederholbar bei jedem Modellwechsel. Ein Werkzeug dafür in der Oberfläche war am 03.12.2026 gebaut und ist bewusst wieder entfernt. |
 | M10 | Fachliche Korrektheit der Antworten | Nicht prüfbar | **Adressiert** | Gemessen wird wie in M6 mit `scripts/eval_chat.py`; die fachliche Bewertung der Antworten machen die DRV-Tester anhand der Ergebnisdatei (`--out`). **Offen:** die Messung selbst, siehe „Abnahmeschritte“. |
 | M16 | Expertenmodus „alle Daten anzeigen“ | Anderes Konzept | **Anderes Konzept (bewusst)** | Bei großen Beständen lässt sich nie alles in einem Bild zeigen: Die Übersicht ist auf `KNOWLEDGE_GRAPH_OVERVIEW_MAX_NODES` Knoten begrenzt (Standard 2.000). Ein Schalter „alle Daten“ würde also einen beliebigen Ausschnitt zeigen, der wie Vollständigkeit aussieht. Ein solcher Schalter war am 03.12.2026 kurz eingebaut und ist wieder entfernt; die Entscheidung steht in `docs/GRAPH_VIEWS_ARCHITECTURE.md` (kein Inventarmodus in der interaktiven Ansicht). Vollständig erreichbar sind die Daten über begrenzte Ansichten mit Filtern, „+N“ zum Nachladen nicht geladener Verbindungen je Knoten, Fokus auf die Nachbarschaft, Suche und Dateibaum sowie den Export über die API (`include_isolated=true`). Braucht die DRV ein Inventar, ist die richtige Form eine paginierte Liste, kein Graph. |
 | S2 | Dokumentation (DiMa) korrekt anzeigen, auch `.spch` | Teilweise | **Erfüllt, Abnahme offen** | Anhänge unbekannten Typs (etwa `application/octet-stream`) werden bis 2 MB geladen und als Text indiziert, wenn ihr Inhalt erkennbar Text ist. In der Webansicht öffnet „Text anzeigen“ den indizierten Text, und der Chat kann daraus zitieren. `parser/connectors/attachment_text.py`. **Offen:** Probe mit einer echten `.spch`-Datei. Ist das Format binär, bleibt es beim Download; dann braucht es einen eigenen Leser und dafür die Formatbeschreibung. |
 | S3 | Dokumenttyp laut Klassifizierung berücksichtigen | Offene Lücke | **Erfüllt** | Topics sind zugleich die Klassifizierung, wie im Auftrag vorgeschlagen: Eine Confluence-Seite wird in Codena einem Topic zugeordnet, auf Wunsch samt Unterseiten, statt dass der Titel ein Themenpräfix tragen muss. Die Zuordnung erfolgt direkt in der Webansicht. Der Chat kann auf Topics samt Unterthemen eingrenzen. Jeder gefundene Abschnitt bringt seinen Dokumenttyp als Zeile „Thema: …“ mit ins Modell. `services/topic_scope.py`, `components/WebDocumentTopics.tsx`. **Einrichtung:** Die DiMa-Typen (Arbeitshilfe, BtV, Entwicklung, GRA, Norm, Oberfläche, Schlüssel, TAA, Test, Urteil) werden einmal als Topics angelegt und die Teilbäume zugeordnet. |
 | S4 | Sprung an die richtige Stelle einer langen Confluence-Seite | Offene Lücke | **Erfüllt** | Zitate und Verknüpfungen tragen die Zeile im Index. Daraus ermittelt `/resolve` die Abschnittsüberschrift und den Zeilentext. Die Webansicht sucht in der Live-Seite nacheinander nach Anker-ID, Zeilentext im Abschnitt, Überschrift und Zeilentext, springt hin und hebt die Stelle hervor. Ein Neuindizieren ist nicht nötig. `services/web_documents/locate.py`, `lib/webDocumentLocate.ts`. |
-| S6 | Re-Import: alte und neue Relationen vergleichen | Anderes Konzept | **Anderes Konzept (bewusst)** | Ein automatischer Vergleich der Dateibeziehungen je Import war am 03.12.2026 kurz eingebaut und ist wieder entfernt: Auf Dateiebene beantwortet er keine Fachfrage und trennt nicht zwischen Code- und Analyseänderung. Codena beantwortet „was hat sich durch die Änderung verschoben“ stattdessen am Commit: Das Änderungspaket ordnet Git-Diff-Zeilen Routinen zu und zeigt deren Aufrufer und Abhängigkeiten (`GET /projects/{id}/change-package?base_ref=…&head_ref=…`), die Commit-Prüfung markiert betroffene Erkenntnisse als veraltet, und der inkrementelle Sync erhält bestätigte Verknüpfungen über Inhalts-Fingerprints. |
+| S6 | Re-Import: alte und neue Relationen vergleichen | Anderes Konzept | **Erfüllt** | Anlass im Altsystem: Relationen zwischen Objekten wurden per Excel-Tabelle händisch importiert; nach jeder Überarbeitung war der neue Import mit dem alten abzugleichen. In Codena entfällt der Import: Code-Beziehungen leitet der Parser ab, Code↔Doku- und Doku↔Doku-Verknüpfungen entstehen und ändern sich im Link-Manager (Vorschläge mit Begründung, Bestätigen, Ablehnen, manuell). Beim Re-Import der Quellen bleiben bestätigte Verknüpfungen über Inhalts-Fingerprints erhalten; hat sich die verknüpfte Stelle geändert, fällt die Verknüpfung auf „zu prüfen“ zurück (`parser/chunk_reindex.py`). Für Codeänderungen zeigt das Änderungspaket am Commit Routinen, Aufrufer und Abhängigkeiten. Ein automatischer Dateivergleich je Import war am 03.12.2026 kurz eingebaut und ist wieder entfernt. |
 | A2 | Funktionalitäten aus dem Vertrag abgebildet | Nicht prüfbar | **Adressiert** | Der Vertrag beziehungsweise Anforderungskatalog liegt Codena nicht vor. **Weg:** Sobald er vorliegt, bekommt jede Vertragsposition eine Zeile in diesem Dokument: Anforderung, Funktion in Codena, Nachweis (Test oder Prüffrage im Auswahltest). Funktionale Positionen werden zusätzlich als Prüffragen hinterlegt, damit die Abnahme wiederholbar ist. **Von der DRV:** Vertrag oder Leistungsbeschreibung. |
 | A3 | Abfragen in Paketen bündeln, Redundanzen vermeiden | Anderes Konzept | **Erfüllt** | Gespeicherte Abfragen und Anfragen liegen in Paketen (Topics, hierarchisch). Ein Paket bündelt wiederkehrende Fragen samt Filter. Freigegebene Erkenntnisse speisen weiterhin künftige Antworten. |
 
