@@ -22,7 +22,8 @@ const topicB = { id: 2, name: 'Kernbanking', description: null, color: 'emerald'
 function stubFetch(options: {
   topics?: unknown[];
   nodesByTopic?: Record<number, unknown[]>;
-  searchResults?: unknown[];
+  searchResults?: unknown[] | { items: unknown[]; counts: Record<string, number> };
+  searchStatus?: number;
   createResponse?: { ok?: boolean; status?: number; body?: unknown };
   patchResponse?: { ok?: boolean; status?: number; body?: unknown };
   attachResponse?: { ok?: boolean; status?: number; body?: unknown };
@@ -33,11 +34,13 @@ function stubFetch(options: {
   return vi.fn(async (url: string, init?: RequestInit) => {
     const method = (init?.method ?? 'GET').toUpperCase();
     const body = init?.body ? JSON.parse(init.body as string) : undefined;
+    const path = url.split('?')[0];
 
     if (url.includes('/topics/search-nodes')) {
-      return jsonResponse(options.searchResults ?? []);
+      const status = options.searchStatus ?? 200;
+      return jsonResponse(options.searchResults ?? [], { ok: status < 400, status });
     }
-    const nodesMatch = url.match(/\/topics\/(\d+)\/nodes(?:\/(\d+))?$/);
+    const nodesMatch = path.match(/\/topics\/(\d+)\/nodes(?:\/(\d+))?$/);
     if (nodesMatch) {
       const topicId = Number(nodesMatch[1]);
       if (method === 'GET') return jsonResponse(nodesByTopic[topicId] ?? []);
@@ -47,7 +50,7 @@ function stubFetch(options: {
       }
       if (method === 'DELETE') return jsonResponse({ message: 'Node removed' });
     }
-    const topicMatch = url.match(/\/topics\/(\d+)$/);
+    const topicMatch = path.match(/\/topics\/(\d+)$/);
     if (topicMatch && method === 'PATCH') {
       const r = options.patchResponse ?? {};
       const existing = topics.find((t) => (t as { id: number }).id === Number(topicMatch[1])) as Record<string, unknown> | undefined;
@@ -56,8 +59,8 @@ function stubFetch(options: {
     if (topicMatch && method === 'DELETE') {
       return jsonResponse({ message: 'Topic deleted' });
     }
-    if (url.endsWith('/topics') && method === 'GET') return jsonResponse(topics);
-    if (url.endsWith('/topics') && method === 'POST') {
+    if (path.endsWith('/topics') && method === 'GET') return jsonResponse(topics);
+    if (path.endsWith('/topics') && method === 'POST') {
       const r = options.createResponse ?? {};
       const created = r.body ?? { id: 999, node_count: 0, created_at: null, ...body };
       topics = [created, ...topics];
@@ -269,7 +272,7 @@ describe('TopicsPanel — Knoten hinzufügen/entfernen', () => {
     await screen.findByText('topicsPanel.noNodesYet');
 
     fireEvent.click(screen.getByText('topicsPanel.addNodeButton'));
-    fireEvent.change(screen.getByPlaceholderText(/topicsPanel.searchTypePlaceholder/), { target: { value: 'HAUPT' } });
+    fireEvent.change(screen.getByPlaceholderText('topicsPanel.searchAllPlaceholder'), { target: { value: 'HAUPT' } });
 
     fireEvent.click(await screen.findByText('HAUPT'));
 
@@ -296,7 +299,7 @@ describe('TopicsPanel — Knoten hinzufügen/entfernen', () => {
     await screen.findByText('topicsPanel.noNodesYet');
 
     fireEvent.click(screen.getByText('topicsPanel.addNodeButton'));
-    fireEvent.change(screen.getByPlaceholderText(/topicsPanel.searchTypePlaceholder/), { target: { value: 'HAUPT' } });
+    fireEvent.change(screen.getByPlaceholderText('topicsPanel.searchAllPlaceholder'), { target: { value: 'HAUPT' } });
     fireEvent.click(await screen.findByText('HAUPT'));
 
     expect(await screen.findByText('topicsPanel.errors.alreadyLinked')).toBeTruthy();
@@ -313,7 +316,7 @@ describe('TopicsPanel — Knoten hinzufügen/entfernen', () => {
     await screen.findByText('topicsPanel.noNodesYet');
 
     fireEvent.click(screen.getByText('topicsPanel.addNodeButton'));
-    fireEvent.change(screen.getByPlaceholderText(/topicsPanel.searchTypePlaceholder/), { target: { value: 'HAUPT' } });
+    fireEvent.change(screen.getByPlaceholderText('topicsPanel.searchAllPlaceholder'), { target: { value: 'HAUPT' } });
     fireEvent.click(await screen.findByText('HAUPT'));
 
     expect(await screen.findByText('topicsPanel.errors.linkFailed')).toBeTruthy();
@@ -336,30 +339,63 @@ describe('TopicsPanel — Knoten hinzufügen/entfernen', () => {
   });
 });
 
-describe('TopicsPanel — Knotensuche (Nahtstelle zu O-111)', () => {
-  it('searches immediately with an empty query for the project type, but waits for input on the entity type', async () => {
-    const fetchMock = stubFetch({ topics: [topicA], nodesByTopic: { 1: [] } });
+describe('TopicsPanel — Knotensuche', () => {
+  const openPicker = async (fetchMock: ReturnType<typeof stubFetch>) => {
     apiMocks.fetch.mockImplementation(fetchMock);
-    render(<TopicsPanel theme="dark" />);
+    render(<TopicsPanel theme="dark" projectId={7} />);
     fireEvent.click(await screen.findByText('Zahlungsverkehr'));
     await screen.findByText('topicsPanel.noNodesYet');
-
     fireEvent.click(screen.getByText('topicsPanel.addNodeButton'));
-    // Default-Typ ist 'project' -- die Suche läuft nach der Debounce-Zeit auch
-    // mit leerem Suchtext an (Browsing-Verhalten, siehe TopicsPanel.tsx).
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining('types=project'),
-    ), { timeout: 1000 });
-    const callsAfterProjectSearch = fetchMock.mock.calls.filter((c) => String(c[0]).includes('search-nodes')).length;
+  };
+  const searchCalls = (fetchMock: ReturnType<typeof stubFetch>) =>
+    fetchMock.mock.calls.map((c) => String(c[0])).filter((url) => url.includes('search-nodes'));
+
+  it('searches all types by default and keeps the query when the type changes', async () => {
+    const fetchMock = stubFetch({ topics: [topicA], nodesByTopic: { 1: [] } });
+    await openPicker(fetchMock);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(searchCalls(fetchMock)).toHaveLength(0);
+
+    fireEvent.change(screen.getByPlaceholderText('topicsPanel.searchAllPlaceholder'), { target: { value: 'COSGN00C' } });
+    await waitFor(() => expect(searchCalls(fetchMock).at(-1)).toMatch(/q=COSGN00C/), { timeout: 1000 });
+    const first = new URL(searchCalls(fetchMock).at(-1)!);
+    expect(first.searchParams.get('types')).toBe('project,entity,document,knowledge_source');
+    expect(first.searchParams.get('project_id')).toBe('7');
+    expect(first.searchParams.get('with_counts')).toBe('true');
 
     fireEvent.click(screen.getByText('topicsPanel.nodeTypes.entity'));
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    const callsAfterEntitySwitch = fetchMock.mock.calls.filter((c) => String(c[0]).includes('search-nodes')).length;
-    expect(callsAfterEntitySwitch).toBe(callsAfterProjectSearch);
+    await waitFor(() => expect(searchCalls(fetchMock).at(-1)).toMatch(/types=entity&/), { timeout: 1000 });
+    expect(searchCalls(fetchMock).at(-1)).toMatch(/q=COSGN00C/);
+    expect(screen.getByDisplayValue('COSGN00C')).toBeTruthy();
+  });
 
-    fireEvent.change(screen.getByPlaceholderText(/topicsPanel.searchTypePlaceholder/), { target: { value: 'DISPATCHER' } });
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringMatching(/types=entity.*q=DISPATCHER|q=DISPATCHER.*types=entity/),
-    ), { timeout: 1000 });
+  it('shows file and line for same-named entities, the remaining count and an empty state', async () => {
+    const hit = (id: number, path: string, line: number) => ({
+      node_type: 'entity', node_id: id, node_label: 'MAIN-PARA', node_url: null,
+      node_meta: { type: 'paragraph', file_path: path, start_line: line },
+    });
+    const fetchMock = stubFetch({
+      topics: [topicA], nodesByTopic: { 1: [] },
+      searchResults: { items: [hit(1, 'app/cbl/COSGN00C.cbl', 72), hit(2, 'app/cbl/COMEN01C.cbl', 80)], counts: { entity: 12 } },
+    });
+    await openPicker(fetchMock);
+    fireEvent.change(screen.getByPlaceholderText('topicsPanel.searchAllPlaceholder'), { target: { value: 'MAIN-PARA' } });
+    expect(await screen.findByText('COSGN00C.cbl:72')).toBeTruthy();
+    expect(screen.getByText('COMEN01C.cbl:80')).toBeTruthy();
+    expect(screen.getByText('topicsPanel.moreResults')).toBeTruthy();
+  });
+
+  it('says so when nothing matches and when the search fails', async () => {
+    const empty = stubFetch({ topics: [topicA], nodesByTopic: { 1: [] }, searchResults: { items: [], counts: {} } });
+    await openPicker(empty);
+    fireEvent.change(screen.getByPlaceholderText('topicsPanel.searchAllPlaceholder'), { target: { value: 'XYZ' } });
+    expect(await screen.findByText('topicsPanel.noResults')).toBeTruthy();
+  });
+
+  it('reports a failed search instead of showing nothing', async () => {
+    const failing = stubFetch({ topics: [topicA], nodesByTopic: { 1: [] }, searchStatus: 403 });
+    await openPicker(failing);
+    fireEvent.change(screen.getByPlaceholderText('topicsPanel.searchAllPlaceholder'), { target: { value: 'XYZ' } });
+    expect(await screen.findByText('topicsPanel.searchFailed')).toBeTruthy();
   });
 });

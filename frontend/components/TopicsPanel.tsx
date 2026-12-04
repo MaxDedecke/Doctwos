@@ -3,8 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Plus, X, Check, Pencil, Trash2, GitBranch, FileCode,
-  FileText, Database, Search, Loader2, AlertCircle, Tag,
+  Plus, X, Check, Pencil, Trash2, Search, Loader2, AlertCircle, Tag,
   ChevronRight, ListTree,
 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -14,6 +13,7 @@ import { getEntityTypeLabel } from '@/lib/graphTaxonomy';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { KnowledgeNodeIcon } from './KnowledgeNodeIcon';
 import { TopicParentSelect } from './TopicParentSelect';
+import { NODE_TYPES, resultContext, TopicNodePicker } from './TopicNodePicker';
 import { orderTopicTree } from '@/lib/topicTree';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -31,14 +31,6 @@ interface Topic {
 interface TopicNode {
   id: number;
   topic_id: number;
-  node_type: string;
-  node_id: number;
-  node_label: string;
-  node_url: string | null;
-  node_meta: Record<string, unknown> | null;
-}
-
-interface SearchResult {
   node_type: string;
   node_id: number;
   node_label: string;
@@ -71,17 +63,6 @@ function getColor(color: string, isDark: boolean) {
   const c = COLOR_MAP[color as Color] ?? COLOR_MAP.indigo;
   return { dot: c.dot, badge: isDark ? c.darkBg : c.lightBg };
 }
-
-// ── Node type config ──────────────────────────────────────────────────────────
-
-const NODE_TYPES = [
-  { key: 'project',          labelKey: 'topicsPanel.nodeTypes.project',       Icon: GitBranch, iconCls: 'text-ds-sky-500'    },
-  { key: 'entity',           labelKey: 'topicsPanel.nodeTypes.entity',           Icon: FileCode,  iconCls: 'text-ds-indigo-400' },
-  { key: 'document',         labelKey: 'topicsPanel.nodeTypes.document',         Icon: FileText,  iconCls: 'text-ds-emerald-500' },
-  { key: 'knowledge_source', labelKey: 'topicsPanel.nodeTypes.knowledgeSource',  Icon: Database,  iconCls: 'text-ds-amber-500'  },
-] as const;
-
-type NodeTypeKey = typeof NODE_TYPES[number]['key'];
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -120,11 +101,6 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
 
   // Add node form
   const [showAddNode, setShowAddNode] = useState(false);
-  const [addNodeType, setAddNodeType] = useState<NodeTypeKey>('project');
-  const [addNodeSearch, setAddNodeSearch] = useState('');
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [addNodeError, setAddNodeError] = useState('');
 
   // ── Theme tokens ──────────────────────────────────────────────────────────
 
@@ -146,8 +122,6 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
   const inactItem    = isDark
     ? 'border-transparent hover:bg-ds-zinc-800/60'
     : 'border-transparent hover:bg-ds-zinc-100';
-  const dropdownBg   = isDark ? 'bg-ds-zinc-800 border-ds-zinc-700 shadow-ds-black/40' : 'bg-ds-white border-ds-zinc-200 shadow-ds-zinc-200/60';
-  const dropItem     = isDark ? 'text-ds-zinc-300 hover:bg-ds-zinc-700' : 'text-ds-zinc-700 hover:bg-ds-zinc-100';
   const emptyText    = isDark ? 'text-ds-zinc-600' : 'text-ds-zinc-400';
   const sectionLabel = isDark ? 'text-ds-zinc-500' : 'text-ds-zinc-400';
   const chipCls      = isDark
@@ -187,39 +161,6 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
       else setNodes([]);
     })();
   }, [selectedTopicId, fetchNodes]);
-
-  // Node search with debounce
-  useEffect(() => {
-    if (!showAddNode) {
-      (() => setSearchResults([]))();
-      return;
-    }
-    const t = setTimeout(async () => {
-      if (!addNodeSearch.trim() && addNodeType !== 'project' && addNodeType !== 'knowledge_source') {
-        setSearchResults([]);
-        return;
-      }
-      setIsSearching(true);
-      try {
-        const params = new URLSearchParams({ q: addNodeSearch, types: addNodeType });
-        if (projectId) params.set('project_id', String(projectId));
-        const res = await api.fetch(`${API_URL}/topics/search-nodes?${params}`);
-        setSearchResults(await res.json());
-      } catch { /* silent */ }
-      finally { setIsSearching(false); }
-    }, 250);
-    return () => clearTimeout(t);
-  }, [addNodeSearch, addNodeType, showAddNode, projectId]);
-
-  // Trigger search immediately when type changes or panel opens — done
-  // during render (guarded by state comparisons) rather than in an effect.
-  const [prevAddNodeType, setPrevAddNodeType] = useState(addNodeType);
-  const [prevShowAddNode, setPrevShowAddNode] = useState(showAddNode);
-  if (addNodeType !== prevAddNodeType || showAddNode !== prevShowAddNode) {
-    setPrevAddNodeType(addNodeType);
-    setPrevShowAddNode(showAddNode);
-    if (showAddNode) setAddNodeSearch('');
-  }
 
   // ── Actions ───────────────────────────────────────────────────────────────
 
@@ -275,29 +216,9 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
     finally { setIsSavingEdit(false); }
   };
 
-  const attachNode = async (result: SearchResult) => {
-    if (!selectedTopicId) return;
-    setAddNodeError('');
-    try {
-      const res = await api.fetch(`${API_URL}/topics/${selectedTopicId}/nodes${scope}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          node_type: result.node_type,
-          node_id: result.node_id,
-          node_label: result.node_label,
-          node_url: result.node_url,
-          node_meta: result.node_meta,
-        }),
-      });
-      if (res.status === 409) { setAddNodeError(t('topicsPanel.errors.alreadyLinked')); return; }
-      if (!res.ok) { setAddNodeError(t('topicsPanel.errors.linkFailed')); return; }
-      const node: TopicNode = await res.json();
-      setNodes(prev => [...prev, node]);
-      setTopics(prev => prev.map(t => t.id === selectedTopicId ? { ...t, node_count: t.node_count + 1 } : t));
-      setAddNodeSearch('');
-      setSearchResults([]);
-    } catch { setAddNodeError(t('topicsPanel.errors.networkError')); }
+  const nodeAttached = (node: TopicNode) => {
+    setNodes(prev => [...prev, node]);
+    setTopics(prev => prev.map(t => t.id === selectedTopicId ? { ...t, node_count: t.node_count + 1 } : t));
   };
 
   const toggleChildren = async (node: TopicNode) => {
@@ -595,9 +516,9 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
                               {node.node_type === 'entity' ? getEntityTypeLabel(node.node_meta.type, language) : node.node_meta.type}
                             </span>
                           )}
-                          {typeof node.node_meta?.file_path === 'string' && node.node_meta.file_path !== '' && !node.node_meta?.type && (
-                            <span className={cn('text-[0.625rem] max-w-[100px] truncate', subText)}>
-                              {node.node_meta.file_path.split('/').pop()}
+                          {resultContext(node).short && (
+                            <span title={resultContext(node).full} className={cn('text-[0.625rem] max-w-[140px] truncate', subText)}>
+                              {resultContext(node).short}
                             </span>
                           )}
                           {key === 'document' && (
@@ -640,95 +561,12 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
                   exit={{ opacity: 0, height: 0 }}
                   className="overflow-hidden"
                 >
-                  <div className="pb-1 space-y-2">
-                    {/* Type selector */}
-                    <div className="flex gap-1.5 flex-wrap">
-                      {NODE_TYPES.map(({ key, labelKey, Icon, iconCls }) => (
-                        <button
-                          key={key}
-                          onClick={() => setAddNodeType(key)}
-                          className={cn(
-                            'flex items-center gap-1 text-[0.6875rem] px-2 py-1 rounded-md border transition-colors',
-                            addNodeType === key
-                              ? isDark ? 'bg-ds-zinc-700 border-ds-zinc-500 text-ds-zinc-100' : 'bg-ds-zinc-200 border-ds-zinc-400 text-ds-zinc-900'
-                              : isDark ? 'border-ds-zinc-700 text-ds-zinc-500 hover:bg-ds-zinc-800' : 'border-ds-zinc-200 text-ds-zinc-500 hover:bg-ds-zinc-100',
-                          )}
-                        >
-                          <Icon className={cn('w-3 h-3', addNodeType === key ? iconCls : '')} />
-                          {t(labelKey)}
-                        </button>
-                      ))}
-                      <button
-                        onClick={() => { setShowAddNode(false); setAddNodeSearch(''); setSearchResults([]); setAddNodeError(''); }}
-                        className={cn('ml-auto p-1 rounded-md', ghostBtn)}
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    {/* Search */}
-                    <div className="relative">
-                      <Search className={cn('absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3', subText)} />
-                      <input
-                        type="text"
-                        placeholder={t('topicsPanel.searchTypePlaceholder', {
-                          type: t(NODE_TYPES.find(n => n.key === addNodeType)?.labelKey ?? 'topicsPanel.nodeTypes.project'),
-                        })}
-                        value={addNodeSearch}
-                        onChange={e => setAddNodeSearch(e.target.value)}
-                        autoFocus
-                        className={cn('w-full text-xs rounded-md pl-7 pr-3 py-1.5 border focus:outline-none', inputCls)}
-                      />
-                      {isSearching && (
-                        <Loader2 className={cn('absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 animate-spin', subText)} />
-                      )}
-                      {searchResults.length > 0 && (
-                        <div className={cn('absolute top-full mt-1 left-0 right-0 border rounded-md shadow-lg z-20 max-h-48 overflow-y-auto', dropdownBg)}>
-                          {searchResults.map((r, i) => {
-                            const nt = NODE_TYPES.find(n => n.key === r.node_type);
-                            const Icon = nt?.Icon ?? Tag;
-                            const iconCls = nt?.iconCls ?? 'text-ds-zinc-400';
-                            return (
-                              <button
-                                key={i}
-                                onClick={() => attachNode(r)}
-                                className={cn(
-                                  'w-full text-left px-3 py-2 text-xs flex items-center gap-2 border-b last:border-0',
-                                  dropItem,
-                                  isDark ? 'border-ds-zinc-700' : 'border-ds-zinc-100',
-                                )}
-                              >
-                                {r.node_type === 'entity' || r.node_type === 'document' || r.node_type === 'knowledge_source' ? (
-                                  <KnowledgeNodeIcon node={r} className={cn('w-3.5 h-3.5 shrink-0', iconCls)} />
-                                ) : (
-                                  <Icon className={cn('w-3.5 h-3.5 shrink-0', iconCls)} />
-                                )}
-                                <span className="truncate flex-1">{r.node_label}</span>
-                                {typeof r.node_meta?.type === 'string' && r.node_meta.type !== '' && (
-                                  <span className={cn('text-[0.625rem] shrink-0', subText)}>{r.node_type === 'entity' ? getEntityTypeLabel(r.node_meta.type, language) : r.node_meta.type}</span>
-                                )}
-                                {typeof r.node_meta?.file_path === 'string' && r.node_meta.file_path !== '' && !r.node_meta?.type && (
-                                  <span className={cn('text-[0.625rem] shrink-0 truncate max-w-[120px]', subText)}>
-                                    {r.node_meta.file_path.split('/').pop()}
-                                  </span>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-
-                    {addNodeError && (
-                      <p className="text-[0.625rem] text-ds-red-500 flex items-center gap-1">
-                        <AlertCircle className="w-3 h-3" />{addNodeError}
-                      </p>
-                    )}
-                  </div>
+                  <TopicNodePicker theme={theme} projectId={projectId} topicId={selectedTopic.id}
+                    onAttached={nodeAttached} onClose={() => setShowAddNode(false)} />
                 </motion.div>
               ) : (
                 <button
-                  onClick={() => { setShowAddNode(true); setAddNodeError(''); }}
+                  onClick={() => setShowAddNode(true)}
                   className={cn('flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-md', ghostBtn)}
                 >
                   <Plus className="w-3.5 h-3.5" />

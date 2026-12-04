@@ -2208,7 +2208,8 @@
       "project": "Projekt",
       "entity": "Code-Entity",
       "document": "Dokument",
-      "knowledgeSource": "Wissensquelle"
+      "knowledgeSource": "Wissensquelle",
+      "all": "Alle"
     },
     "searchPlaceholder": "Topics suchen…",
     "noTopicFound": "Kein Topic gefunden",
@@ -2238,7 +2239,11 @@
     "parentLabel": "Übergeordnetes Topic",
     "parentNone": "Kein übergeordnetes Topic (oberste Stufe)",
     "includeChildren": "+ Unterseiten",
-    "includeChildrenTitle": "Unterseiten im Seitenbaum mit einbeziehen"
+    "includeChildrenTitle": "Unterseiten im Seitenbaum mit einbeziehen",
+    "searchAllPlaceholder": "Programm, Paragraph, Datei, Seite oder Quelle suchen…",
+    "noResults": "Keine Treffer",
+    "moreResults": "{{count}} weitere Treffer – Suche genauer fassen",
+    "searchFailed": "Suche fehlgeschlagen"
   },
   "bimCadViewer": {
     "title": "CAD/BIM Modell-Viewer",

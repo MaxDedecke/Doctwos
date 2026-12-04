@@ -62,12 +62,15 @@ def search_nodes(
     q: str = "",
     types: str = ALL_TYPES,
     project_id: Optional[int] = Query(None, ge=1),
+    limit: int = Query(10, ge=1, le=50),
+    with_counts: bool = False,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
     """
     Searches for nodes (project, entity, document, knowledge source) that can be added to a topic.
-    Uses central search logic from services/search.py.
+    Uses central search logic from services/search.py. ``limit`` gilt je Typ; ``with_counts`` liefert
+    ``{"items": [...], "counts": {typ: Treffer gesamt}}``, damit das Panel „weitere Treffer“ anzeigen kann.
     """
     if project_id is not None:
         assert_link_project(project_id, user, db)
@@ -80,7 +83,10 @@ def search_nodes(
         project_id=project_id,
         visible_team_ids=team_ids,
         visible_project_ids=project_ids,
+        limit=limit,
     )
+    if with_counts:
+        return {"items": results, "counts": _counts}
     return results
 
 

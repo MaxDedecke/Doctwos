@@ -2208,7 +2208,8 @@
       "project": "Project",
       "entity": "Code Entity",
       "document": "Document",
-      "knowledgeSource": "Knowledge Source"
+      "knowledgeSource": "Knowledge Source",
+      "all": "All"
     },
     "searchPlaceholder": "Search topics…",
     "noTopicFound": "No topic found",
@@ -2238,7 +2239,11 @@
     "parentLabel": "Parent topic",
     "parentNone": "No parent topic (top level)",
     "includeChildren": "+ child pages",
-    "includeChildrenTitle": "Include child pages in the page tree"
+    "includeChildrenTitle": "Include child pages in the page tree",
+    "searchAllPlaceholder": "Search program, paragraph, file, page or source…",
+    "noResults": "No results",
+    "moreResults": "{{count}} more results – refine the search",
+    "searchFailed": "Search failed"
   },
   "bimCadViewer": {
     "title": "CAD/BIM Model Viewer",

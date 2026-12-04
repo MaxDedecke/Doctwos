@@ -203,3 +203,73 @@ def test_search_nodes_finds_a_visible_project(client, db_session):
     finally:
         db_session.delete(project)
         db_session.commit()
+
+
+def test_search_all_types_in_project_with_counts_and_attach_each_result(
+    client, db_session, test_project
+):
+    """Wie das Topics-Panel: alle Typen im Projekt suchen, Trefferzahl lesen, jeden Treffer anhängen."""
+    from codena_models.database import CodeEntity, DocumentChunk, KnowledgeSource
+
+    proj = db_session.get(Project, test_project)
+    source = KnowledgeSource(
+        name="TopicSuche Repo", type="Git", project_id=test_project, team_id=proj.team_id
+    )
+    db_session.add(source)
+    db_session.flush()
+    for path in ("a/TOPSRCH1.cbl", "b/TOPSRCH1.cbl"):
+        db_session.add(
+            CodeEntity(
+                project_id=test_project,
+                source_id=source.id,
+                file_path=path,
+                name="TOPSRCH1-PARA",
+                type="paragraph",
+                qualified_name=f"{path}::TOPSRCH1.TOPSRCH1-PARA",
+                start_line=10,
+            )
+        )
+    db_session.add(
+        DocumentChunk(
+            project_id=test_project,
+            source_id=source.id,
+            file_path="doc/TOPSRCH1.md",
+            content="Beschreibung",
+            start_line=1,
+            end_line=1,
+            metadata_json={"title": "TOPSRCH1.md"},
+        )
+    )
+    db_session.commit()
+    topic = client.post(f"/topics?project_id={test_project}", json={"name": TEST_TOPIC_NAME}).json()
+    try:
+        res = client.get(
+            "/topics/search-nodes",
+            params={
+                "q": "TOPSRCH1",
+                "types": "project,entity,document,knowledge_source",
+                "project_id": test_project,
+                "limit": 1,
+                "with_counts": True,
+            },
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["counts"]["entity"] == 2 and body["counts"]["document"] == 1
+        by_type = {item["node_type"]: item for item in body["items"]}
+        assert set(by_type) == {"entity", "document"}
+        assert by_type["entity"]["node_meta"]["file_path"].endswith("TOPSRCH1.cbl")
+
+        for item in by_type.values():
+            attached = client.post(
+                f"/topics/{topic['id']}/nodes?project_id={test_project}", json=item
+            )
+            assert attached.status_code == 201, attached.text
+        nodes = client.get(f"/topics/{topic['id']}/nodes?project_id={test_project}").json()
+        assert sorted(n["node_type"] for n in nodes) == ["document", "entity"]
+    finally:
+        _cleanup_topic(db_session)
+        db_session.query(CodeEntity).filter(CodeEntity.source_id == source.id).delete()
+        db_session.query(DocumentChunk).filter(DocumentChunk.source_id == source.id).delete()
+        db_session.delete(source)
+        db_session.commit()
