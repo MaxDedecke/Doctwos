@@ -12,6 +12,7 @@ import type { Branding } from '@/lib/brandingTheme';
 import type { DropDirection, DropKind, DropResult } from '@/lib/dropView';
 import type { WebDocumentData } from '@/lib/webDocumentHtml';
 import type { WebLocator } from '@/lib/webDocumentLocate';
+import { LICENSE_LOCKED_CODE, LICENSE_LOCKED_EVENT, type LicenseDetails, type LicenseStatus } from '@/lib/license';
 
 export type BrandingSettings = Pick<Branding, 'customer_name' | 'accent_color' | 'login_notice' | 'imprint_url' | 'privacy_url' | 'support_url'>;
 
@@ -37,6 +38,13 @@ async function fetchWithSessionHandling(input: RequestInfo | URL, init: RequestI
     rememberTraceIdFromHeaders(response.headers);
     if (response.status === 401 && typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('codena:unauthorized'));
+    }
+    if (response.status === 403 && typeof window !== 'undefined') {
+        response.clone().json().then((body) => {
+            if (body?.code === LICENSE_LOCKED_CODE) {
+                window.dispatchEvent(new CustomEvent(LICENSE_LOCKED_EVENT, { detail: body.license }));
+            }
+        }).catch(() => undefined);
     }
     return response;
 }
@@ -64,6 +72,9 @@ axios.interceptors.response.use(
         if (error?.response?.status === 401 && typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('codena:unauthorized'));
         }
+        if (error?.response?.status === 403 && error.response.data?.code === LICENSE_LOCKED_CODE && typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent(LICENSE_LOCKED_EVENT, { detail: error.response.data.license }));
+        }
         return Promise.reject(error);
     }
 );
@@ -77,6 +88,9 @@ export const api = {
     revokeCIToken: (projectId: number, tokenId: number) =>
         axios.delete(`${API_URL}/projects/${projectId}/ci-tokens/${tokenId}`),
     getMe: () => axios.get<User>(`${API_URL}/auth/me`),
+    getLicenseStatus: () => axios.get<LicenseStatus>(`${API_URL}/license/status`),
+    getLicense: () => axios.get<LicenseDetails>(`${API_URL}/license`),
+    putLicense: (license: string) => axios.put<LicenseDetails>(`${API_URL}/license`, { license }),
     /** Werte eines Chat-Filters der Quelle (z. B. Bearbeiter), häufigste zuerst. */
     getSourceFilterValues: (sourceId: number | string, name: string, q = '') =>
         axios.get<{ name: string; values: Array<{ value: string; count: number | null }> }>(`${API_URL}/knowledge-sources/${sourceId}/filter-values/${encodeURIComponent(name)}`, { params: q ? { q } : {} }),

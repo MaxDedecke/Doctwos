@@ -137,7 +137,8 @@
       "layout": "Layout & Design",
       "users": "Users",
       "systemConfig": "System & SSO",
-      "corporate": "Corporate"
+      "corporate": "Corporate",
+      "license": "License"
     },
     "header": {
       "projectSetup": "New Project",
@@ -2941,5 +2942,51 @@
     "empty": "No saved queries yet. Save a question here and run it again later with the same filters.",
     "loadFailed": "Queries could not be loaded.",
     "saveFailed": "The change was not saved."
+  },
+  "license": {
+    "status": "Status",
+    "loadFailed": "Could not load the license.",
+    "unlimited": "perpetual",
+    "state": {
+      "unlicensed": "No license",
+      "valid": "Valid",
+      "expiring": "Expiring soon",
+      "grace": "Expired – grace period",
+      "expired": "Expired",
+      "missing": "No license",
+      "invalid": "Invalid",
+      "not_yet_valid": "Not yet valid",
+      "clock_rollback": "System clock set back"
+    },
+    "kind": {
+      "trial": "Trial license",
+      "full": "Full license"
+    },
+    "field": {
+      "customer": "Customer",
+      "kind": "Type",
+      "validFrom": "Valid from",
+      "validUntil": "Valid until",
+      "graceDays": "Grace period (days)",
+      "installedAt": "Installed on",
+      "licenseId": "License ID"
+    },
+    "upload": {
+      "title": "Install license file",
+      "help": "You receive the license file (.lic) from Codena. A new file replaces the current one immediately.",
+      "button": "Choose license file",
+      "failed": "Could not install the license.",
+      "tooLarge": "The file is too large for a license file."
+    },
+    "notice": {
+      "daysLeft": "{count} days left",
+      "dismiss": "Hide notice"
+    },
+    "lock": {
+      "title": "Codena is locked",
+      "adminHint": "Install a valid license file to unlock Codena. Your data is kept.",
+      "userHint": "Please contact your administrator. Your data is kept.",
+      "logout": "Sign out"
+    }
   }
 }

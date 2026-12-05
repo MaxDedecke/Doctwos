@@ -136,6 +136,12 @@ Regeln dafür:
   Klassifizierung (Dokumenttyp statt Titelpräfix), Chat-Filter und Paket für Anfragen und gespeicherte Abfragen
   (`services/topic_scope.py`); die Webansicht springt zur zitierten Stelle (`services/web_documents/locate.py`).
 
+- **Expliziter Auftrag 05.12.2026 (Testlizenz):** Zeitlich begrenzte Testinstallationen beim Kunden, die sich nach
+  Ablauf selbst sperren (Stufe 1+2): Ed25519-signierte Lizenzdatei mit Enddatum und Nachfrist, Sperre in Backend,
+  MCP und Parser-Worker, Schutz gegen zurückgestellte Systemuhr, Upload im Konfigurationsdialog und auf der
+  Sperrseite. Pflicht nur in Images mit `CODENA_LICENSE_REQUIRED=1`. Kompilierte Images (Stufe 3) sind nicht
+  Teil des Auftrags (`docs/LIZENZ.md`).
+
 - **Branch:** `develop`. `main` bleibt stabilen Releases vorbehalten.
 - **Lange Läufe** (Klonen, Parsen, Einbetten) gehören in Celery-Tasks im
   `parser`-Service, nie in einen Request-Handler.

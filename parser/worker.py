@@ -34,6 +34,7 @@ from db import REDIS_URL, SessionLocal
 from codena_models.database import DiagnosticsRun, KnowledgeSource, LinkBuilderRun
 
 from core import sync_lock
+from core.license_gate import LicensedTask
 from core.tracing import TraceIdFilter, trace_id_scope
 from tasks.document import process_local_document_async
 from tasks.sync import process_knowledge_source_async
@@ -65,7 +66,7 @@ logging.basicConfig(
 for _handler in logging.getLogger().handlers:
     _handler.addFilter(TraceIdFilter())
 
-app = Celery("parser", broker=REDIS_URL, backend=REDIS_URL)
+app = Celery("parser", broker=REDIS_URL, backend=REDIS_URL, task_cls=LicensedTask)
 # Celery hijacks the root logger at worker startup by default, discarding the
 # format/handlers/filter set up above — turn that off so our trace-ID format
 # and shared-log-file FileHandler survive.

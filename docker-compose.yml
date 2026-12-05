@@ -136,6 +136,7 @@ services:
         # scripts/build-offline-bundle.sh for shipped builds.
         GIT_SHA: ${GIT_SHA:-}
         BUILD_TIME: ${BUILD_TIME:-}
+        CODENA_LICENSE_REQUIRED: ${CODENA_LICENSE_REQUIRED:-0}
     # Explicit image name+tag (not Compose's auto "<project>-<service>") so a
     # pre-built/loaded image is found regardless of what folder this is checked
     # out into — required for the air-gapped path (docker-compose.offline.yml).
@@ -250,6 +251,7 @@ services:
       args:
         GIT_SHA: ${GIT_SHA:-}
         BUILD_TIME: ${BUILD_TIME:-}
+        CODENA_LICENSE_REQUIRED: ${CODENA_LICENSE_REQUIRED:-0}
     image: codena-parser-worker:${CODENA_VERSION:-latest}
     container_name: codena-parser
     # Modellserver auf demselben Host (Port auf 0.0.0.0) über host.docker.internal; `localhost`
@@ -359,6 +361,10 @@ services:
       context: ./parser
       additional_contexts:
         models: ./packages/codena-models
+      args:
+        GIT_SHA: ${GIT_SHA:-}
+        BUILD_TIME: ${BUILD_TIME:-}
+        CODENA_LICENSE_REQUIRED: ${CODENA_LICENSE_REQUIRED:-0}
     image: codena-parser-worker:${CODENA_VERSION:-latest}
     container_name: codena-beat
     restart: always

@@ -39,6 +39,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/app/services/api', () => ({
   api: {
     getMe: vi.fn(),
+    getLicenseStatus: vi.fn(),
     logout: vi.fn(),
     getModelInfo: vi.fn(),
     getModels: vi.fn(),
@@ -171,6 +172,7 @@ describe('app/page.tsx — Orchestrierung', () => {
     routerPush.mockReset();
     searchParamsValue = new URLSearchParams();
     mockedApi.getMe.mockResolvedValue(axiosResponse({ id: 1, username: 'max', is_admin: true }));
+    mockedApi.getLicenseStatus.mockResolvedValue(axiosResponse({ state: 'unlicensed', mode: 'full', required: false, message: '', customer: null, kind: null, valid_until: null, locks_at: null, days_left: null }));
     mockedApi.logout.mockResolvedValue(axiosResponse({}));
     mockedApi.getModelInfo.mockResolvedValue(axiosResponse({ llm: 'mistral-nemo', embedding: 'bge-m3' }));
     mockedApi.getModels.mockResolvedValue(axiosResponse({ models: ['mistral-nemo'] }));

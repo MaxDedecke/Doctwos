@@ -15,6 +15,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { FocusIndicator } from "@/components/FocusIndicator";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { LoginView } from "@/components/LoginView";
+import { LicenseGate } from "@/components/license/LicenseGate";
 import { OpenGraphDialog } from "@/components/OpenGraphDialog";
 import { PanelContentRenderer } from "@/components/PanelContentRenderer";
 import { ProjectEdgeBar } from "@/components/ProjectEdgeBar";
@@ -1150,6 +1151,7 @@ function AppContent() {
   }
 
   return (
+    <LicenseGate currentUser={currentUser} theme={theme} onLogout={handleLogout}>
     <div className={cn(
       "h-screen w-screen flex flex-col overflow-hidden font-sans relative transition-colors duration-150 codena-canvas",
       theme === 'dark' ? "bg-ds-zinc-950 text-ds-zinc-100" : "bg-ds-zinc-50 text-ds-zinc-900"
@@ -1284,6 +1286,7 @@ function AppContent() {
       </main>
       </div>
     </div>
+    </LicenseGate>
   );
 }
 

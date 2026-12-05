@@ -24,6 +24,12 @@ GIT_SHA=$(git rev-parse HEAD 2>/dev/null || echo unknown)
 BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 export GIT_SHA BUILD_TIME
 
+# Testlizenz-Build: CODENA_LICENSE_REQUIRED=1 macht eine gültige Lizenzdatei zur Pflicht
+# (docs/LIZENZ.md). Ohne den Schalter laufen die Images wie bisher auch ohne Lizenz.
+CODENA_LICENSE_REQUIRED="${CODENA_LICENSE_REQUIRED:-0}"
+case "$CODENA_LICENSE_REQUIRED" in 0|1) ;; *) echo "CODENA_LICENSE_REQUIRED must be 0 or 1" >&2; exit 1 ;; esac
+export CODENA_LICENSE_REQUIRED
+
 bundle_dir="$repo_root/dist/codena-offline-bundle-${CODENA_VERSION}"
 echo "Building offline bundle ${CODENA_VERSION} into ${bundle_dir}"
 case "$bundle_dir" in "$repo_root"/dist/codena-offline-bundle-*) ;; *) echo "Invalid bundle path" >&2; exit 1 ;; esac
@@ -137,7 +143,7 @@ cp scripts/lib/maven_ci_artifacts.py "$bundle_dir/ci-runner/scripts/lib/"
 cp packages/codena-models/codena_models/__init__.py packages/codena-models/codena_models/ci_artifacts.py "$bundle_dir/ci-runner/packages/codena-models/codena_models/"
 cp docs/examples/maven-ci.github.yml docs/examples/maven-ci.gitlab.yml "$bundle_dir/ci-runner/examples/"
 
-printf 'Version: %s\nCommit: %s\nBuilt: %s\n' "$CODENA_VERSION" "$GIT_SHA" "$BUILD_TIME" > "$bundle_dir/BUILD_MANIFEST.txt"
+printf 'Version: %s\nCommit: %s\nBuilt: %s\nLicense required: %s\n' "$CODENA_VERSION" "$GIT_SHA" "$BUILD_TIME" "$CODENA_LICENSE_REQUIRED" > "$bundle_dir/BUILD_MANIFEST.txt"
 if ! git diff --quiet; then echo "Includes uncommitted workspace changes" >> "$bundle_dir/BUILD_MANIFEST.txt"; fi
 cp -r config "$bundle_dir/"
 mkdir -p "$bundle_dir/scripts/lib"

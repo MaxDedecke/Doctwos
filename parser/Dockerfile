@@ -67,4 +67,9 @@ ARG BUILD_TIME=unknown
 ENV GIT_SHA=$GIT_SHA
 ENV BUILD_TIME=$BUILD_TIME
 
+# Testlizenz-Builds (scripts/build-offline-bundle.sh mit CODENA_LICENSE_REQUIRED=1) sperren ohne
+# gültige Lizenzdatei. Eine Datei im Image statt einer Umgebungsvariable, die per .env abschaltbar wäre.
+ARG CODENA_LICENSE_REQUIRED=0
+RUN if [ "$CODENA_LICENSE_REQUIRED" = "1" ]; then mkdir -p /etc/codena && touch /etc/codena/license-required; fi
+
 CMD ["celery", "-A", "worker", "worker", "--loglevel=info"]

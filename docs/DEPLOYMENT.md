@@ -407,6 +407,8 @@ Use this when the customer's server has **no internet/registry egress at all** â
 
 ### 1. Build the bundle
 
+For a time-limited trial, prefix the build with `CODENA_LICENSE_REQUIRED=1` and hand over a signed license file; such a stack stays locked until the license is installed (`docs/LIZENZ.md`).
+
 ```sh
 ./scripts/build-offline-bundle.sh [version]
 ```

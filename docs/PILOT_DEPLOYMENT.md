@@ -8,6 +8,8 @@
 
 Der Remote-Modus liefert API, Parser (inklusive Scheduler/Link-Worker), Frontend, PostgreSQL und Valkey, aber keine Ollama-Images oder Modellgewichte. Ohne `--remote-inference` werden lokales Ollama und die konfigurierten Modelle mitgeliefert. Der Builder setzt keine laufenden Dienste neu auf.
 
+Für eine Testinstallation mit Enddatum `CODENA_LICENSE_REQUIRED=1` voranstellen und die Lizenzdatei mitgeben (`docs/LIZENZ.md`); ohne eingespielte Lizenz ist ein solcher Stack gesperrt.
+
 Das Verzeichnis `dist/codena-offline-bundle-<version>` als ZIP oder tar übertragen. Keine echte `.env`, Entwicklungsdatenbank oder Zugangsdaten hinzufügen. Enthalten sind Prüfsummen, Build-/Modell-/Imagemanifest, Feature-Konfiguration, Installer sowie Confluence-/Inferenz-Prüfskripte. Die Basisimages erhalten versionierte lokale Namen; das Imagemanifest hält ihre gepinnten Upstream-Referenzen fest. So ist der Start nach `docker load` nicht von erhalten gebliebenen Registry-Digest-Metadaten abhängig.
 
 ## Zielhost vorbereiten

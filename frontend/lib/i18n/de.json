@@ -137,7 +137,8 @@
       "layout": "Layout & Design",
       "users": "Nutzer",
       "systemConfig": "System & SSO",
-      "corporate": "Corporate"
+      "corporate": "Corporate",
+      "license": "Lizenz"
     },
     "header": {
       "projectSetup": "Neues Projekt",
@@ -2941,5 +2942,51 @@
     "empty": "Noch keine gespeicherten Abfragen. Eine Frage lässt sich hier speichern und später mit denselben Filtern erneut ausführen.",
     "loadFailed": "Abfragen konnten nicht geladen werden.",
     "saveFailed": "Die Änderung wurde nicht gespeichert."
+  },
+  "license": {
+    "status": "Status",
+    "loadFailed": "Lizenz konnte nicht geladen werden.",
+    "unlimited": "unbefristet",
+    "state": {
+      "unlicensed": "Ohne Lizenz",
+      "valid": "Gültig",
+      "expiring": "Läuft bald ab",
+      "grace": "Abgelaufen – Nachfrist",
+      "expired": "Abgelaufen",
+      "missing": "Keine Lizenz",
+      "invalid": "Ungültig",
+      "not_yet_valid": "Noch nicht gültig",
+      "clock_rollback": "Systemuhr zurückgestellt"
+    },
+    "kind": {
+      "trial": "Testlizenz",
+      "full": "Volllizenz"
+    },
+    "field": {
+      "customer": "Kunde",
+      "kind": "Art",
+      "validFrom": "Gültig ab",
+      "validUntil": "Gültig bis",
+      "graceDays": "Nachfrist (Tage)",
+      "installedAt": "Eingespielt am",
+      "licenseId": "Lizenz-ID"
+    },
+    "upload": {
+      "title": "Lizenzdatei einspielen",
+      "help": "Die Lizenzdatei (.lic) erhalten Sie von Codena. Eine neue Datei ersetzt die bisherige sofort.",
+      "button": "Lizenzdatei wählen",
+      "failed": "Lizenz konnte nicht eingespielt werden.",
+      "tooLarge": "Die Datei ist zu groß für eine Lizenzdatei."
+    },
+    "notice": {
+      "daysLeft": "noch {count} Tage",
+      "dismiss": "Hinweis ausblenden"
+    },
+    "lock": {
+      "title": "Codena ist gesperrt",
+      "adminHint": "Spielen Sie eine gültige Lizenzdatei ein, um Codena wieder freizugeben. Ihre Daten bleiben erhalten.",
+      "userHint": "Bitte wenden Sie sich an Ihre Administration. Ihre Daten bleiben erhalten.",
+      "logout": "Abmelden"
+    }
   }
 }

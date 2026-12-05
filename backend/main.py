@@ -99,7 +99,9 @@ from api import (
 )
 from api.config_router import router as config_router
 from api.branding import router as branding_router
+from api.license import router as license_router
 from core.auth_dependency import get_current_user
+from core.license_gate import license_gate_middleware
 from core.db_setup import SessionLocal, bootstrap_superuser
 from services.ai_settings import initialize_runtime_settings
 from core.teams import require_admin
@@ -116,6 +118,8 @@ async def _lifespan(app: FastAPI):
 
 app = FastAPI(title="Codena Backend", lifespan=_lifespan)
 
+# Vor CORS registriert, damit CORS die Sperrantwort umschließt und das Frontend sie lesen kann.
+app.middleware("http")(license_gate_middleware)
 
 app.add_middleware(
     CORSMiddleware,
@@ -143,6 +147,7 @@ app.include_router(system.router)
 app.include_router(branding_router)
 app.include_router(config_router)
 app.include_router(auth.router)
+app.include_router(license_router)
 app.include_router(projects.router, dependencies=_authenticated)
 app.include_router(chat.router, dependencies=_authenticated)
 app.include_router(knowledge_sources.router, dependencies=_authenticated)

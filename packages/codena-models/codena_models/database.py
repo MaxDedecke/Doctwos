@@ -447,6 +447,20 @@ class CorporateBranding(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
+class LicenseState(Base):
+    """Eingespielte Lizenzdatei und die höchste je gesehene Uhrzeit (genau eine Zeile, id = 1).
+
+    Bewertung und Zeitzeugen: `codena_models/licensing.py` und `license_state.py`.
+    """
+
+    __tablename__ = "license_state"
+    id = Column(Integer, primary_key=True)
+    license_text = Column(Text, nullable=True)
+    installed_at = Column(DateTime(timezone=True), nullable=True)
+    installed_by_user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    clock_high_water = Column(DateTime(timezone=True), nullable=True)
+
+
 class AIProfile(Base):
     """Server-side inference profile; secrets never leave the API service."""
 
