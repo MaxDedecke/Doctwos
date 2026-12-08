@@ -38,7 +38,7 @@
 .c6 { --ca: #DB2777; --ca-strong: #BE185D; --ca-soft: #FCE8F1; }
 * { box-sizing: border-box; }
 html { font-size: 17.6px; }
-@media (max-width: 767px) { html { font-size: 16px; } }
+@media screen and (max-width: 767px) { html { font-size: 16px; } }
 body {
   background: var(--bg); color: var(--fg); font-family: var(--f-ui); font-size: 0.875rem; line-height: 1.55;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -150,7 +150,7 @@ footer ol { margin: 0; padding-left: 22px; display: grid; gap: 3px; }
 footer a { color: var(--accent); }
 footer a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-@media (max-width: 960px) {
+@media screen and (max-width: 960px) {
   .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fact:nth-child(3) { border-left: 0; }
@@ -158,7 +158,7 @@ footer a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .case { grid-template-columns: minmax(0, 1fr); }
   .case .side { border-left: 0; border-top: 1px solid var(--line); border-radius: 0 0 var(--r-lg) var(--r-lg); }
 }
-@media (max-width: 680px) {
+@media screen and (max-width: 680px) {
   .overview, .facts, .cols, .cross { grid-template-columns: minmax(0, 1fr); }
   .fact { border-left: 0; border-top: 1px solid var(--line); }
   .fact:first-child { border-top: 0; }
@@ -166,6 +166,37 @@ footer a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .step, .step:first-child, .step:last-child { border-radius: var(--r); border-left: 1px solid var(--ca); }
   .step::after { display: none; }
   header.top { padding: 22px 20px 24px; }
+}
+/* Druck: A4 hoch, Desktop-Raster bleibt, Blöcke brechen nicht mitten durch. */
+@page { size: A4; margin: 12mm 12mm 14mm; }
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { padding: 0; }
+  .wrap { max-width: none; gap: 26px; }
+  section { gap: 12px; }
+  .tile:hover { background: var(--surface); }
+  header.top, .facts, .tile, .flow, .case, .note, .sec-head, footer li { break-inside: avoid; }
+  .case { break-inside: avoid; }
+  section[aria-labelledby="steckbriefe"] { break-before: page; }
+  .sec-head { break-after: avoid; }
+  .fact .big { font-size: 1.6rem; }
+  html, body { background: #FFFFFF; font-size: 11.5px; }
+  header.top { padding: 18px 22px 20px; gap: 12px; }
+  .wrap { gap: 20px; }
+  .fact { padding: 12px 14px; }
+  .tile { padding: 12px 14px 12px 17px; gap: 6px; }
+  .flow { padding: 16px; gap: 10px; }
+  .case { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+  .case .main { padding: 16px 18px 16px 21px; gap: 10px; }
+  .case .side { padding: 16px 18px; gap: 10px; }
+  .case-head { gap: 4px; }
+  .forms { gap: 3px; }
+  ul { gap: 2px; }
+  .cols { gap: 10px 18px; }
+  .mk .big { font-size: 1.7rem; }
+  .mini { padding-top: 7px; }
+  footer { font-size: 0.68rem; gap: 6px; padding-top: 12px; }
+  footer ol { gap: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -248,6 +279,11 @@ footer a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
     <div class="base"><b>Ein Codena-Index je Bestand</b><span>Code, Copybooks, Wiki, Tickets, geprüfte Erkenntnisse · On-Premise · mit Zeilenbeleg</span></div>
   </div>
 </section>
+
+<div class="note">
+  <b>Zu den Marktzahlen</b>
+  <p>Alle Werte sind Schätzungen von Marktforschern, meist weltweit und in US-Dollar. Die Abgrenzungen unterscheiden sich stark, die Spannen zwischen Anbietern sind groß. Die Märkte überlappen sich und lassen sich nicht addieren. Sie zeigen Größe und Dynamik der Felder, in denen Codena spielt, nicht unseren erreichbaren Umsatz.</p>
+</div>
 
 <section aria-labelledby="steckbriefe">
   <div class="sec-head">
@@ -429,11 +465,6 @@ footer a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
     </aside>
   </article>
 </section>
-
-<div class="note">
-  <b>Zu den Marktzahlen</b>
-  <p>Alle Werte sind Schätzungen von Marktforschern, meist weltweit und in US-Dollar. Die Abgrenzungen unterscheiden sich stark, die Spannen zwischen Anbietern sind groß. Die Märkte überlappen sich und lassen sich nicht addieren. Sie zeigen Größe und Dynamik der Felder, in denen Codena spielt, nicht unseren erreichbaren Umsatz.</p>
-</div>
 
 <footer>
   <div><b>Quellen</b></div>
