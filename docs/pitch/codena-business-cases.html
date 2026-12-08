@@ -1,0 +1,447 @@
+<title>Codena Business Cases</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Manrope:wght@800&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: heller Kopf mit Marke, Überblick der sechs Fälle als Raster, danach je Fall ein Steckbrief.
+   Tokens aus frontend/app/globals.css (Codena-Designsystem), nur helles Design, neutrale Töne ohne Grünstich. */
+:root {
+  --bg: #F5F7FA;            /* --ds-neutral-50 */
+  --surface: #FFFFFF;
+  --surface-muted: #E9EDF4; /* --ds-neutral-100 */
+  --fg: #101319;            /* --ds-neutral-900 */
+  --fg-muted: #4E5765;      /* --ds-neutral-550 */
+  --fg-faint: #7C8798;      /* --ds-neutral-400 */
+  --border: #C3CAD6;        /* --ds-neutral-200 */
+  --line: #DEE3EC;          /* --ds-neutral-150 */
+  --accent: #0064D2;        /* --ds-accent */
+  --accent-mid: #8DB8EA;
+  --accent-soft: #DBEAFE;   /* --ds-accent-soft */
+  --accent-strong: #003780; /* --ds-accent-strong */
+  --focus: #0064D2;
+  --warning: #D97706; --warning-strong: #92400E; --warning-soft: #FEF3C7;
+  --f-display: 'Space Grotesk', system-ui, sans-serif;
+  --f-ui: 'Archivo', system-ui, sans-serif;
+  --f-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --f-brand: 'Manrope', system-ui, sans-serif;
+  --r: 6px;
+  --r-lg: 10px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { font-size: 17.6px; }
+@media (max-width: 767px) { html { font-size: 16px; } }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--f-ui); font-size: 0.875rem; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 48px; }
+h1, h2, h3, h4 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.015em; }
+h1 { font-size: clamp(1.9rem, 4.6vw, 2.9rem); line-height: 1.04; font-weight: 700; }
+h2 { font-size: 1.45rem; line-height: 1.15; font-weight: 600; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+h4 { font-family: var(--f-mono); font-size: 0.64rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-muted); }
+p { margin: 0; }
+ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
+.kicker { font-family: var(--f-mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-muted); }
+.muted { color: var(--fg-muted); }
+section { display: grid; gap: 18px; min-width: 0; }
+.sec-head { display: grid; gap: 6px; max-width: 74ch; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Kopf */
+header.top {
+  background-color: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+  background-image: linear-gradient(rgb(16 19 25 / 0.04) 1px, transparent 1px), linear-gradient(90deg, rgb(16 19 25 / 0.04) 1px, transparent 1px);
+  background-size: 40px 40px; padding: 28px 32px 32px; display: grid; gap: 20px;
+}
+.logo { display: inline-flex; align-items: center; gap: 0.22em; font-family: var(--f-brand); font-weight: 800; letter-spacing: -0.035em; font-size: 1.45rem; line-height: 1; color: var(--fg); justify-self: start; }
+.logo .mark { width: 1.45em; height: 1.45em; flex: none; }
+.logo .petal { stroke: var(--fg); }
+.logo .core { stroke: var(--accent); }
+.brandline { display: grid; gap: 8px; }
+
+/* Warum jetzt */
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); }
+.fact { padding: 18px 20px; display: grid; gap: 6px; align-content: start; border-left: 1px solid var(--line); }
+.fact:first-child { border-left: 0; }
+.fact .big { font-family: var(--f-display); font-size: 1.9rem; font-weight: 700; line-height: 1; color: var(--accent); letter-spacing: -0.02em; }
+.fact p { font-size: 0.8rem; }
+.fact .src { font-family: var(--f-mono); font-size: 0.6rem; color: var(--fg-faint); letter-spacing: 0.02em; }
+
+/* Überblick */
+.overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 18px 20px; display: grid; gap: 10px; grid-template-rows: auto auto 1fr auto; text-decoration: none; color: inherit; transition: border-color 140ms, background-color 140ms; }
+.tile:hover { border-color: var(--accent); }
+.tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tile .id { font-family: var(--f-mono); font-size: 0.64rem; color: var(--fg-faint); letter-spacing: 0.08em; }
+.tile p { font-size: 0.82rem; color: var(--fg-muted); }
+.tile .mkt { border-top: 1px solid var(--line); padding-top: 10px; display: flex; justify-content: space-between; align-items: end; gap: 10px; flex-wrap: wrap; }
+.tile .mkt b { font-family: var(--f-display); font-size: 1.35rem; line-height: 1; color: var(--fg); }
+.tile .mkt span { font-size: 0.7rem; color: var(--fg-muted); }
+.status { display: inline-flex; align-items: center; gap: 6px; font-family: var(--f-mono); font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; justify-self: start; white-space: nowrap; }
+.status.ready { color: var(--accent-strong); background: var(--accent-soft); border: 1px solid var(--accent); }
+.status.build { color: var(--warning-strong); background: var(--warning-soft); border: 1px solid var(--warning); }
+
+/* Ein Index, viele Fälle */
+.flow { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 22px; display: grid; gap: 14px; }
+.lane { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+.step { position: relative; padding: 12px 22px 12px 14px; background: var(--accent-soft); border: 1px solid var(--accent-mid); display: grid; gap: 2px; min-width: 0; }
+.step + .step { border-left: 0; }
+.step:first-child { border-radius: var(--r) 0 0 var(--r); }
+.step:last-child { border-radius: 0 var(--r) var(--r) 0; }
+.step::after { content: ""; position: absolute; right: -7px; top: 50%; width: 12px; height: 12px; background: var(--accent-soft); border-top: 1px solid var(--accent-mid); border-right: 1px solid var(--accent-mid); transform: translateY(-50%) rotate(45deg); z-index: 1; }
+.step:last-child::after { display: none; }
+.step b { font-family: var(--f-display); font-size: 0.9rem; }
+.step span { font-size: 0.74rem; color: var(--fg-muted); }
+.step i { font-style: normal; font-family: var(--f-mono); font-size: 0.6rem; color: var(--accent-strong); }
+.cross { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.cross div { border: 1px dashed var(--border); border-radius: var(--r); padding: 10px 14px; display: grid; gap: 2px; }
+.cross b { font-family: var(--f-display); font-size: 0.88rem; }
+.cross span { font-size: 0.74rem; color: var(--fg-muted); }
+.cross i { font-style: normal; font-family: var(--f-mono); font-size: 0.6rem; color: var(--fg-faint); }
+.base { background: var(--fg); color: var(--surface); border-radius: var(--r); padding: 12px 16px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
+.base b { font-family: var(--f-display); font-size: 0.95rem; }
+.base span { font-size: 0.76rem; color: var(--border); }
+.rowlabel { font-family: var(--f-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-muted); }
+
+/* Steckbriefe */
+.case { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: inset 3px 0 0 var(--accent); display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); scroll-margin-top: 16px; }
+.case.b { box-shadow: inset 3px 0 0 var(--warning); }
+.case .main { padding: 22px 24px 22px 27px; display: grid; gap: 16px; align-content: start; }
+.case .side { padding: 22px 24px; border-left: 1px solid var(--line); background: var(--bg); border-radius: 0 var(--r-lg) var(--r-lg) 0; display: grid; gap: 16px; align-content: start; }
+.case-head { display: grid; gap: 8px; }
+.case-head .id { font-family: var(--f-mono); font-size: 0.66rem; color: var(--fg-faint); letter-spacing: 0.08em; }
+.case-head h2 { font-size: 1.35rem; }
+.case-head .lede { font-size: 0.92rem; max-width: 64ch; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+.block { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.block ul { font-size: 0.82rem; }
+.block p { font-size: 0.82rem; }
+.forms { display: grid; gap: 8px; }
+.forms div { display: grid; grid-template-columns: 1.2rem minmax(0, 1fr); gap: 4px; font-size: 0.82rem; }
+.forms div::before { content: "→"; color: var(--accent); font-family: var(--f-mono); }
+.forms b { font-weight: 600; }
+.mk { display: grid; gap: 4px; }
+.mk .big { font-family: var(--f-display); font-size: 2rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+.mk .what { font-size: 0.8rem; }
+.mk .src, .mini .src { font-family: var(--f-mono); font-size: 0.6rem; color: var(--fg-faint); }
+.mini { display: grid; gap: 2px; border-top: 1px solid var(--line); padding-top: 10px; }
+.mini b { font-family: var(--f-display); font-size: 1.05rem; }
+.mini span { font-size: 0.78rem; }
+.gaps { font-size: 0.8rem; }
+.gaps code { font-family: var(--f-mono); font-size: 0.86em; }
+
+.note { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px 20px; display: grid; gap: 6px; font-size: 0.82rem; }
+
+footer { border-top: 1px solid var(--border); padding-top: 20px; display: grid; gap: 10px; font-size: 0.74rem; color: var(--fg-muted); }
+footer ul { gap: 3px; }
+footer a { color: var(--accent); }
+footer a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (max-width: 960px) {
+  .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fact:nth-child(3) { border-left: 0; }
+  .fact:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .case { grid-template-columns: minmax(0, 1fr); }
+  .case .side { border-left: 0; border-top: 1px solid var(--line); border-radius: 0 0 var(--r-lg) var(--r-lg); }
+}
+@media (max-width: 680px) {
+  .overview, .facts, .cols, .cross { grid-template-columns: minmax(0, 1fr); }
+  .fact { border-left: 0; border-top: 1px solid var(--line); }
+  .fact:first-child { border-top: 0; }
+  .lane { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .step, .step:first-child, .step:last-child { border-radius: var(--r); border-left: 1px solid var(--accent-mid); }
+  .step::after { display: none; }
+  header.top { padding: 22px 20px 24px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="logo" role="img" aria-label="Codena"><svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+  <defs>
+    <mask id="cm0" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M59.22 32.62A14 14 0 0 1 71.38 23.05" stroke="#000" stroke-width="12.5"/><path d="M36.20 44.13A15 15 0 0 1 54.21 35.60" stroke="#000" stroke-width="15.5"/><path d="M45.79 35.60A15 15 0 0 1 63.80 44.13" stroke="#000" stroke-width="15.5"/><path d="M37.92 27.67A14 14 0 0 1 40.14 42.99" stroke="#000" stroke-width="12.5"/></mask>
+    <mask id="cm1" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M63.30 28.38A14 14 0 0 1 51.14 37.95" stroke="#000" stroke-width="12.5"/><path d="M69.66 49.29A14 14 0 0 1 84.03 55.04" stroke="#000" stroke-width="12.5"/><path d="M48.18 35.11A15 15 0 0 1 64.57 46.45" stroke="#000" stroke-width="15.5"/><path d="M60.36 39.15A15 15 0 0 1 61.98 59.02" stroke="#000" stroke-width="15.5"/></mask>
+    <mask id="cm2" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M75.37 50.71A14 14 0 0 1 61.00 44.96" stroke="#000" stroke-width="12.5"/><path d="M60.44 66.67A14 14 0 0 1 62.65 81.99" stroke="#000" stroke-width="12.5"/><path d="M61.98 40.98A15 15 0 0 1 60.36 60.85" stroke="#000" stroke-width="15.5"/><path d="M64.57 53.55A15 15 0 0 1 48.18 64.89" stroke="#000" stroke-width="15.5"/></mask>
+    <mask id="cm3" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M62.08 72.33A14 14 0 0 1 59.86 57.01" stroke="#000" stroke-width="12.5"/><path d="M40.78 67.38A14 14 0 0 1 28.62 76.95" stroke="#000" stroke-width="12.5"/><path d="M63.80 55.87A15 15 0 0 1 45.79 64.40" stroke="#000" stroke-width="15.5"/><path d="M54.21 64.40A15 15 0 0 1 36.20 55.87" stroke="#000" stroke-width="15.5"/></mask>
+    <mask id="cm4" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M36.70 71.62A14 14 0 0 1 48.86 62.05" stroke="#000" stroke-width="12.5"/><path d="M30.34 50.71A14 14 0 0 1 15.97 44.96" stroke="#000" stroke-width="12.5"/><path d="M51.82 64.89A15 15 0 0 1 35.43 53.55" stroke="#000" stroke-width="15.5"/><path d="M39.64 60.85A15 15 0 0 1 38.02 40.98" stroke="#000" stroke-width="15.5"/></mask>
+    <mask id="cm5" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M24.63 49.29A14 14 0 0 1 39.00 55.04" stroke="#000" stroke-width="12.5"/><path d="M39.56 33.33A14 14 0 0 1 37.35 18.01" stroke="#000" stroke-width="12.5"/><path d="M38.02 59.02A15 15 0 0 1 39.64 39.15" stroke="#000" stroke-width="15.5"/><path d="M35.43 46.45A15 15 0 0 1 51.82 35.11" stroke="#000" stroke-width="15.5"/></mask>
+  </defs>
+  <circle cx="50.00" cy="24.00" r="14" class="petal" stroke-width="8" mask="url(#cm0)"/>
+  <circle cx="72.52" cy="37.00" r="14" class="petal" stroke-width="8" mask="url(#cm1)"/>
+  <circle cx="72.52" cy="63.00" r="14" class="petal" stroke-width="8" mask="url(#cm2)"/>
+  <circle cx="50.00" cy="76.00" r="14" class="petal" stroke-width="8" mask="url(#cm3)"/>
+  <circle cx="27.48" cy="63.00" r="14" class="petal" stroke-width="8" mask="url(#cm4)"/>
+  <circle cx="27.48" cy="37.00" r="14" class="petal" stroke-width="8" mask="url(#cm5)"/>
+  <circle cx="50" cy="50" r="15" class="core" stroke-width="11"/>
+</svg><span aria-hidden="true">Codena</span></div>
+  <div class="brandline">
+    <div class="kicker">Intern · Management · Stand 08.12.2026</div>
+    <h1>Business Cases für Codena</h1>
+  </div>
+</header>
+
+<section aria-labelledby="warum">
+  <div class="sec-head">
+    <div class="kicker">Warum jetzt</div>
+    <h2 id="warum">Der Druck auf Altbestände wächst von allen Seiten</h2>
+  </div>
+  <div class="facts">
+    <div class="fact"><div class="big num">58 %</div><p>der Arbeitszeit von Entwicklern geht in das Verstehen von Code, nicht ins Schreiben.</p><div class="src">Xia et al., IEEE TSE 2018</div></div>
+    <div class="fact"><div class="big num">79.000</div><p>IT-Fachkräfte fehlen in Deutschland. COBOL-Wissen wird dabei besonders knapp.</p><div class="src">Bitkom, Arbeitsmarkt IT-Fachkräfte 2026</div></div>
+    <div class="fact"><div class="big num">90 %</div><p>der Entwickler in Unternehmen nutzen 2028 KI-Assistenten. Ohne Kontext aus dem Bestand bleiben sie bei Altsystemen blind.</p><div class="src">Gartner, Juli 2025</div></div>
+    <div class="fact"><div class="big num">220–800</div><p>Milliarden Zeilen COBOL sind weltweit im Einsatz, vor allem in Banken, Versicherungen und Behörden.</p><div class="src">Schätzungen Reuters, Micro Focus</div></div>
+  </div>
+</section>
+
+<section aria-labelledby="ueberblick">
+  <div class="sec-head">
+    <div class="kicker">Überblick</div>
+    <h2 id="ueberblick">Sechs Business Cases, ein Produkt</h2>
+    <p class="muted">Die Marktzahl nennt jeweils den Zielmarkt, in dem der Fall spielt. Codena adressiert davon einen Ausschnitt. Ein Klick führt zum Steckbrief.</p>
+  </div>
+  <div class="overview">
+    <a class="tile" href="#bc1"><span class="id">BC 1</span><h3>Softwareentwicklung</h3><p>Bestand verstehen, Änderungen sicher umsetzen, KI-Assistenten mit Kontext versorgen.</p><div class="mkt"><span class="status ready">Heute einsetzbar</span><div><b class="num">24 Mrd. $</b> <span>2030</span></div></div></a>
+    <a class="tile" href="#bc2"><span class="id">BC 2</span><h3>Übernahme und Weiterbetrieb von Fremdsoftware</h3><p>Fremden Bestand schnell beherrschen, vom Angebot über die Transition bis zum Betrieb.</p><div class="mkt"><span class="status ready">Heute einsetzbar</span><div><b class="num">28–51 Mrd. $</b> <span>2025</span></div></div></a>
+    <a class="tile" href="#bc3"><span class="id">BC 3</span><h3>Modernisierungsprogramme</h3><p>Belegte Grundlage für Planung, Schnitt und Begleitung der Modernisierung.</p><div class="mkt"><span class="status ready">Heute einsetzbar</span><div><b class="num">13 Mrd. $</b> <span>2030</span></div></div></a>
+    <a class="tile" href="#bc4"><span class="id">BC 4</span><h3>Service-Assistent</h3><p>Fragen aus Fachbereich und Support beantworten, wie kapa.ai, aber im eigenen Haus.</p><div class="mkt"><span class="status build">Kern vorhanden</span><div><b class="num">48 Mrd. $</b> <span>2030</span></div></div></a>
+    <a class="tile" href="#bc5"><span class="id">BC 5</span><h3>Revision und Compliance</h3><p>Prüfpflichten mit Fundstellen erfüllen statt mit Handrecherche.</p><div class="mkt"><span class="status build">Kern vorhanden</span><div><b class="num">12,6 Mrd. $</b> <span>Europa 2030</span></div></div></a>
+    <a class="tile" href="#bc6"><span class="id">BC 6</span><h3>Kontextplattform für KI-Agenten</h3><p>Unternehmensweite Wissensschicht für Copilot, Claude Code und eigene Agenten.</p><div class="mkt"><span class="status ready">Heute einsetzbar</span><div><b class="num">50 Mrd. $</b> <span>2030</span></div></div></a>
+  </div>
+</section>
+
+<section aria-labelledby="index">
+  <div class="sec-head">
+    <div class="kicker">Hebel</div>
+    <h2 id="index">Einmal einlesen, mehrfach verkaufen</h2>
+    <p class="muted">Alle Fälle nutzen denselben Index eines Bestands. Wer mit einem Fall einsteigt, hat die Grundlage für die nächsten schon bezahlt. Entlang des Lebenszyklus einer Anwendung folgen die Fälle aufeinander, drei weitere laufen quer dazu.</p>
+  </div>
+  <div class="flow" role="img" aria-label="Lebenszyklus: Angebot, Transition und Betrieb, Weiterentwicklung, Modernisierung; quer dazu Service-Assistent, Revision und Compliance, KI-Agenten; alles auf einem gemeinsamen Index">
+    <div class="rowlabel">Lebenszyklus einer Anwendung</div>
+    <div class="lane">
+      <div class="step"><i>BC 2</i><b>Angebot</b><span>Bestand belegt kalkulieren</span></div>
+      <div class="step"><i>BC 2</i><b>Transition und Betrieb</b><span>Wissen übernehmen, Störungen klären</span></div>
+      <div class="step"><i>BC 1</i><b>Weiterentwicklung</b><span>Änderungen sicher umsetzen</span></div>
+      <div class="step"><i>BC 3</i><b>Modernisierung</b><span>Planen, schneiden, begleiten</span></div>
+    </div>
+    <div class="rowlabel">Quer dazu</div>
+    <div class="cross">
+      <div><i>BC 4</i><b>Service-Assistent</b><span>Fachbereich und Support fragen selbst</span></div>
+      <div><i>BC 5</i><b>Revision und Compliance</b><span>Nachweise auf Abruf</span></div>
+      <div><i>BC 6</i><b>KI-Agenten</b><span>Kontext für alle Assistenten im Haus</span></div>
+    </div>
+    <div class="base"><b>Ein Codena-Index je Bestand</b><span>Code, Copybooks, Wiki, Tickets, geprüfte Erkenntnisse · On-Premise · mit Zeilenbeleg</span></div>
+  </div>
+</section>
+
+<section aria-labelledby="steckbriefe">
+  <div class="sec-head">
+    <div class="kicker">Steckbriefe</div>
+    <h2 id="steckbriefe">Die Fälle im Einzelnen</h2>
+  </div>
+
+  <article class="case" id="bc1">
+    <div class="main">
+      <div class="case-head">
+        <span class="id">BC 1</span>
+        <h2>Anwendung in Prozessen der Softwareentwicklung</h2>
+        <p class="lede">Teams, die große COBOL- und Java-Bestände pflegen, verbringen den größten Teil ihrer Zeit mit Suchen und Verstehen. Codena beantwortet die Fragen dazu in Sekunden und belegt jede Antwort im Originalcode.</p>
+      </div>
+      <div class="block">
+        <h4>Ausprägungen</h4>
+        <div class="forms">
+          <div><span><b>Fach- und Gesetzesänderungen umsetzen:</b> betroffene Programme, Felder und Doku über den ganzen Bestand finden.</span></div>
+          <div><span><b>Änderungen prüfen:</b> Commit den betroffenen Routinen zuordnen, mit passenden Erkenntnissen und CI-Ergebnissen.</span></div>
+          <div><span><b>Einarbeitung:</b> neue und externe Teams finden sich in Wochen statt Monaten zurecht.</span></div>
+          <div><span><b>KI-Assistenten in der IDE:</b> Copilot und Co. bekommen belegten Kontext aus dem Bestand.</span></div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block"><h4>Was Codena dafür heute mitbringt</h4><ul><li>Chat mit Zeilenbeleg, Code-Viewer, Aufruf- und Wissensgraph</li><li>Abhängigkeiten und Datenfluss bis aufs Feld</li><li>Änderungspaket mit Maven- und CI-Ergebnissen</li><li>Erweiterungen für VS Code, JetBrains, Eclipse; MCP</li></ul></div>
+        <div class="block"><h4>Nutzen</h4><ul><li>Weniger Zeit für Suchen und Nachfragen</li><li>Weniger Folgefehler durch übersehene Abhängigkeiten</li><li>Weniger Abhängigkeit von einzelnen Wissensträgern</li></ul></div>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="block"><h4>Käufer</h4><p>Leitung Anwendungsentwicklung, Entwicklungsteams</p></div>
+      <div class="mk"><h4>Markt</h4><div class="big num">≈ 24 Mrd. $</div><div class="what">KI-Werkzeuge für die Softwareentwicklung 2030. 2025: 7,4 Mrd. $, rund 27 % Wachstum pro Jahr.</div><div class="src">Mordor Intelligence; Grand View Research ähnlich (26 Mrd. $)</div></div>
+      <div class="mini"><b class="num">58 %</b><span>der Entwicklerzeit fließt ins Programmverständnis.</span><div class="src">Xia et al., IEEE TSE 2018</div></div>
+      <div class="block"><h4>Reifegrad</h4><span class="status ready">Heute einsetzbar</span><p class="gaps">Ausbau: Prüfung von Änderungen schon vor dem Commit auf dem Entwicklerrechner (<code>O-328</code>).</p></div>
+    </aside>
+  </article>
+
+  <article class="case" id="bc2">
+    <div class="main">
+      <div class="case-head">
+        <span class="id">BC 2</span>
+        <h2>Übernahme und Weiterbetrieb von Fremdsoftware</h2>
+        <p class="lede">Wer Software eines anderen Anbieters übernimmt, erbt Code ohne dessen Wissen. Codena macht den fremden Bestand in Tagen befragbar, schon vor dem Angebot und dann über die ganze Vertragslaufzeit.</p>
+      </div>
+      <div class="block">
+        <h4>Ausprägungen</h4>
+        <div class="forms">
+          <div><span><b>Angebot und Due Diligence:</b> Umfang, Abhängigkeiten und Risiken belegt kalkulieren statt schätzen.</span></div>
+          <div><span><b>Transition:</b> Wissen übernehmen, ohne auf den Vorgänger angewiesen zu sein.</span></div>
+          <div><span><b>Störungsanalyse im Betrieb:</b> zum abgebrochenen Job Programm, Datenzugriffe, Aufrufer und passende Tickets finden.</span></div>
+          <div><span><b>Wissen halten:</b> geprüfte Erkenntnisse überdauern Personalwechsel im Team.</span></div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block"><h4>Was Codena dafür heute mitbringt</h4><ul><li>Import aus Git, auch selbst gehostetes GitLab, und Ordnern; offline</li><li>COBOL mit Copybooks, JCL, BMS, Java mit Maven</li><li>Code mit Wiki und Tickets verknüpft</li><li>Erkenntnisse mit Vier-Augen-Freigabe und Versionsbindung</li></ul></div>
+        <div class="block"><h4>Nutzen</h4><ul><li>Belastbarere Angebote, weniger Risikoaufschlag</li><li>Kürzere Transition, schnellere Betriebsfähigkeit</li><li>Schnellere Störungsklärung im Second und Third Level</li></ul></div>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="block"><h4>Käufer</h4><p>Unsere Delivery- und Transition-Leitung; beim Kunden die IT-Leitung</p></div>
+      <div class="mk"><h4>Markt</h4><div class="big num">28–51 Mrd. $</div><div class="what">Application Management Services weltweit 2025, je nach Abgrenzung.</div><div class="src">Research and Markets, Market Research Future u. a.</div></div>
+      <div class="mini"><b class="num">52,6 Mrd. €</b><span>Umsatz mit IT-Services in Deutschland 2025.</span><div class="src">Bitkom, Juli 2025</div></div>
+      <div class="mini"><b class="num">55–80 %</b><span>der IT-Budgets fließen in den Betrieb bestehender Systeme.</span><div class="src">Deloitte CIO Survey; McKinsey 2025</div></div>
+      <div class="block"><h4>Reifegrad</h4><span class="status ready">Heute einsetzbar</span><p class="gaps">Ausbau: Importwege direkt aus Mainframe-Quellverwaltung wie Endevor (<code>O-042</code>); Incidents aus ServiceNow (<code>O-047</code>).</p></div>
+    </aside>
+  </article>
+
+  <article class="case" id="bc3">
+    <div class="main">
+      <div class="case-head">
+        <span class="id">BC 3</span>
+        <h2>Anwendung in Modernisierungsprogrammen</h2>
+        <p class="lede">Modernisierungen scheitern selten an der Zieltechnik, sondern am unvollständigen Bild des Altbestands. Codena liefert dieses Bild belegt und hält es über die Laufzeit des Programms aktuell.</p>
+      </div>
+      <div class="block">
+        <h4>Ausprägungen</h4>
+        <div class="forms">
+          <div><span><b>Bestandsaufnahme:</b> Inventar aus Programmen, Copybooks, Jobs, Schnittstellen und Datenzugriffen.</span></div>
+          <div><span><b>Schnitt und Planung:</b> Schnittkandidaten aus der Kopplung der Programme, Abhängigkeiten über Systemgrenzen.</span></div>
+          <div><span><b>Fachlogik sichern:</b> Geschäftsregeln aus dem Code als geprüfte Erkenntnisse festhalten, als Vorlage für die Neuentwicklung.</span></div>
+          <div><span><b>Begleitung:</b> neue Stände gegen festgehaltenes Wissen prüfen, bis der Altbestand abgelöst ist.</span></div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block"><h4>Was Codena dafür heute mitbringt</h4><ul><li>Gruppen nach Kopplung im Wissensgraphen</li><li>Datenfluss und Feldzugriffe, Copybooks nicht expandiert</li><li>Commit-Prüfung gegen versionsgebundene Erkenntnisse</li><li>IBM-, GnuCOBOL- und Micro-Focus-Dialekte, EBCDIC</li></ul></div>
+        <div class="block"><h4>Nutzen</h4><ul><li>Belastbarere Schätzung und Planung</li><li>Weniger Überraschungen in späten Phasen</li><li>Fachlogik geht bei der Ablösung nicht verloren</li></ul></div>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="block"><h4>Käufer</h4><p>Programmleitung Modernisierung, Architektur, Kunden mit Mainframe-Bestand</p></div>
+      <div class="mk"><h4>Markt</h4><div class="big num">13,3 Mrd. $</div><div class="what">Mainframe-Modernisierung 2030. 2025: 8,4 Mrd. $, 9,7 % Wachstum pro Jahr.</div><div class="src">MarketsandMarkets</div></div>
+      <div class="mini"><b class="num">36,6 Mrd. $</b><span>Modernisierungsservices rund um den Mainframe 2024, weite Abgrenzung.</span><div class="src">Global Industry Analysts</div></div>
+      <div class="block"><h4>Reifegrad</h4><span class="status ready">Heute einsetzbar</span><p class="gaps">Bewusst kein Migrationswerkzeug. Ausbau: PL/I, Assembler und dynamische CICS-Aufrufe (<code>O-337</code>), Exporte für Schätzwerkzeuge.</p></div>
+    </aside>
+  </article>
+
+  <article class="case b" id="bc4">
+    <div class="main">
+      <div class="case-head">
+        <span class="id">BC 4</span>
+        <h2>Service-Assistent wie kapa.ai</h2>
+        <p class="lede">Fachbereich, Hotline und Support stellen Fragen, die heute bei Entwicklern landen. Codena beantwortet sie aus Code, Wiki und Tickets zugleich und bleibt dabei im Rechenzentrum des Kunden.</p>
+      </div>
+      <div class="block">
+        <h4>Ausprägungen</h4>
+        <div class="forms">
+          <div><span><b>Fachbereich fragt selbst:</b> „Wie wird dieser Wert berechnet?“ mit Beleg statt Rückfrage an die IT.</span></div>
+          <div><span><b>Support und Hotline:</b> Antworten aus Doku, Tickets und Code in einer Sicht.</span></div>
+          <div><span><b>Wissenssicherung:</b> Wissen langjähriger Experten festhalten, bevor sie gehen.</span></div>
+          <div><span><b>Ablösung von SaaS-Assistenten:</b> wo Datenhoheit oder Code-Verständnis fehlt.</span></div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block"><h4>Was Codena dafür heute mitbringt</h4><ul><li>Chat mit Quellen, Webansicht springt zur zitierten Stelle</li><li>Confluence, Jira, GitLab Issues, Ordner, Upload</li><li>Topics als Filter und Klassifizierung</li><li>Single Sign-on, Team- und Projektrechte</li></ul></div>
+        <div class="block"><h4>Nutzen</h4><ul><li>Entwickler werden von Routinefragen entlastet</li><li>Schnellere, nachprüfbare Antworten im Fachbereich</li><li>Keine Daten in fremder Cloud</li></ul></div>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="block"><h4>Käufer</h4><p>Leitung Service und Support, Fachbereiche</p></div>
+      <div class="mk"><h4>Markt</h4><div class="big num">47,8 Mrd. $</div><div class="what">KI im Kundenservice 2030. 2024: 12,1 Mrd. $, 25,8 % Wachstum pro Jahr.</div><div class="src">MarketsandMarkets</div></div>
+      <div class="block"><h4>Reifegrad</h4><span class="status build">Kern vorhanden</span><p class="gaps">Ausbau laut kapa-Vergleich: Teams/Slack-Bot (<code>O-049</code>), Auswertung offener Fragen, SharePoint und Web-Crawler, Widget für das Intranet.</p></div>
+    </aside>
+  </article>
+
+  <article class="case b" id="bc5">
+    <div class="main">
+      <div class="case-head">
+        <span class="id">BC 5</span>
+        <h2>Revision und Compliance</h2>
+        <p class="lede">Prüfungen und Regulatorik verlangen Nachweise darüber, was die Software mit Daten tut. Heute kostet jede Prüffrage Tage an Handrecherche. Der Anlass ist hier Pflicht, nicht Projekt: das Budget ist dauerhaft.</p>
+      </div>
+      <div class="block">
+        <h4>Ausprägungen</h4>
+        <div class="forms">
+          <div><span><b>Datenschutz:</b> „Wo wird dieses Feld verarbeitet?“ für Auskünfte und Verarbeitungsverzeichnis, mit Fundstellen.</span></div>
+          <div><span><b>Revisionsprüfungen:</b> Fragen der Revision mit Beleg bis zur Codezeile beantworten.</span></div>
+          <div><span><b>DORA, BAIT, VAIT:</b> Abhängigkeiten der Anwendungen hinter kritischen Funktionen belegt dokumentieren.</span></div>
+          <div><span><b>Prüfbares Wissen:</b> Erkenntnisse mit Vier-Augen-Freigabe, an Versionen gebunden.</span></div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block"><h4>Was Codena dafür heute mitbringt</h4><ul><li>Datenfluss und Feldzugriffe lesend und schreibend</li><li>Unbelegtes wird als Lücke benannt, nie ergänzt</li><li>Freigaben, Versionsbindung, MCP-Zugriffe protokolliert</li><li>Betrieb vollständig im eigenen Rechenzentrum</li></ul></div>
+        <div class="block"><h4>Nutzen</h4><ul><li>Prüffragen in Stunden statt Tagen</li><li>Nachweise reproduzierbar und versioniert</li><li>Geringeres Risiko von Feststellungen</li></ul></div>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="block"><h4>Käufer</h4><p>Revision, Compliance, Datenschutz, Informationssicherheit</p></div>
+      <div class="mk"><h4>Markt</h4><div class="big num">12,6 Mrd. $</div><div class="what">Governance, Risk und Compliance (eGRC) in Europa 2030. 2025: 6,0 Mrd. $, 15,9 % Wachstum pro Jahr, DORA als Treiber.</div><div class="src">MarketsandMarkets</div></div>
+      <div class="mini"><b class="num">&gt; 6,5 Mrd. $</b><span>GRC-Software weltweit 2025, enge Abgrenzung.</span><div class="src">Verdantix</div></div>
+      <div class="block"><h4>Reifegrad</h4><span class="status build">Kern vorhanden</span><p class="gaps">Ausbau: Nachweisberichte und Export für Prüfer, lesende Prüferrolle, Pentest und Sicherheitswhitepaper (<code>O-050</code>).</p></div>
+    </aside>
+  </article>
+
+  <article class="case" id="bc6">
+    <div class="main">
+      <div class="case-head">
+        <span class="id">BC 6</span>
+        <h2>Kontextplattform für KI-Agenten</h2>
+        <p class="lede">Unternehmen führen KI-Assistenten und eigene Agenten ein. Bei Altbeständen fehlt diesen der Kontext, oder der Code darf das Haus nicht verlassen. Codena wird zur Wissensschicht, aus der alle Agenten im Haus belegt schöpfen.</p>
+      </div>
+      <div class="block">
+        <h4>Ausprägungen</h4>
+        <div class="forms">
+          <div><span><b>Coding-Assistenten:</b> Copilot, Claude Code und Cursor fragen Codena über MCP.</span></div>
+          <div><span><b>Eigene Agenten:</b> für Test, Doku oder Betrieb, auf demselben belegten Index.</span></div>
+          <div><span><b>Governance:</b> Rechte, Protokoll und Modellwahl zentral statt je Werkzeug.</span></div>
+          <div><span><b>Kosten:</b> ein Aufruf liefert ein fertiges Antwortpaket, statt dass Agenten selbst suchen.</span></div>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="block"><h4>Was Codena dafür heute mitbringt</h4><ul><li>Lesender MCP-Server mit Belegpaket in einem Aufruf</li><li>Tokens je Nutzer, Projektrechte, Zugriffsprotokoll</li><li>Sprachmodell lokal, intern oder Cloud nach Freigabe</li><li>Sprachunabhängige Bausteine, neue Sprachen per Profil</li></ul></div>
+        <div class="block"><h4>Nutzen</h4><ul><li>KI-Assistenten werden bei Altbeständen erst brauchbar</li><li>Ein freigegebener Zugang statt Wildwuchs je Team</li><li>Weniger Tokenkosten und schwankende Ergebnisse</li></ul></div>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="block"><h4>Käufer</h4><p>CIO, KI-Programm, Plattform-Teams</p></div>
+      <div class="mk"><h4>Markt</h4><div class="big num">50,3 Mrd. $</div><div class="what">Enterprise-KI-Plattformen 2030. 2025: 14,8 Mrd. $, 27,7 % Wachstum pro Jahr.</div><div class="src">Verdantix</div></div>
+      <div class="mini"><b class="num">52,6 Mrd. $</b><span>KI-Agenten 2030, 2025: 7,8 Mrd. $.</span><div class="src">MarketsandMarkets</div></div>
+      <div class="block"><h4>Reifegrad</h4><span class="status ready">Heute einsetzbar</span><p class="gaps">Ausbau: veröffentlichte Retrieval-API, Quoten je Team (<code>O-335</code>), Helm-Charts für Kubernetes und OpenShift (<code>O-333</code>).</p></div>
+    </aside>
+  </article>
+</section>
+
+<div class="note">
+  <b>Zu den Marktzahlen</b>
+  <p>Alle Werte sind Schätzungen von Marktforschern, meist weltweit und in US-Dollar. Die Abgrenzungen unterscheiden sich stark, die Spannen zwischen Anbietern sind groß. Die Märkte überlappen sich und lassen sich nicht addieren. Sie zeigen Größe und Dynamik der Felder, in denen Codena spielt, nicht unseren erreichbaren Umsatz.</p>
+</div>
+
+<footer>
+  <div><b>Quellen</b></div>
+  <ul>
+    <li><a href="https://www.mordorintelligence.com/industry-reports/artificial-intelligence-code-tools-market" target="_blank" rel="noopener">Mordor Intelligence, AI Code Tools Market</a> · <a href="https://www.grandviewresearch.com/press-release/global-ai-code-tools-market" target="_blank" rel="noopener">Grand View Research, AI Code Tools</a></li>
+    <li><a href="https://xin-xia.github.io/publication/TSE17.pdf" target="_blank" rel="noopener">Xia et al., Measuring Program Comprehension, IEEE TSE</a></li>
+    <li><a href="https://www.gartner.com/en/newsroom/press-releases/2025-07-01-gartner-identifies-the-top-strategic-trends-in-software-engineering-for-2025-and-beyond" target="_blank" rel="noopener">Gartner, Top Strategic Trends in Software Engineering 2025</a></li>
+    <li><a href="https://www.bitkom.org/sites/main/files/2026-09/bitkom-studienbericht-arbeitsmarkt-it-fachkraefte-2026.pdf" target="_blank" rel="noopener">Bitkom, Arbeitsmarkt IT-Fachkräfte 2026</a> · <a href="https://www.bitkom.org/Presse/Presseinformation/Digitalbranche-waechst-schafft-neue-Jobs" target="_blank" rel="noopener">Bitkom, Digitalbranche wächst (IT-Services 2025)</a></li>
+    <li><a href="https://www.researchandmarkets.com/reports/5174405/application-management-services-market-2026-2030" target="_blank" rel="noopener">Research and Markets, Application Management Services</a> · <a href="https://www.marketresearchfuture.com/reports/application-management-services-market-5691" target="_blank" rel="noopener">Market Research Future, Application Management Services</a></li>
+    <li><a href="https://www.mckinsey.com/featured-insights/charts/balancing-tech-budgets-in-the-ai-era" target="_blank" rel="noopener">McKinsey, Balancing tech budgets in the AI era</a> · <a href="https://www.deloitte.com/content/dam/assets-shared/legacy/docs/insights/2022/DI_CIO-Insider_Tech-Finance-Budgets.pdf" target="_blank" rel="noopener">Deloitte, CIO Insider Tech Budgets</a></li>
+    <li><a href="https://www.marketsandmarkets.com/PressReleases/mainframe-modernization.asp" target="_blank" rel="noopener">MarketsandMarkets, Mainframe Modernization</a> · <a href="https://www.gii.co.jp/report/go1793012-mainframe-modernization-services.html" target="_blank" rel="noopener">Global Industry Analysts, Mainframe Modernization Services</a></li>
+    <li><a href="https://spectrum.ieee.org/cobol-programming-shelf-life" target="_blank" rel="noopener">IEEE Spectrum, COBOL</a> · <a href="https://analyticsindiamag.com/developers-corner/why-legacy-systems-still-need-cobol/" target="_blank" rel="noopener">Analytics India Magazine (Micro-Focus-Erhebung)</a></li>
+    <li><a href="https://www.marketsandmarkets.com/PressReleases/ai-for-customer-service.asp" target="_blank" rel="noopener">MarketsandMarkets, AI for Customer Service</a></li>
+    <li><a href="https://www.marketsandmarkets.com/PressReleases/europe-enterprise-governance-risk-compliance.asp" target="_blank" rel="noopener">MarketsandMarkets, Europe eGRC</a> · <a href="https://research.verdantix.com/insights/press-release/geopolitical-shocks-and-ai-risks-push-grc-software-market-towards--11-billion-as-legacy-risk-tools-struggle-to-keep-pace" target="_blank" rel="noopener">Verdantix, GRC Software</a></li>
+    <li><a href="https://www.verdantix.com/insights/blog/the-enterprise-ai-platform-market-will-surpass--50-billion-in-2030" target="_blank" rel="noopener">Verdantix, Enterprise AI Platforms</a> · <a href="https://marketsandmarkets.com/PressReleases/ai-agents.asp" target="_blank" rel="noopener">MarketsandMarkets, AI Agents</a></li>
+  </ul>
+  <div>Codena-Funktionen und Reifegrad: Produktinformation November 2026, <code>docs/TODO.md</code>, Vergleich Codena und kapa.ai vom 08.12.2026. IDs mit <code>O-</code> verweisen auf <code>docs/TODO.md</code>.</div>
+</footer>
+
+</div>
