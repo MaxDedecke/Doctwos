@@ -121,7 +121,7 @@ td .tag { margin: 0 3px 3px 0; }
 .motion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .motion ul { font-size: 0.82rem; }
 .icp { display: grid; gap: 6px; counter-reset: k; }
-.icp div { font-size: 0.82rem; padding-left: 26px; position: relative; }
+.icp div { font-size: 0.82rem; padding-left: 26px; position: relative; min-height: 22px; }
 .icp div::before { counter-increment: k; content: counter(k); position: absolute; left: 0; top: 1px; width: 18px; height: 18px; border: 1px solid var(--border); border-radius: 4px; font-family: var(--f-mono); font-size: 0.6rem; display: grid; place-items: center; color: var(--fg-muted); }
 
 /* Roadmap */
@@ -321,7 +321,7 @@ footer code { font-family: var(--f-mono); font-size: 0.9em; }
         <tr><td class="seg">Eigene Delivery<span>Start Q1 2027</span></td><td>Entwicklungs- und Betriebsteams mit COBOL- und Java-Beständen, KI-Assistenten sollen produktiv werden</td><td><span class="tag c1">BC 1</span><span class="tag c6">BC 6</span></td><td>Leitung der Delivery-Einheiten</td><td>3 bis 5 Teams produktiv, gemessene Wirkung als Referenz</td></tr>
         <tr><td class="seg">Öffentlicher Sektor<span>Start Q1 2027</span></td><td>Renten-, Sozial- und Steuerverfahren, Fachkräftemangel, Verfahrensablösung, strenge Datenhoheit</td><td><span class="tag c1">BC 1</span><span class="tag c6">BC 6</span><span class="tag c3">BC 3</span></td><td>Laufende Evaluation, bestehende Rahmenverträge</td><td>Evaluation in Discovery überführt, 2 bis 3 Lizenzkunden</td></tr>
         <tr><td class="seg">Banken und Rechenzentralen<span>Start Q2 2027</span></td><td>Größte COBOL-Bestände, DORA, eigene KI-Programme, wenige Türen mit großen Beständen dahinter</td><td><span class="tag c1">BC 1</span><span class="tag c6">BC 6</span><span class="tag c5">BC 5</span></td><td>Accountteams mit Bestandskunden</td><td>3 bis 4 Discoveries, 2 bis 3 Lizenzkunden</td></tr>
-        <tr><td class="seg">Versicherungen<span>Start Q3 2027</span></td><td>Bestandsführung über Jahrzehnte, Bestandsmigrationen, Fachlogik von damals ist heute bindend</td><td><span class="tag c1">BC 1</span><span class="tag c6">BC 6</span><span class="tag c3">BC 3</span></td><td>Accountteams, Modernisierungsangebote</td><td>2 Discoveries, 1 bis 2 Lizenzkunden</td></tr>
+        <tr><td class="seg">Versicherungen<span>Start Q3 2027</span></td><td>Bestandsführung über Jahrzehnte, Bestandsmigrationen, Fachlogik von damals ist heute bindend</td><td><span class="tag c1">BC 1</span><span class="tag c6">BC 6</span><span class="tag c3">BC 3</span></td><td>Accountteams, Modernisierungs&shy;angebote</td><td>2 Discoveries, 1 bis 2 Lizenzkunden</td></tr>
       </tbody>
     </table>
   </div>
@@ -388,7 +388,7 @@ footer code { font-family: var(--f-mono); font-size: 0.9em; }
 
       <div class="lane">Angebot</div>
       <div class="bar cn span1"><i>Grundlagen</i>Messkonzept, Demo-Bestand, Preislogik</div>
-      <div class="bar cn span1"><i>Paket</i>Leistungsbeschreibung Discovery, Lizenzvertrag, Sicherheitspaket</div>
+      <div class="bar cn span1"><i>Paket</i>Leistungs&shy;beschreibung Discovery, Lizenzvertrag, Sicherheitspaket</div>
       <div class="bar cn span2"><i>Referenz</i>Einführungspaket, erster externer Referenzfall</div>
       <div class="bar cn span2"><i>Ausbau</i>Partnermodell prüfen; Entscheidung gehostete Variante</div>
 
