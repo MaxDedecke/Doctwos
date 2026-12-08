@@ -126,14 +126,15 @@ td .tag { margin: 0 3px 3px 0; }
 
 /* Roadmap */
 .roadbox { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); padding: 18px; }
-.gantt { display: grid; grid-template-columns: 8.5rem repeat(6, minmax(0, 1fr)); gap: 6px; min-width: 880px; }
+.gantt { display: grid; grid-template-columns: 7rem repeat(6, minmax(0, 1fr)); gap: 6px; min-width: 960px; }
 .gantt .q { font-family: var(--f-mono); font-size: 0.62rem; letter-spacing: 0.08em; color: var(--fg-muted); text-transform: uppercase; padding: 0 4px 4px; border-bottom: 1px solid var(--line); }
 .gantt .q.y28 { color: var(--fg); }
 .gantt .lane { font-family: var(--f-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-muted); padding-top: 8px; }
-.phase { border-radius: var(--r); padding: 8px 10px; background: var(--fg); color: var(--surface); display: grid; gap: 1px; }
+.phase { border-radius: var(--r); padding: 8px 10px; background: var(--fg); color: var(--surface); display: grid; gap: 1px; min-width: 0; }
 .phase b { font-family: var(--f-display); font-size: 0.86rem; }
 .phase span { font-size: 0.68rem; color: var(--border); }
-.bar { border-radius: var(--r); padding: 8px 10px; background: var(--ca-soft); border: 1px solid var(--ca); font-size: 0.74rem; line-height: 1.4; display: grid; gap: 3px; align-content: start; min-width: 0; }
+.bar { border-radius: var(--r); padding: 8px 10px; background: var(--ca-soft); border: 1px solid var(--ca); font-size: 0.74rem; line-height: 1.4; display: grid; gap: 3px; align-content: start; min-width: 0; overflow: hidden; }
+.bar, .phase, .rung, .card, .ms, td { overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
 .bar i { font-style: normal; font-family: var(--f-mono); font-size: 0.58rem; color: var(--ca-strong); letter-spacing: 0.04em; }
 .span1 { grid-column: span 1; } .span2 { grid-column: span 2; }
 .milestones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -198,7 +199,7 @@ footer code { font-family: var(--f-mono); font-size: 0.9em; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
-<div class="wrap">
+<div class="wrap" lang="de">
 
 <header class="top">
   <div class="logo" role="img" aria-label="Codena"><svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
@@ -317,10 +318,10 @@ footer code { font-family: var(--f-mono); font-size: 0.9em; }
     <table>
       <thead><tr><th>Segment</th><th>Anlass beim Kunden</th><th>Einstieg</th><th>Türöffner</th><th>Ziel in 18 Monaten</th></tr></thead>
       <tbody>
-        <tr><td class="seg">Eigene Delivery<span>Start Q1 2027</span></td><td>Entwicklungs- und Betriebsteams mit COBOL- und Java-Beständen, KI-Assistenten sollen produktiv werden</td><td><span class="tag c1">BC 1</span><span class="tag c6">BC 6</span></td><td>Leitung der Delivery-Einheiten</td><td>2 bis 3 Teams produktiv, gemessene Wirkung als Referenz</td></tr>
-        <tr><td class="seg">Öffentlicher Sektor<span>Start Q1 2027</span></td><td>Renten-, Sozial- und Steuerverfahren, Fachkräftemangel, Verfahrensablösung, strenge Datenhoheit</td><td><span class="tag c1">BC 1</span><span class="tag c6">BC 6</span><span class="tag c3">BC 3</span></td><td>Laufende Evaluation, bestehende Rahmenverträge</td><td>Evaluation in Discovery überführt, erster Lizenzvertrag</td></tr>
-        <tr><td class="seg">Banken und Rechenzentralen<span>Start Q2 2027</span></td><td>Größte COBOL-Bestände, DORA, eigene KI-Programme, wenige Türen mit großen Beständen dahinter</td><td><span class="tag c1">BC 1</span><span class="tag c6">BC 6</span><span class="tag c5">BC 5</span></td><td>Accountteams mit Bestandskunden</td><td>1 bis 2 Discoveries, 1 Lizenzkunde</td></tr>
-        <tr><td class="seg">Versicherungen<span>Start Q3 2027</span></td><td>Bestandsführung über Jahrzehnte, Bestandsmigrationen, Fachlogik von damals ist heute bindend</td><td><span class="tag c1">BC 1</span><span class="tag c6">BC 6</span><span class="tag c3">BC 3</span></td><td>Accountteams, Modernisierungsangebote</td><td>1 Discovery, Pipeline für 2028</td></tr>
+        <tr><td class="seg">Eigene Delivery<span>Start Q1 2027</span></td><td>Entwicklungs- und Betriebsteams mit COBOL- und Java-Beständen, KI-Assistenten sollen produktiv werden</td><td><span class="tag c1">BC 1</span><span class="tag c6">BC 6</span></td><td>Leitung der Delivery-Einheiten</td><td>3 bis 5 Teams produktiv, gemessene Wirkung als Referenz</td></tr>
+        <tr><td class="seg">Öffentlicher Sektor<span>Start Q1 2027</span></td><td>Renten-, Sozial- und Steuerverfahren, Fachkräftemangel, Verfahrensablösung, strenge Datenhoheit</td><td><span class="tag c1">BC 1</span><span class="tag c6">BC 6</span><span class="tag c3">BC 3</span></td><td>Laufende Evaluation, bestehende Rahmenverträge</td><td>Evaluation in Discovery überführt, 2 bis 3 Lizenzkunden</td></tr>
+        <tr><td class="seg">Banken und Rechenzentralen<span>Start Q2 2027</span></td><td>Größte COBOL-Bestände, DORA, eigene KI-Programme, wenige Türen mit großen Beständen dahinter</td><td><span class="tag c1">BC 1</span><span class="tag c6">BC 6</span><span class="tag c5">BC 5</span></td><td>Accountteams mit Bestandskunden</td><td>3 bis 4 Discoveries, 2 bis 3 Lizenzkunden</td></tr>
+        <tr><td class="seg">Versicherungen<span>Start Q3 2027</span></td><td>Bestandsführung über Jahrzehnte, Bestandsmigrationen, Fachlogik von damals ist heute bindend</td><td><span class="tag c1">BC 1</span><span class="tag c6">BC 6</span><span class="tag c3">BC 3</span></td><td>Accountteams, Modernisierungsangebote</td><td>2 Discoveries, 1 bis 2 Lizenzkunden</td></tr>
       </tbody>
     </table>
   </div>
@@ -345,7 +346,7 @@ footer code { font-family: var(--f-mono); font-size: 0.9em; }
     <div class="card">
       <h4>Kanäle</h4>
       <ul>
-        <li><b>Bestehende Accounts:</b> Accountteams stellen drei Qualifizierungsfragen im ohnehin laufenden Gespräch</li>
+        <li><b>Bestehende Accounts:</b> Accountteams stellen die Qualifizierungsfragen im ohnehin laufenden Gespräch</li>
         <li><b>Delivery als Multiplikator:</b> Teams, die Codena selbst nutzen, bringen es in ihre Kundenprojekte</li>
         <li><b>Modernisierungsangebote:</b> Discovery als fester Baustein jedes Angebots</li>
         <li><b>Fachöffentlichkeit:</b> Vorträge und Anwendertreffen mit dem internen Referenzfall</li>
@@ -376,18 +377,18 @@ footer code { font-family: var(--f-mono); font-size: 0.9em; }
       <div class="lane">Phase</div>
       <div class="phase span1"><b>1 · Beweisen</b><span>intern messen</span></div>
       <div class="phase span1"><b>2 · Paketieren</b><span>Angebot fertig</span></div>
-      <div class="phase span2"><b>3 · Erste Kunden</b><span>Discoveries, erste Lizenz</span></div>
+      <div class="phase span2"><b>3 · Erste Kunden</b><span>Discoveries, erste Lizenzen</span></div>
       <div class="phase span2"><b>4 · Wiederholen</b><span>Lizenzen, Ausbau der Fälle</span></div>
 
       <div class="lane">Markt</div>
-      <div class="bar c1 span1"><i>BC 1 · BC 6</i>2 bis 3 eigene Teams produktiv; Evaluation öffentlicher Sektor fortführen</div>
-      <div class="bar c1 span1"><i>BC 1 · BC 6</i>Erste externe Discovery im öffentlichen Sektor; 15 Accounts qualifiziert</div>
-      <div class="bar c1 span2"><i>BC 1 · BC 6</i>Discoveries bei Bank oder Rechenzentrale und Versicherung; erster Lizenzvertrag</div>
-      <div class="bar c3 span2"><i>BC 2 · BC 3 · BC 5</i>3 bis 4 Lizenzkunden; Ausbau auf Übernahme, Modernisierung, Compliance</div>
+      <div class="bar c1 span1"><i>BC 1 · BC 6</i>3 bis 5 eigene Teams produktiv; Evaluation öffentlicher Sektor fortführen</div>
+      <div class="bar c1 span1"><i>BC 1 · BC 6</i>Erste externe Discoveries im öffentlichen Sektor; 15 Accounts qualifiziert</div>
+      <div class="bar c1 span2"><i>BC 1 · BC 6</i>Discoveries bei Banken, Rechenzentralen und Versicherungen; erste 3 Lizenzverträge</div>
+      <div class="bar c3 span2"><i>BC 2 · BC 3 · BC 5</i>6 bis 8 Lizenzkunden; Ausbau auf Übernahme, Modernisierung, Compliance</div>
 
       <div class="lane">Angebot</div>
       <div class="bar cn span1"><i>Grundlagen</i>Messkonzept, Demo-Bestand, Preislogik</div>
-      <div class="bar cn span1"><i>Paket</i>Discovery-Leistungsbeschreibung, Lizenzvertrag, Sicherheitspaket</div>
+      <div class="bar cn span1"><i>Paket</i>Leistungsbeschreibung Discovery, Lizenzvertrag, Sicherheitspaket</div>
       <div class="bar cn span2"><i>Referenz</i>Einführungspaket, erster externer Referenzfall</div>
       <div class="bar cn span2"><i>Ausbau</i>Partnermodell prüfen; Entscheidung gehostete Variante</div>
 
@@ -398,7 +399,7 @@ footer code { font-family: var(--f-mono); font-size: 0.9em; }
       <div class="bar c4 span2"><i>BC 4 · BC 5</i>Chat-Bot und Intranet-Widget; Nachweisberichte für Prüfer</div>
 
       <div class="lane">Organisation</div>
-      <div class="bar cn span1"><i>Team</i>Kernteam auf 2 FTE</div>
+      <div class="bar cn span1"><i>Team</i>Kernteam auf 2,5 FTE</div>
       <div class="bar cn span1"><i>Vertrieb</i>Accountteams befähigt</div>
       <div class="bar cn span2"><i>Delivery</i>Delivery-Team für Discoveries geschult</div>
       <div class="bar cn span2"><i>Skalierung</i>Ausbau nach Nachfrage</div>
@@ -407,8 +408,8 @@ footer code { font-family: var(--f-mono); font-size: 0.9em; }
   <div class="milestones">
     <div class="ms"><span class="when">Ende März 2027</span><b>M1 · Wirkung belegt</b><ul><li>Intern gemessen: Zeit pro Frage, Einarbeitung</li><li>Go für externes Angebot</li></ul></div>
     <div class="ms"><span class="when">Ende Juni 2027</span><b>M2 · Angebot verkaufbar</b><ul><li>Discovery mit Festpreis und Lizenzoption</li><li>Erste externe Discovery unterschrieben</li></ul></div>
-    <div class="ms"><span class="when">Ende Dezember 2027</span><b>M3 · Erste Lizenz</b><ul><li>Mindestens 1 Lizenzvertrag</li><li>3 abgeschlossene Discoveries</li></ul></div>
-    <div class="ms"><span class="when">Ende Juni 2028</span><b>M4 · Wiederholbar</b><ul><li>3 bis 4 Lizenzkunden</li><li>Zweiter Kunde ohne Sonderaufwand</li></ul></div>
+    <div class="ms"><span class="when">Ende Dezember 2027</span><b>M3 · Erste Lizenzen</b><ul><li>Mindestens 3 Lizenzverträge</li><li>5 abgeschlossene Discoveries</li></ul></div>
+    <div class="ms"><span class="when">Ende Juni 2028</span><b>M4 · Wiederholbar</b><ul><li>6 bis 8 Lizenzkunden, 1 Mio. € wiederkehrend</li><li>Neue Kunden ohne Sonderaufwand</li></ul></div>
   </div>
 </section>
 
@@ -416,13 +417,13 @@ footer code { font-family: var(--f-mono); font-size: 0.9em; }
   <div class="sec-head">
     <div class="kicker">Ziele bis Juni 2028</div>
     <h2 id="ziele">Woran wir uns messen</h2>
-    <p class="muted">Abgeleitet aus dem Drei-Jahres-Ziel der Offering-Validierung (6 bis 10 Kunden). Planwerte, keine Zusagen.</p>
+    <p class="muted">Bewusst ehrgeizig: Das Drei-Jahres-Ziel der Offering-Validierung (6 bis 10 Kunden) wollen wir weitgehend schon nach 18 Monaten erreichen. Planwerte, keine Zusagen.</p>
   </div>
   <div class="targets">
-    <div><span class="big num">15</span><p>qualifizierte Accounts in der Pipeline</p></div>
-    <div><span class="big num">5–6</span><p>bezahlte Discoveries abgeschlossen</p></div>
-    <div><span class="big num">3–4</span><p>Lizenzkunden mit Codena-Abo</p></div>
-    <div><span class="big num">0,3–0,5 Mio. €</span><p>wiederkehrender Lizenzumsatz pro Jahr, dazu Serviceumsatz aus Discovery und Einführung</p></div>
+    <div><span class="big num">25</span><p>qualifizierte Accounts in der Pipeline</p></div>
+    <div><span class="big num">8–10</span><p>bezahlte Discoveries abgeschlossen</p></div>
+    <div><span class="big num">6–8</span><p>Lizenzkunden mit Codena-Abo</p></div>
+    <div><span class="big num">1 Mio. €</span><p>wiederkehrender Lizenzumsatz pro Jahr, dazu Serviceumsatz aus Discovery und Einführung</p></div>
   </div>
 </section>
 
@@ -433,9 +434,9 @@ footer code { font-family: var(--f-mono); font-size: 0.9em; }
       <table>
         <tbody>
           <tr><td>Produkt und Entwicklung, durchgehend dieselbe Verantwortung</td><td class="fte">1,5 FTE</td></tr>
-          <tr><td>Presales und Solution-Beratung für Demos und Discoveries</td><td class="fte">0,5 FTE</td></tr>
-          <tr><td>Delivery in Discoveries und Einführungen, ab Phase 2</td><td class="fte">0,5 FTE</td></tr>
-          <tr><td>Vertrieb als Türöffner in den Accountteams</td><td class="fte">0,2 FTE</td></tr>
+          <tr><td>Presales und Solution-Beratung für Demos und Discoveries</td><td class="fte">1,0 FTE</td></tr>
+          <tr><td>Delivery in Discoveries und Einführungen, ab Phase 2</td><td class="fte">1,0 FTE</td></tr>
+          <tr><td>Vertrieb als Türöffner in den Accountteams</td><td class="fte">0,5 FTE</td></tr>
           <tr><td>Sachmittel: GPU-Kapazität für Demo und Pilot, Pentest</td><td class="fte">niedrig 5-stellig</td></tr>
         </tbody>
       </table>
@@ -459,10 +460,10 @@ footer code { font-family: var(--f-mono); font-size: 0.9em; }
     <h2 id="entscheidungen">Was das Management entscheiden muss</h2>
   </div>
   <div class="asks">
-    <div><b>Interner Einsatz</b>Freigabe für 2 bis 3 Delivery-Teams ab Januar 2027, mit Messkonzept.</div>
-    <div><b>Ressourcen</b>Kernteam 2 FTE und Sachmittel für 18 Monate.</div>
+    <div><b>Interner Einsatz</b>Freigabe für 3 bis 5 Delivery-Teams ab Januar 2027, mit Messkonzept.</div>
+    <div><b>Ressourcen</b>Rund 4 FTE über alle Rollen und Sachmittel für 18 Monate.</div>
     <div><b>Portfolioelement</b>Discovery und Codena-Abo als offizielles Angebot mit Preisrahmen.</div>
-    <div><b>Accountliste</b>15 Zielaccounts in den vier Segmenten benennen, mit verantwortlichem Accountteam.</div>
+    <div><b>Accountliste</b>25 Zielaccounts in den vier Segmenten benennen, mit verantwortlichem Accountteam.</div>
   </div>
 </section>
 
