@@ -1,0 +1,455 @@
+<title>Codena und kapa.ai</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: ruhige Arbeitsfläche, ein Raster, Fazit vor Detail. Tokens nach Codena-Designleitlinie. */
+:root {
+  --canvas: #F5F1E7;
+  --surface: #FFFFFF;
+  --ink: #171F1B;
+  --ink-muted: #5B6359;
+  --ink-faint: #8A9088;
+  --line: #DDD7C9;
+  --signal: #E4002B;
+  --signal-soft: #F6C9D1;
+  --signal-softer: #FBE5E9;
+  --trace: #0064D2;
+  --rival: #6E6A5E;
+  --ok: #1F7A4A;
+  --warn: #B26B00;
+  --none: #B9B3A5;
+  --f-display: 'Space Grotesk', system-ui, sans-serif;
+  --f-body: 'Archivo', system-ui, sans-serif;
+  --f-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas: #0F1A1C; --surface: #16252A; --ink: #ECEAE3; --ink-muted: #A9B2AC; --ink-faint: #7C8783;
+    --line: #2A3B40; --signal: #FF4D6A; --signal-soft: #7A2333; --signal-softer: #3A1E26; --trace: #5AA2FF;
+    --rival: #B8B2A2; --ok: #4CC38A; --warn: #E3A443; --none: #4A5A5E; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --canvas: #0F1A1C; --surface: #16252A; --ink: #ECEAE3; --ink-muted: #A9B2AC; --ink-faint: #7C8783;
+  --line: #2A3B40; --signal: #FF4D6A; --signal-soft: #7A2333; --signal-softer: #3A1E26; --trace: #5AA2FF;
+  --rival: #B8B2A2; --ok: #4CC38A; --warn: #E3A443; --none: #4A5A5E; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--canvas); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.05; font-weight: 700; }
+h2 { font-size: 1.55rem; font-weight: 600; }
+h3 { font-size: 1.08rem; font-weight: 600; }
+p { margin: 0; }
+.kicker { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted); }
+.lead { font-size: 1.08rem; max-width: 68ch; color: var(--ink); }
+.muted { color: var(--ink-muted); }
+.small { font-size: 0.86rem; }
+code, .mono { font-family: var(--f-mono); font-size: 0.85em; }
+section { display: grid; gap: 20px; min-width: 0; }
+.sec-head { display: grid; gap: 6px; max-width: 75ch; }
+
+header.top { display: grid; gap: 18px; border-bottom: 1px solid var(--line); padding-bottom: 32px; }
+.brandline { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.brandline .vs { font-family: var(--f-mono); font-size: 0.9rem; color: var(--ink-faint); }
+.c-name { color: var(--signal); }
+.k-name { color: var(--rival); }
+
+/* Fazit */
+.verdicts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.verdict { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 20px; display: grid; gap: 10px; align-content: start; }
+.verdict .tag { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; justify-self: start; }
+.tag.yes { color: var(--ok); border: 1px solid var(--ok); }
+.tag.soon { color: var(--warn); border: 1px solid var(--warn); }
+.tag.later { color: var(--ink-muted); border: 1px solid var(--ink-faint); }
+.verdict p { font-size: 0.93rem; }
+
+/* Abdeckungsdiagramm */
+.chart { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 22px 22px 14px; display: grid; gap: 18px; }
+.chart-row { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: center; }
+.chart-row .lbl { font-weight: 600; font-size: 0.92rem; }
+.chart-row .lbl span { display: block; font-weight: 400; color: var(--ink-muted); font-size: 0.8rem; }
+.track { position: relative; height: 30px; background: repeating-linear-gradient(to right, transparent 0, transparent calc(25% - 1px), var(--line) calc(25% - 1px), var(--line) 25%); border-left: 1px solid var(--line); }
+.seg { position: absolute; top: 6px; height: 18px; }
+.seg.h0 { background: var(--signal); }
+.seg.h1 { background: var(--signal-soft); }
+.seg.h2 { background: var(--signal-softer); border: 1px dashed var(--signal-soft); }
+.seg.h3 { background: transparent; border: 1px dashed var(--signal-soft); }
+.kmark { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 2px solid var(--rival); }
+.kmark::after { content: attr(data-v); position: absolute; top: -18px; left: -14px; font-family: var(--f-mono); font-size: 0.7rem; color: var(--rival); white-space: nowrap; }
+.vals { display: flex; gap: 14px; flex-wrap: wrap; font-family: var(--f-mono); font-size: 0.74rem; color: var(--ink-muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.vals b { color: var(--ink); font-weight: 500; }
+.axis { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; }
+.axis .ticks { position: relative; height: 16px; font-family: var(--f-mono); font-size: 0.68rem; color: var(--ink-faint); }
+.axis .ticks span { position: absolute; transform: translateX(-50%); }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.8rem; color: var(--ink-muted); border-top: 1px solid var(--line); padding-top: 12px; }
+.legend i { display: inline-block; width: 14px; height: 10px; vertical-align: -1px; margin-right: 6px; }
+.legend .l0 { background: var(--signal); } .legend .l1 { background: var(--signal-soft); }
+.legend .l2 { background: var(--signal-softer); border: 1px dashed var(--signal-soft); } .legend .l3 { border: 1px dashed var(--signal-soft); }
+.legend .lk { width: 0; height: 12px; border-left: 2px solid var(--rival); }
+
+/* Ansatz */
+.approach { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.approach > div { border-top: 3px solid var(--rival); background: var(--surface); border-radius: 0 0 8px 8px; padding: 18px 20px; display: grid; gap: 8px; align-content: start; border-left: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.approach > div.cod { border-top-color: var(--signal); }
+.approach ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 0.93rem; }
+
+/* Klären */
+.ask { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; counter-reset: q; }
+.ask div { padding-left: 34px; position: relative; font-size: 0.93rem; }
+.ask div::before { counter-increment: q; content: counter(q); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border: 1px solid var(--ink-faint); border-radius: 50%; font-family: var(--f-mono); font-size: 0.72rem; display: grid; place-items: center; color: var(--ink-muted); }
+
+/* Tabelle */
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls .clabel { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); margin-right: 4px; }
+.chip { font: inherit; font-size: 0.86rem; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; transition: border-color 140ms, background 140ms; }
+.chip:hover { border-color: var(--ink-faint); }
+.chip[aria-pressed="true"] { border-color: var(--signal); background: var(--signal-softer); }
+.chip:focus-visible { outline: 2px solid var(--trace); outline-offset: 2px; }
+.sep { width: 1px; height: 22px; background: var(--line); margin: 0 6px; }
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: 0.89rem; }
+th, td { text-align: left; vertical-align: top; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+thead th { font-family: var(--f-mono); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); background: var(--canvas); position: sticky; top: 0; }
+tr.group td { font-family: var(--f-display); font-weight: 600; font-size: 0.95rem; background: var(--canvas); padding-top: 16px; }
+td.crit { font-weight: 600; width: 19%; }
+td.crit .sc { display: block; font-family: var(--f-mono); font-weight: 400; font-size: 0.68rem; color: var(--ink-faint); margin-top: 4px; letter-spacing: 0.04em; }
+td.k, td.c { width: 30%; }
+td.p { width: 21%; }
+.lv { display: flex; gap: 8px; align-items: flex-start; }
+.dot { flex: none; width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; border: 2px solid var(--none); }
+.dot.l2 { background: var(--ok); border-color: var(--ok); }
+.dot.l1 { background: linear-gradient(90deg, var(--warn) 50%, transparent 50%); border-color: var(--warn); }
+.dot.l0 { background: transparent; border-color: var(--none); }
+.hz { display: inline-block; font-family: var(--f-mono); font-size: 0.7rem; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--signal); color: var(--signal); margin-bottom: 4px; }
+.hz.n { border-color: var(--line); color: var(--ink-faint); }
+tr.ahead td.c { box-shadow: inset 3px 0 0 var(--signal); }
+.tnote { font-size: 0.8rem; color: var(--ink-muted); }
+
+/* Roadmap */
+.roadmap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.hcol { display: grid; gap: 12px; align-content: start; }
+.hcol > header { display: grid; gap: 4px; padding-bottom: 10px; border-bottom: 2px solid var(--signal); }
+.hcol.h2c > header { border-bottom-color: var(--signal-soft); }
+.hcol.h3c > header { border-bottom: 2px dashed var(--ink-faint); }
+.item { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 6px; }
+.item p { font-size: 0.88rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-family: var(--f-mono); font-size: 0.7rem; color: var(--ink-muted); }
+.meta .eff { color: var(--ink); }
+
+.twocol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.plain { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; display: grid; gap: 10px; align-content: start; }
+.plain ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 0.92rem; }
+
+footer { border-top: 1px solid var(--line); padding-top: 20px; display: grid; gap: 10px; font-size: 0.84rem; color: var(--ink-muted); }
+footer ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+footer a { color: var(--trace); }
+
+@media (max-width: 860px) {
+  .verdicts, .roadmap, .approach, .twocol, .ask { grid-template-columns: minmax(0, 1fr); }
+  .chart-row, .axis { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .axis > div:first-child { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="kicker">Wettbewerbsvergleich · Stand 08.12.2026</div>
+  <div class="brandline"><h1><span class="c-name">Codena</span> und <span class="k-name">kapa.ai</span></h1></div>
+  <p class="lead">Ein Kunde setzt kapa.ai ein, Codena soll an seine Stelle treten. Diese Übersicht zeigt, was Codena heute schon abdeckt, wo kapa.ai vorne liegt und welche Ausbaustufen die Lücke schließen. Sie dient dem Management zur Einschätzung und der Entwicklung als grobe Richtung.</p>
+</header>
+
+<section>
+  <div class="sec-head">
+    <div class="kicker">Fazit</div>
+    <h2>Die Antwort hängt davon ab, wofür der Kunde kapa.ai nutzt</h2>
+    <p class="muted">Beide Systeme beantworten Fragen mit Quellen. kapa.ai ist ein gehosteter Assistent für Dokumentation und Kundensupport. Codena versteht den Quellcode selbst und läuft im eigenen Rechenzentrum. Je nach Einsatz fällt der Vergleich deshalb sehr unterschiedlich aus.</p>
+  </div>
+  <div class="verdicts" id="verdicts"></div>
+
+  <div class="chart" role="img" aria-label="Abdeckung der Vergleichskriterien je Einsatzszenario: kapa.ai heute gegen Codena heute und nach den Ausbaustufen">
+    <div class="axis"><div></div><div class="ticks"><span style="left:0%">0 %</span><span style="left:25%">25</span><span style="left:50%">50</span><span style="left:75%">75</span><span style="left:100%">100 %</span></div></div>
+    <div id="chartRows" style="display:grid;gap:22px"></div>
+    <div class="legend">
+      <span><i class="l0"></i>Codena heute</span>
+      <span><i class="l1"></i>+ Horizont 1</span>
+      <span><i class="l2"></i>+ Horizont 2</span>
+      <span><i class="l3"></i>+ Horizont 3</span>
+      <span><i class="lk"></i>kapa.ai heute</span>
+    </div>
+  </div>
+  <p class="tnote">So ist gerechnet: Für jedes Szenario zählen nur die Kriterien der Vergleichstabelle, die dort eine Rolle spielen. Voll erfüllt zählt 1, teilweise 0,5, fehlt 0. Die Kriterien sind ungewichtet und eine eigene Einschätzung. kapa.ai ist nach öffentlichen Angaben bewertet, nicht im Test.</p>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="kicker">Vor dem Angebot klären</div>
+    <h2>Vier Fragen an den Kunden</h2>
+  </div>
+  <div class="ask">
+    <div><b>Wer fragt?</b> Entwicklerinnen und Entwickler, interne Fachbereiche oder externe Kunden über eine Website oder ein Helpdesk?</div>
+    <div><b>Welche Quellen hängen an kapa.ai?</b> Nur Dokumentation und Tickets, oder auch Quellcode? Welche Systeme genau (Confluence, SharePoint, Zendesk, Slack)?</div>
+    <div><b>Über welche Kanäle wird gefragt?</b> Widget auf einer Website, Slack oder Teams, Helpdesk, IDE oder KI-Agenten über MCP?</div>
+    <div><b>Was stört heute?</b> Datenhoheit und Cloud-Freigabe, fehlendes Code-Verständnis, Kosten, oder Antwortqualität bei Altsystemen?</div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="kicker">Ansatz</div>
+    <h2>Zwei Produkte mit unterschiedlichem Kern</h2>
+  </div>
+  <div class="approach">
+    <div>
+      <h3 class="k-name">kapa.ai</h3>
+      <ul>
+        <li>Gehosteter Dienst (US- oder EU-Region), kein belegter Eigenbetrieb</li>
+        <li>Liest Dokumentation, Tickets, Foren und Chats über 20+ Konnektoren</li>
+        <li>Quellcode wird als Text gelesen, Struktur und Aufrufe sind nicht genannt</li>
+        <li>Stark bei Kanälen: Website-Widget, Slack, Teams, Zendesk, MCP, API</li>
+        <li>Auswertung offener Fragen und fehlender Doku als eigene Funktion</li>
+        <li>Zielgruppe laut Anbieter: Supportteams von Software- und Hardwarefirmen</li>
+      </ul>
+    </div>
+    <div class="cod">
+      <h3 class="c-name">Codena</h3>
+      <ul>
+        <li>On-Premise als Standard, offline installierbar, Sprachmodell nach Wahl</li>
+        <li>Eigene Parser für COBOL, Java, JCL, BMS, Shell und JSP/XML</li>
+        <li>Belege bis zur Zeile, Aufrufgraph, Datenzugriffe und Abhängigkeiten</li>
+        <li>Wikiseiten und Tickets sind mit den Programmen verknüpft, über die sie sprechen</li>
+        <li>Geprüfte Erkenntnisse im Vier-Augen-Prinzip, Änderungspaket mit CI-Ergebnissen</li>
+        <li>Zielgruppe: Entwicklung, Betrieb, Fachbereich und Revision großer Altbestände</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="vergleich">
+  <div class="sec-head">
+    <div class="kicker">Im Detail</div>
+    <h2>Vergleich nach Kriterien</h2>
+    <p class="muted">Ein roter Rand markiert Kriterien, bei denen Codena heute vorne liegt. Die letzte Spalte nennt die Ausbaustufe, mit der Codena eine Lücke schließt.</p>
+  </div>
+  <div class="controls" role="toolbar" aria-label="Tabelle filtern">
+    <span class="clabel">Szenario</span>
+    <button class="chip" data-scen="all" aria-pressed="true" id="f-all">Alle</button>
+    <button class="chip" data-scen="d" aria-pressed="false" id="f-d">Entwicklung &amp; Wartung</button>
+    <button class="chip" data-scen="i" aria-pressed="false" id="f-i">Interner Wissensassistent</button>
+    <button class="chip" data-scen="e" aria-pressed="false" id="f-e">Externer Kundensupport</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="chip" id="f-gaps" aria-pressed="false">Nur Lücken von Codena</button>
+  </div>
+  <div class="tablebox">
+    <table>
+      <thead><tr><th>Kriterium</th><th>kapa.ai heute</th><th>Codena heute</th><th>Codena perspektivisch</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <p class="tnote" id="tcount"></p>
+</section>
+
+<section id="roadmap">
+  <div class="sec-head">
+    <div class="kicker">Was zu entwickeln wäre</div>
+    <h2>Ausbaustufen in drei Horizonten</h2>
+    <p class="muted">Ein Vorschlag, geordnet nach Nutzen für den Ersatz von kapa.ai und nach Aufwand. Die Zeiträume sind grob geschätzt. Alle Punkte bauen auf dem vorhandenen Index und dem Belegpaket (<code>answer_context</code>) auf, sodass ein neuer Kanal keine eigene Antwortlogik braucht. IDs verweisen auf <code>docs/TODO.md</code>.</p>
+  </div>
+  <div class="roadmap" id="roadmapCols"></div>
+</section>
+
+<section>
+  <div class="twocol">
+    <div class="plain">
+      <h3 class="c-name">Wo Codena vorne bleibt</h3>
+      <ul>
+        <li>Quellcode und Antworten bleiben im eigenen Rechenzentrum. Für viele Kunden mit Altbeständen ist das die Voraussetzung, nicht ein Zusatz.</li>
+        <li>Codena versteht COBOL und Java strukturell. Aufrufe, Copybooks und Feldzugriffe sind belegt, nicht aus Textähnlichkeit geraten.</li>
+        <li>Jede Aussage trägt einen Beleg bis zur Zeile. Was sich nicht belegen lässt, wird als Lücke benannt.</li>
+        <li>Teamwissen wird geprüft, an Versionen gebunden und bei Codeänderungen erneut vorgelegt.</li>
+        <li>Änderungspakete verbinden Commit, betroffene Routinen und CI-Ergebnisse. kapa.ai hat dafür kein Gegenstück.</li>
+      </ul>
+    </div>
+    <div class="plain">
+      <h3 class="k-name">Was bei kapa.ai bleibt</h3>
+      <ul>
+        <li>Kein Betriebsaufwand beim Kunden: kein GPU-Server, keine Updates, keine Sicherung.</li>
+        <li>Mehr Konnektoren für Dokumentation, Community und Helpdesk. Codena holt nur nach, was Kunden wirklich brauchen.</li>
+        <li>Fertig ausgebauter Kundensupport mit Widget, Helpdesk-Entwürfen und Entlastungsmessung.</li>
+        <li>SOC-2-Bericht und breite Referenzkundenbasis. Codena belegt Sicherheit über Eigenbetrieb, SBOM und künftig Pentest.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div><b>Quellen kapa.ai</b> (öffentlich, abgerufen Dezember 2026; nicht im Test geprüft):</div>
+  <ul>
+    <li><a href="https://www.kapa.ai/" target="_blank" rel="noopener">kapa.ai, Startseite und FAQ</a></li>
+    <li><a href="https://www.kapa.ai/solutions/agents" target="_blank" rel="noopener">kapa.ai, Knowledge Retrieval for AI Agents</a></li>
+    <li><a href="https://myaskai.com/blog/kapa-ai-complete-guide-2026" target="_blank" rel="noopener">My AskAI, Kapa AI Complete Guide 2026</a> (Wettbewerber von kapa.ai, mit Vorsicht zu lesen)</li>
+    <li><a href="https://scored.tools/blog/kapa-ai-review-2026/" target="_blank" rel="noopener">scored.tools, Kapa.ai Review 2026</a></li>
+  </ul>
+  <div><b>Quellen Codena:</b> Produktinformation (November 2026), <code>docs/TODO.md</code>, <code>docs/DRV_ABGLEICH.md</code>, <code>docs/MAINFRAME_KOMPATIBILITAET.md</code>, Codestand <code>develop</code> vom 08.12.2026.</div>
+  <div>Angaben zu kapa.ai mit „nicht belegt“ heißen: in den öffentlichen Quellen nicht genannt. Das kann sich ändern oder auf Nachfrage anders aussehen.</div>
+</footer>
+
+</div>
+
+<script>
+const SCEN = {
+  d: { name: 'Entwicklung & Wartung', sub: 'Intern, Fokus Quellcode' },
+  i: { name: 'Interner Wissensassistent', sub: 'Alle Fachbereiche, Doku und Code' },
+  e: { name: 'Externer Kundensupport', sub: 'Website, Helpdesk, Endkunden' }
+};
+const VERDICT = {
+  d: { tag: 'yes', tagText: 'Heute Alternative', text: 'Codena deckt diesen Einsatz heute schon besser ab als kapa.ai. Der Vorsprung liegt im Code-Verständnis, in Zeilenbelegen und im Eigenbetrieb.' },
+  i: { tag: 'soon', tagText: 'Mit Horizont 1–2', text: 'Heute ein Teilersatz. Es fehlen vor allem Teams/Slack, einige Doku-Quellen und die Auswertung offener Fragen. Nach Horizont 1 knapp dahinter, nach Horizont 2 vorne.' },
+  e: { tag: 'later', tagText: 'Produktentscheidung', text: 'Heute keine Alternative. Widget, Helpdesk und Entlastungsmessung fehlen. Das ist kapa.ais Kerngeschäft und für Codena eine bewusste Erweiterung des Produktfokus (Horizont 3).' }
+};
+const GROUPS = ['Betrieb und Datenhoheit', 'Wissensquellen', 'Antworten und Verständnis', 'Zugänge', 'Auswertung'];
+// k/c: 2 voll, 1 teilweise, 0 fehlt. h: Horizont, nach dem Codena voll abdeckt. s: relevante Szenarien.
+const ROWS = [
+  { g: 0, t: 'Eigenbetrieb, Daten bleiben im Haus', s: 'die', k: 0, kt: 'Gehosteter Dienst mit US- oder EU-Region. Eigenbetrieb wird in der FAQ gefragt, aber nicht belegt. Zero Data Retention bei den LLM-Anbietern.', c: 2, ct: 'On-Premise als Standard, containerisiert, auch offline. Quellcode verlässt das Haus nicht.' },
+  { g: 0, t: 'Wahl des Sprachmodells', s: 'die', k: 1, kt: 'Modellunabhängig, die Auswahl trifft kapa.ai (OpenAI, Anthropic, Cohere u. a.). Eigenes Modell nicht belegt.', c: 2, ct: 'Lokal (Ollama, vLLM, llama.cpp) oder interner Endpunkt. Cloud-Modelle nur nach ausdrücklicher Freigabe je Kunde.' },
+  { g: 0, t: 'Betriebsaufwand beim Kunden', s: 'die', k: 2, kt: 'Keiner, der Anbieter betreibt den Dienst.', c: 1, ct: 'Eigener Host mit GPU für das Chatmodell, Updates, Sicherung. Offline-Bundle und Installer vorhanden.', h: 3, ht: 'Gehostete Variante als Option' },
+  { g: 0, t: 'Anmeldung und Rechte', s: 'die', k: 2, kt: 'SSO und Rollen; SCIM, Audit-Logs und Aufbewahrung im Enterprise-Tarif.', c: 1, ct: 'Single Sign-on (OIDC), Team- und Projektrechte, MCP-Zugriffe protokolliert. Kein SCIM.', h: 2, ht: 'SCIM-Provisionierung' },
+  { g: 0, t: 'Sicherheitsnachweise', s: 'die', k: 2, kt: 'SOC 2 Type II, DSGVO.', c: 1, ct: 'Läuft im Rechenzentrum des Kunden. SBOM-Scan und Schwachstellenanalyse vorhanden, Pentest und Whitepaper offen (O-050).', ht: 'Pentest, Whitepaper; SOC 2 betrifft gehostete Dienste' },
+  { g: 0, t: 'Schutz sensibler Inhalte', s: 'ie', k: 2, kt: 'Maskierung personenbezogener Daten (abschaltbar, eigene Muster), Aufbewahrung einstellbar.', c: 1, ct: 'Verschlüsselte Spalten und Zugangsdaten, Diagnosefälle mit Frist. Keine Maskierung vor einem Cloud-Modell.', h: 2, ht: 'Maskierung für Cloud-Opt-in' },
+
+  { g: 1, t: 'Quellcode strukturell verstanden', s: 'di', k: 1, kt: 'GitHub-Code, Issues und PRs als Text. Struktur, Symbole oder Aufrufe nicht belegt.', c: 2, ct: 'Eigene Parser für COBOL, Java, JCL, BMS, Shell, JSP/XML: Programme, Sections, Paragraphen, Copybooks, Felder, Klassen, Methoden, Maven-Module.' },
+  { g: 1, t: 'Mainframe und COBOL', s: 'di', k: 0, kt: 'Nicht belegt.', c: 2, ct: 'Kernfähigkeit: IBM-, GnuCOBOL- und Micro-Focus-Dialekte, EBCDIC, Copybook-Suchfolge, CICS und SQL teilweise.' },
+  { g: 1, t: 'Git-Plattformen', s: 'di', k: 1, kt: 'GitHub.', c: 2, ct: 'GitHub, GitLab (auch selbst gehostet), Bitbucket. Inkrementell und wiederaufsetzbar für große Monorepos.' },
+  { g: 1, t: 'Dokumentation und Wiki', s: 'ie', k: 2, kt: 'Website-Crawler, Confluence, Notion, Google Drive, S3, Upload, OpenAPI, YouTube.', c: 1, ct: 'Confluence, überwachte Ordner und WebDAV, Upload, Office und PDF. Kein Website-Crawler, kein SharePoint.', h: 2, ht: 'Crawler und SharePoint (H1), weitere nach Bedarf' },
+  { g: 1, t: 'Tickets', s: 'die', k: 2, kt: 'Jira, Jira Service Management, Zendesk, Salesforce, GitHub Issues.', c: 1, ct: 'Jira und GitLab Issues mit Kommentaren, vertrauliche Inhalte ausgeschlossen.', h: 2, ht: 'ServiceNow, GitHub Issues' },
+  { g: 1, t: 'Chats und Foren als Quelle', s: 'ie', k: 2, kt: 'Slack, Discord, Discourse, Stack Overflow.', c: 0, ct: 'Nicht angebunden.', h: 2, ht: 'Teams/Slack-Kanäle als Quelle' },
+  { g: 1, t: 'Bilder und Diagramme', s: 'ie', k: 2, kt: 'Liest Diagramme in Dokumenten.', c: 0, ct: 'Bilder werden übersprungen, Entscheidung offen (O-074).', h: 2, ht: 'Lokales Vision-Modell' },
+
+  { g: 2, t: 'Quellenbelege', s: 'die', k: 2, kt: 'Antworten mit verlinkten Quellabschnitten.', c: 2, ct: 'Jede Aussage mit Beleg bis zur Zeile. Ein Klick öffnet den Code-Viewer oder springt in der Webansicht zur zitierten Stelle.' },
+  { g: 2, t: 'Ehrlich bei Wissenslücken', s: 'die', k: 2, kt: 'Markiert, was es nicht beantworten kann, und übergibt ans Team.', c: 2, ct: 'Unbelegtes wird als Lücke benannt (nicht aufgelöst, extern, unbekannt), nie ergänzt.' },
+  { g: 2, t: 'Abhängigkeiten und Datenfluss', s: 'di', k: 0, kt: 'Nicht belegt.', c: 2, ct: 'CALL, PERFORM, COPY, Methodenaufrufe, Vererbung. Wissensgraph, Ablaufansicht, Feldzugriffe lesend und schreibend.' },
+  { g: 2, t: 'Geprüftes Teamwissen', s: 'di', k: 1, kt: '„Custom Answers“ als zusätzliche Quelle.', c: 2, ct: 'Erkenntnisse mit Belegen, Vier-Augen-Freigabe, Versionsbindung, erneute Vorlage bei Codeänderung.' },
+  { g: 2, t: 'Änderungsanalyse', s: 'd', k: 0, kt: 'Nicht belegt.', c: 2, ct: 'Änderungspaket: Commit zu betroffenen Routinen, passende Erkenntnisse, Build- und Testergebnisse aus der CI.' },
+  { g: 2, t: 'Messbare Antwortqualität', s: 'die', k: 2, kt: 'Laufende Evaluation, eigener Retrieval-Benchmark (vom Anbieter selbst).', c: 2, ct: 'Eval-Suiten für Suche und Chat. Abgleich gegen den DRV-PoC: 24 von 27 Testfällen voll abgedeckt.' },
+
+  { g: 3, t: 'Eigene Weboberfläche', s: 'die', k: 2, kt: 'Assistent und Verwaltungsoberfläche.', c: 2, ct: 'Web-App mit Chat, Code-Viewer, Graph, Link-Manager, Erkenntnissen und Topics.' },
+  { g: 3, t: 'In Website oder Portal einbettbar', s: 'ie', k: 2, kt: 'Widget für beliebige Websites, Mintlify, GitBook.', c: 0, ct: 'Nicht vorhanden.', h: 2, ht: 'Widget für Intranet und Confluence' },
+  { g: 3, t: 'Teams und Slack', s: 'ie', k: 2, kt: 'Bots für Slack, Teams, Discord.', c: 0, ct: 'Nicht vorhanden (O-049).', h: 1, ht: 'Teams/Slack-Bot' },
+  { g: 3, t: 'Helpdesk', s: 'e', k: 2, kt: 'Zendesk mit Antwortentwürfen; Salesforce und Intercom laut Website.', c: 0, ct: 'Nicht vorhanden.', h: 3, ht: 'Helpdesk-Anbindung' },
+  { g: 3, t: 'MCP für KI-Agenten', s: 'di', k: 2, kt: 'Gehosteter MCP-Server für Claude, Cursor, ChatGPT.', c: 2, ct: 'Lesender MCP-Server. Ein Aufruf liefert ein fertiges, belegtes Antwortpaket; Zugriffe werden protokolliert.' },
+  { g: 3, t: 'IDE', s: 'd', k: 1, kt: 'Über MCP und Skills in Claude Code, Cursor, Codex.', c: 2, ct: 'Erweiterungen für VS Code, JetBrains und Eclipse, dazu MCP.' },
+  { g: 3, t: 'API für eigene Anwendungen', s: 'die', k: 2, kt: 'Retrieval-API und Agent SDK.', c: 1, ct: 'REST-API der Anwendung und MCP, aber kein veröffentlichter, versionierter Vertrag.', h: 1, ht: 'Veröffentlichte Retrieval-API' },
+
+  { g: 4, t: 'Auswertung der Fragen', s: 'ie', k: 2, kt: 'Top-Fragen, Themen, Export.', c: 1, ct: 'Bewertung je Antwort, Diagnosefälle nach Freigabe. Keine Auswertung über alle Fragen.', h: 1, ht: 'Fragen-Auswertung nach Topics' },
+  { g: 4, t: 'Backlog fehlender Doku', s: 'die', k: 2, kt: 'Coverage Gaps: priorisierte Liste, was dokumentiert werden sollte.', c: 1, ct: 'Lücken werden je Antwort benannt, aber nicht gesammelt.', h: 1, ht: 'Lücken-Backlog' },
+  { g: 4, t: 'Entlastung des Supports messen', s: 'e', k: 2, kt: 'Deflection-Rate am Supportformular.', c: 0, ct: 'Nicht vorhanden.', h: 3, ht: 'Mit Helpdesk-Anbindung' }
+];
+
+const ROADMAP = [
+  { h: 1, cls: '', title: 'Horizont 1', when: 'ca. Q1 2027 · baut auf Vorhandenem', items: [
+    { t: 'Teams- und Slack-Bot', d: 'Fragen im Kanal stellen, Antwort mit Quellen als Links in die Webansicht. Nutzt das Belegpaket und die bestehenden Rechte.', id: 'O-049', e: 'M' },
+    { t: 'Auswertung und Lücken-Backlog', d: 'Häufige Fragen, unbelegte und schlecht bewertete Antworten, gruppiert nach Topics. Ergibt eine Liste fehlender Doku. Schutzbedarf vorher klären (O-033).', id: 'neu', e: 'M' },
+    { t: 'Doku-Quellen ergänzen', d: 'Website- und Doku-Crawler, SharePoint. Weitere Systeme nur nach Kundenbedarf, je ein Adapter.', id: 'O-045', e: 'M' },
+    { t: 'Veröffentlichte Retrieval-API', d: 'Versionierter, dokumentierter Endpunkt für eigene Anwendungen, mit denselben Tokens und Rechten wie MCP.', id: 'neu', e: 'S' }
+  ]},
+  { h: 2, cls: 'h2c', title: 'Horizont 2', when: 'ca. Q2–Q3 2027 · Enterprise-Reife', items: [
+    { t: 'Einbettbares Widget', d: 'Chatfenster für Intranet und Confluence-Seiten, angemeldet über SSO.', id: 'neu', e: 'M' },
+    { t: 'Bilder und Diagramme', d: 'Lokales Vision-Modell beschreibt Abbildungen in Dokumenten für die Suche.', id: 'O-074', e: 'M' },
+    { t: 'Weitere Ticket- und Chatquellen', d: 'ServiceNow, GitHub Issues, Teams- und Slack-Kanäle als Wissensquelle.', id: 'O-047, O-048', e: 'M' },
+    { t: 'Enterprise-Nachweise', d: 'SCIM, Pentest und Sicherheitswhitepaper, Helm-Charts für Kubernetes und OpenShift, Maskierung bei Cloud-Opt-in.', id: 'O-050, O-333', e: 'L' }
+  ]},
+  { h: 3, cls: 'h3c', title: 'Horizont 3', when: 'nach Produktentscheidung', items: [
+    { t: 'Externer Kundensupport', d: 'Helpdesk-Anbindung mit Antwortentwürfen, anonyme Nutzer, Mandantentrennung, Entlastungsmessung. Erweitert den Produktfokus über Altbestände hinaus.', id: 'neu', e: 'L' },
+    { t: 'Gehostete Variante', d: 'Betrieb durch uns für Kunden ohne eigenes Rechenzentrum oder GPU. Eigenbetrieb bleibt Standard.', id: 'neu', e: 'L' }
+  ]}
+];
+
+const score = (s, h) => {
+  const rows = ROWS.filter(r => r.s.includes(s));
+  const n = rows.length * 2;
+  const k = rows.reduce((a, r) => a + r.k, 0) / n;
+  const c = (hz) => rows.reduce((a, r) => a + (r.h && r.h <= hz ? 2 : r.c), 0) / n;
+  return { n: rows.length, k: Math.round(k * 100), c: [0, 1, 2, 3].map(x => Math.round(c(x) * 100)) };
+};
+
+const esc = (t) => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+function renderVerdicts() {
+  document.getElementById('verdicts').innerHTML = Object.keys(SCEN).map(s => {
+    const v = VERDICT[s], sc = score(s);
+    return `<div class="verdict"><span class="tag ${v.tag}">${v.tagText}</span><h3>${SCEN[s].name}</h3><p>${v.text}</p>
+      <div class="vals"><span>kapa.ai <b>${sc.k} %</b></span><span>Codena heute <b>${sc.c[0]} %</b></span></div></div>`;
+  }).join('');
+}
+
+function renderChart() {
+  document.getElementById('chartRows').innerHTML = Object.keys(SCEN).map(s => {
+    const sc = score(s), c = sc.c;
+    const seg = (cls, from, to) => to > from ? `<div class="seg ${cls}" style="left:${from}%;width:${to - from}%"></div>` : '';
+    return `<div class="chart-row"><div class="lbl">${SCEN[s].name}<span>${SCEN[s].sub} · ${sc.n} Kriterien</span></div>
+      <div><div class="track">${seg('h0', 0, c[0])}${seg('h1', c[0], c[1])}${seg('h2', c[1], c[2])}${seg('h3', c[2], c[3])}
+        <div class="kmark" style="left:${sc.k}%" data-v="kapa ${sc.k}"></div></div>
+        <div class="vals"><span>heute <b>${c[0]}</b></span><span>H1 <b>${c[1]}</b></span><span>H2 <b>${c[2]}</b></span><span>H3 <b>${c[3]}</b></span></div></div></div>`;
+  }).join('');
+}
+
+const LV = ['fehlt', 'teilweise', 'voll'];
+let scen = 'all', gapsOnly = false;
+
+function renderTable() {
+  let html = '', shown = 0;
+  GROUPS.forEach((g, gi) => {
+    const rows = ROWS.filter(r => r.g === gi && (scen === 'all' || r.s.includes(scen)) && (!gapsOnly || r.c < 2));
+    if (!rows.length) return;
+    html += `<tr class="group"><td colspan="4">${esc(g)}</td></tr>`;
+    rows.forEach(r => {
+      shown++;
+      const sc = r.s.split('').map(x => SCEN[x].name.split(' ')[0]).join(' · ');
+      let p;
+      if (r.c === 2) p = '<span class="hz n">vorhanden</span>';
+      else if (r.h) p = `<span class="hz">Horizont ${r.h}</span><div class="small">${esc(r.ht)}</div>`;
+      else p = `<span class="hz n">bleibt teilweise</span><div class="small">${esc(r.ht || '')}</div>`;
+      html += `<tr class="${r.c > r.k ? 'ahead' : ''}">
+        <td class="crit">${esc(r.t)}<span class="sc">${esc(sc)}</span></td>
+        <td class="k"><div class="lv"><span class="dot l${r.k}" title="${LV[r.k]}" aria-label="${LV[r.k]}"></span><span>${esc(r.kt)}</span></div></td>
+        <td class="c"><div class="lv"><span class="dot l${r.c}" title="${LV[r.c]}" aria-label="${LV[r.c]}"></span><span>${esc(r.ct)}</span></div></td>
+        <td class="p">${p}</td></tr>`;
+    });
+  });
+  document.getElementById('tbody').innerHTML = html;
+  document.getElementById('tcount').textContent = `${shown} von ${ROWS.length} Kriterien angezeigt. Punkte: grün voll, halb teilweise, leer fehlt oder nicht belegt.`;
+}
+
+function renderRoadmap() {
+  document.getElementById('roadmapCols').innerHTML = ROADMAP.map(col => `
+    <div class="hcol ${col.cls}"><header><h3>${col.title}</h3><span class="kicker">${col.when}</span></header>
+    ${col.items.map(it => `<div class="item"><h3 style="font-size:0.98rem">${esc(it.t)}</h3><p>${esc(it.d)}</p>
+      <div class="meta"><span>Aufwand <span class="eff">${it.e}</span></span><span>${esc(it.id)}</span></div></div>`).join('')}
+    </div>`).join('');
+}
+
+document.querySelectorAll('[data-scen]').forEach(b => b.addEventListener('click', () => {
+  scen = b.dataset.scen;
+  document.querySelectorAll('[data-scen]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderTable();
+}));
+document.getElementById('f-gaps').addEventListener('click', (ev) => {
+  gapsOnly = !gapsOnly;
+  ev.currentTarget.setAttribute('aria-pressed', String(gapsOnly));
+  renderTable();
+});
+
+renderVerdicts();
+renderChart();
+renderTable();
+renderRoadmap();
+</script>
