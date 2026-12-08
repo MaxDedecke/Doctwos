@@ -2,8 +2,8 @@
 
 Ablauf von `BaseConnector.sync()` (`parser/connectors/base.py`) mit
 `ConfluenceConnector.fetch_documents()` (`parser/connectors/confluence.py`) —
-im Unterschied zur COBOL-Strukturanalyse bei Git (siehe
-`docs/GIT_SYNC_PIPELINE.md`) rein textbasiert: Seiten kommen als gerendertes
+im Unterschied zur Strukturanalyse bei Git (`parser/connectors/git.py`)
+rein textbasiert: Seiten kommen als gerendertes
 HTML, Chunking läuft ausschließlich generisch.
 
 ```mermaid
@@ -53,7 +53,7 @@ flowchart TD
     subgraph PerDocGroup ["pro Dokument -- _process_document (sequentiell, KEINE Nebenlaeufigkeit)"]
         direction TB
         BoundaryCalc["_section_boundaries(line_sections)<br/>Zeilen, an denen die Section wechselt (O-083)<br/>nur wenn line_sections vorhanden (nur Confluence)"]
-        BoundaryCalc --> PerDoc["CodeParser.chunk_file<br/>generisches Zeilenchunking<br/>(siehe GIT_SYNC_PIPELINE.md, Punkt 2)<br/>boundary_lines: neuer Chunk bevorzugt an einer<br/>Section-Grenze, chunk_size bleibt Obergrenze (O-083)<br/>kein Overlap ueber eine solche Grenze hinweg<br/>uebergrosse Einzelzeile an Wort-/Satzgrenze gesplittet (O-085)<br/>Winzling-Chunks unterhalb min_chunk_size zusammengelegt,<br/>nicht ueber eine Section-Grenze hinweg (O-084)"]
+        BoundaryCalc --> PerDoc["CodeParser.chunk_file<br/>generisches Zeilenchunking<br/>boundary_lines: neuer Chunk bevorzugt an einer<br/>Section-Grenze, chunk_size bleibt Obergrenze (O-083)<br/>kein Overlap ueber eine solche Grenze hinweg<br/>uebergrosse Einzelzeile an Wort-/Satzgrenze gesplittet (O-085)<br/>Winzling-Chunks unterhalb min_chunk_size zusammengelegt,<br/>nicht ueber eine Section-Grenze hinweg (O-084)"]
         PerDoc --> SectionLookup["pro Chunk: line_sections[start_line-1]<br/>nachschlagen -&gt; chunk['meta']['section'] (O-082)"]
         SectionLookup --> Reindex["reindex_chunks_preserving_links<br/>JEDER Chunk neu embedded (get_embedding,<br/>Einzel-Request, kein Batch, kein Skip)<br/>Content-Fingerprint ordnet alte/neue Chunks<br/>einander zu -&gt; EntityDocLink-Status/chunk_id<br/>bei Uebereinstimmung uebernommen<br/>metadata_json erbt chunk['meta'] (z.B. section)"]
         Reindex --> LogDone["_log: 'X indexiert (N Chunks).'"]
@@ -109,8 +109,7 @@ flowchart TD
   Bearbeitung, die Confluence `version.when` weiterzählt, löst also einen
   Re-Embed aus — auch wenn der resultierende Klartext am Ende identisch wäre.
 - **Kein COBOL-Zweig:** Confluence-Inhalte laufen immer über das generische
-  Zeilenchunking (`CodeParser.chunk_file`, Punkt (2) in
-  `docs/GIT_SYNC_PIPELINE.md`) — es gibt keine Sprache, die hier eine
+  Zeilenchunking (`CodeParser.chunk_file`) — es gibt keine Sprache, die hier eine
   Strukturanalyse rechtfertigen würde.
 - **Section-Metadaten (O-082) und section-bewusste Chunk-Grenzen (O-083):**
   `_ConfluenceHTMLParser` führt parallel zum Klartext eine `line_sections`-

@@ -5,7 +5,7 @@ construction (jira/confluence via mcp-atlassian) — the previous npm package
 names were wrong and non-functional.
 
 Cloud vs. Server/Data Center (added for the on-prem-Confluence-pilot
-preparation, see docs/ONPREM_TEST_READINESS.md): Server/DC installs live under the
+preparation, O-212): Server/DC installs live under the
 customer's own domain (never *.atlassian.net etc.) and use a bare Personal
 Access Token instead of username+API token, and Confluence Server/DC has no
 "/wiki" path prefix. `_is_atlassian_cloud_url`/`_atlassian_auth_env` in

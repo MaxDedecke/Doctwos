@@ -10,7 +10,7 @@ Open **Settings → AI**, add a profile and choose one of the three operating
 modes:
 
 - **Local deployment** runs Ollama, vLLM or llama.cpp in a container started by the Codena deployer on this host
-  (see `docs/DEPLOYMENT.md`, "Local LLM deployments"). The legacy fixed Ollama service at `http://ollama:11434` is
+  (see `docs/DEPLOYMENT.md`, section 6.2). The legacy fixed Ollama service at `http://ollama:11434` is
   only used by profiles that already exist.
 - **Remote On-Premise** accepts a URL (including port and optional base
   subpath), native Ollama, generic OpenAI-compatible chat, vLLM chat or llama.cpp (`llama-server --jinja`) chat, a chat path/model/key and

@@ -24,7 +24,7 @@ umgesetzt oder haben einen offenen Abnahmeschritt.
 1. **Messung mit einem stärkeren Chatmodell (der lokale `qwen3:8b` liefert nur eine Untergrenze):** O-304, O-346/O-347, O-318/O-322, O-320, O-354, O-358, O-356, O-353 (Rest), O-279/O-280.
 2. **Kleine Abschlüsse ohne Dritte:** O-369, O-349 bis O-351, O-272/O-302, O-303, O-299 (Rest), O-194, O-186 (Benchmark versionieren).
 3. **Braucht den Remote-Endpunkt oder echte Clients:** O-187/O-259, O-250/O-260 bis O-263, O-251, O-199 (Streaming am Ziel-Qwen), O-254 (Betreibergrenzwerte), O-258, O-325 (VS Code im Editor, JetBrains, Eclipse).
-4. **Braucht Betreiber, Kunde oder Entscheidung:** O-117, O-130, O-185, O-274, O-275, O-278, O-289, O-246, O-157, alle Mainframe-Punkte (O-129 bis O-156, O-313, O-329, O-337), On-Prem (O-200 bis O-241), O-333 bis O-335, O-338 bis O-341 (vLLM) und alle P3-Punkte.
+4. **Braucht Betreiber, Kunde oder Entscheidung:** O-117, O-130, O-185, O-274, O-275, O-278, O-289, O-246, O-157, alle Mainframe-Punkte (O-129 bis O-156, O-313, O-329, O-337), On-Prem (O-200–O-215, O-240, O-241, O-226, O-234/O-235), O-333 bis O-335, O-338 bis O-341 (vLLM) und alle P3-Punkte.
 5. **DRV-Abnahmeschritte (03.12.2026):** BS2000-Stichprobe aus rvSystem, DiMa-Dokumenttypen als Topics, `.spch`-Probe, fachliche Messung mit `scripts/eval_chat.py`, Vertragsabbildung: [DRV_ABGLEICH.md](DRV_ABGLEICH.md).
 
 ## P0 – abgeschlossen (Entwicklung abgeschlossen, Abnahmen laufen begleitend)
@@ -255,21 +255,33 @@ Die detaillierten Abnahmeregeln stehen in
 
 ### On-Prem-Deployment und Zielbestand
 
-Details und Checkboxen stehen ausschließlich in
-[ONPREM_TEST_READINESS.md](ONPREM_TEST_READINESS.md).
+Aus der früheren Checkliste `ONPREM_TEST_READINESS.md` (Stand 18.09.2026) übernommen, soweit am 08.12.2026 noch
+offen. Erledigt und im Code geprüft: Remote-/Offline-Compose ohne lokales Ollama (O-216), Erststart mit
+Remote-Profilen (O-217), Konfiguration ohne Image-Neubau (O-218), Installer ohne Host-Python und Internet (O-219),
+vollständiger Offline-Stack mit Beat, Link-Worker und Mounts (O-220), keine Modell-Pulls im Remote-Paket und
+`EMBEDDING_AUTO_PULL=false` offline (O-221), Installer mit Fehler-Exitcode und `--wait` (O-222), Remote-Prüfskript
+für Chat, Tool-Aufruf und Embedding aus dem Container (O-223), Image-Export ohne Pipe (O-224), interne CA
+(O-226, Teil), Paketversion bei Updates (O-227), Maven-Classifier (O-255), ISO-8859-1-Rückfall für `.properties`
+(O-256), LinkBuilder-Deduplikation (O-257). Die ursprüngliche Annahme „Remote-Qwen 32B für Chat, Qwen 4B für
+Embeddings“ ist durch den Pilotbetrieb mit `qwen3-coder:30b` (E-17) überholt. Installation und Betrieb:
+[DEPLOYMENT.md](DEPLOYMENT.md).
 
 | Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
 |---:|---|---|---|
-| 1 | O-200–O-215 | Zielhost, Netzwerk, Remote-Modelle, Pilotdaten, Verantwortungen und Betriebsvarianten verbindlich klären. | Kunde/Betreiber. |
-| 2 | O-216–O-227 | Remote-/Offline-Compose, Installer, Modellkonfiguration, CA, Updates, Backup und Lieferpaket produktionsfest machen. | Ergebnisse aus O-200–O-215. |
-| 3 | O-228–O-239 | Offline-Generalprobe auf leerem Zielhost durchführen und exakt das geprüfte ZIP freigeben. | O-216–O-227; separate Testmaschine. |
-| 4 | O-240, O-241 | Bestandssteckbrief und vollständigen Git-/Snapshot-Importweg absichern. | Pilotbestand. |
-| 5 | O-246 | Framework-Einstiegspunkte und Konfiguration nur bei belegtem Pilotbedarf verbinden. | Nach Java-Grundabnahme. |
-| 6 | O-251 | Remote-Qwen-Embedding-Vertrag live abnehmen. | Der konfigurierte Remote-Host lieferte zuletzt 404; Betreiberaktion nötig. **Lokaler Vertrag live bestätigt 03.10.2026:** Mit dem lokalen Profil (`bge-m3`, 1024d) liefert `search_knowledge` per MCP `retrieval_mode: semantic` mit Treffern aus README und COBOL-Quelltext; der Ausfallpfad (lexikalischer Rückfall) ist durch Tests belegt. Offen bleibt nur der Remote-Qwen-Endpunkt. |
-| 7 | O-157 | Vollständigen Offline-Installationslauf mit aktuellem Versionsstand wiederholen. | Bewusst vorgemerkt; erst mit freigegebener Testinstanz ausführen. |
-| 8 | O-333 | Gehärtete Kubernetes- und OpenShift-Helm-Charts für Enterprise-Bereitstellung erstellen. | Bereitstellung der Compose-Dienste als standardisierte Helm-Charts mit Non-Root SecurityContext, ServiceAccounts, NetworkPolicies und persistenten StorageClasses für Air-Gapped K8s/OpenShift-Cluster. |
-| 9 | O-334 | Inkrementelle Delta-Offline-Bundles für wartungsarme Air-Gap-Updates einführen. | Skript und Spezifikation für differenzielle Update-Archive (nur geänderte Container-Layer, DB-Migrationen und App-Assets) zur Vermeidung wiederholter 5-GB-Volltransfers. |
-| 10 | O-335 | Ressourcen-Governance und Quoten-Management (Multi-Team / Multi-Projekt) umsetzen. | Durchsetzung konfigurierbarer Quoten für Festplattenplatz, Repository-Anzahl und Inferenz-Slots pro Benutzer/Team gemäß `OPERATIONS_LIMITS.md`. |
+| 1 | O-200–O-215 | Zielparameter der laufenden Pilotinstallation festhalten: Host (OS, CPU, RAM, Platten, Docker-Version), Adressen, Reverse Proxy/TLS, CA, Modell- und Embedding-Endpunkte mit Kontext- und Parallelitätsgrenzen, Testquellen, Backup-Ziel, Verwahrung von `.env` und Schlüsseln, Installations- und Betriebsverantwortliche. Keine Geheimnisse eintragen. | Betreiber. Ersetzt die offenen Klärungsfragen der alten Checkliste. |
+| 2 | O-240, O-241 | Bestandssteckbrief (LOC, Module, Encodings, Java-Versionen, Buildsysteme, Frameworks, XSLT-/Shell-/JSP-Varianten, Analysefragen) und verbindlichen Importweg festlegen (internes Git oder Snapshot; Submodule, LFS, externe Ressourcen). | Pilotbestand. |
+| 3 | O-243, O-245 | Java-Syntax und Aufrufauflösung am O-240-Bestand messen; nur nachgewiesene Parser-/Resolver-Lücken schließen, offene Ziele mit Grund (extern, mehrdeutig, dynamisch) bis in Antwort und Graph sichtbar halten. | Nach O-240; Referenzkorpus und Grundabdeckung vorhanden. |
+| 4 | O-244 | Gradle-/Ant-Metadaten nach dem Maven-Vertrag (Module, Source-Sets, Abhängigkeiten) erfassen. | Nur wenn der Bestand sie nutzt (O-240). |
+| 5 | O-252 | Inkrementelle Syncs im Mischbestand am Zielbestand prüfen: Umbenennen, Löschen, Modul- und Ressourcenänderungen; Ergebnis gleich einem Vollimport. | Nach O-241. |
+| 6 | O-226 | Am Zielhost prüfen, welche veröffentlichten Docker-Ports tatsächlich erreichbar sind (Docker umgeht UFW-Regeln), Proxy-Ausnahmen und interne DNS-Auflösung aus den Containern. | Betreiber; CA-Einbindung erledigt. |
+| 7 | O-234, O-235 | Betriebsproben am Pilot: Host-Neustart, kurzer Ausfall des Modellservers (Wiederanlauf, verständliche Meldungen), Backup/Restore und ein Update-Rollback-Zyklus mit Wegwerfdaten. | Betreiber; Verfahren in DEPLOYMENT.md Abschnitt 12. |
+| 8 | O-225 | Lieferpaket optional als versioniertes ZIP64 mit äußerer SHA-256 erzeugen; heute verpackt der Lieferant das Verzeichnis von Hand. | Nur wenn der Transportweg ein Einzelarchiv verlangt. |
+| 9 | O-246 | Framework-Einstiegspunkte und Konfiguration nur bei belegtem Pilotbedarf verbinden. | Nach Java-Grundabnahme. |
+| 10 | O-251 | Remote-Qwen-Embedding-Vertrag live abnehmen. | Der konfigurierte Remote-Host lieferte zuletzt 404; Betreiberaktion nötig. **Lokaler Vertrag live bestätigt 03.10.2026:** Mit dem lokalen Profil (`bge-m3`, 1024d) liefert `search_knowledge` per MCP `retrieval_mode: semantic` mit Treffern aus README und COBOL-Quelltext; der Ausfallpfad (lexikalischer Rückfall) ist durch Tests belegt. Offen bleibt nur der Remote-Qwen-Endpunkt. |
+| 11 | O-157 | Vollständigen Offline-Installationslauf mit aktuellem Versionsstand wiederholen. | Bewusst vorgemerkt; erst mit freigegebener Testinstanz ausführen. |
+| 12 | O-333 | Gehärtete Kubernetes- und OpenShift-Helm-Charts für Enterprise-Bereitstellung erstellen. | Bereitstellung der Compose-Dienste als standardisierte Helm-Charts mit Non-Root SecurityContext, ServiceAccounts, NetworkPolicies und persistenten StorageClasses für Air-Gapped K8s/OpenShift-Cluster. |
+| 13 | O-334 | Inkrementelle Delta-Offline-Bundles für wartungsarme Air-Gap-Updates einführen. | Skript und Spezifikation für differenzielle Update-Archive (nur geänderte Container-Layer, DB-Migrationen und App-Assets) zur Vermeidung wiederholter 5-GB-Volltransfers. |
+| 14 | O-335 | Ressourcen-Governance und Quoten-Management (Multi-Team / Multi-Projekt) umsetzen. | Durchsetzung konfigurierbarer Quoten für Festplattenplatz, Repository-Anzahl und Inferenz-Slots pro Benutzer/Team gemäß `OPERATIONS_LIMITS.md`. |
 
 ### Wissensquellen-Connectoren: On-Prem-Härtung (06.10.2026)
 
@@ -315,6 +327,9 @@ Ollama bleibt der standardmäßige, vorkonfigurierte Container für lokale Entwi
 | 19 | O-328 | Pre-Commit- & CI-Impact-Analyse CLI für Entwickler-Workstations liefern. | Standalone-CLI/Hook zur schnellen lokalen Überprüfung von Git-Diffs gegen den Codena-Callgraphen mit Ausgabe des betroffenen Explosionsradius vor dem Commit. |
 | 20 | O-332 | Persistentes RAG- und Erklärungs-Caching im Wissensgraphen evaluieren. | Wiederkehrende Erklärungen zu Modulen, Paragraphen und Datenstrukturen persistent als Graph-Knoten ablegen, um lokale Inferenz-Slots nachhaltig zu entlasten. |
 | 21 | O-385 | Kopfzeilen-Suche: Trefferweg kennzeichnen, Treffer je Datei gruppieren, semantische Treffer; Parameter und lokale Variablen bei Methodenanfragen zurückstufen oder ausblenden. | Bei Bedarf aus Nutzerrückmeldung (Rest aus O-383, dort am 05.10.2026 abgenommen). |
+| 22 | O-193 | Agent öffnet Suchergebnisse als gefilterte Suchansicht (`search_knowledge` mit Ansicht-Aktion). | Bestätigter Nutzerbedarf; Mechanismus aus O-190 vorhanden. |
+| 23 | O-197 | Agent öffnet eine Verknüpfung samt Belegen im gefilterten Link-Manager. | Bestätigter Nutzerbedarf. |
+| 24 | O-198 | Agent öffnet Import- und Jobstatus im Job Center bzw. an der Quelle. | Bestätigter Nutzerbedarf. |
 
 ## Bewusst zurückgestellt
 
@@ -348,4 +363,4 @@ Ollama bleibt der standardmäßige, vorkonfigurierte Container für lokale Entwi
 
 ## Interner Java/Maven-Pilot (Auftrag 02.11.2026)
 
-Lieferparität Offline/Remote, konfigurierbares internes GitLab und GitLabIssues mit Kommentaren implementiert. Lokale technische Abnahme siehe `docs/PILOT_DEPLOYMENT.md`; die tatsächlichen internen Endpunkte, Zugriffsrechte, Zertifikate und fachlichen Pilotfragen bleiben vor Ort zu prüfen. Ältere On-Prem-Checklisten sind gegen diesen neuen Lieferstand abzugleichen.
+Lieferparität Offline/Remote, konfigurierbares internes GitLab und GitLabIssues mit Kommentaren implementiert. Installation und lokale technische Abnahme siehe `docs/DEPLOYMENT.md`; die tatsächlichen internen Endpunkte, Zugriffsrechte, Zertifikate und fachlichen Pilotfragen bleiben vor Ort zu prüfen. Ältere On-Prem-Checklisten sind gegen diesen neuen Lieferstand abzugleichen.

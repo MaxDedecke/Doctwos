@@ -823,7 +823,7 @@ für die 30B-Klasse steht im Pilot nicht zur Verfügung; ein größeres Modell i
 **Hardware.** Q4 plus 32k KV-Cache passen auf eine 24-GB-Karte (z. B. Quadro RTX 6000); bge-m3 läuft auf einer
 zweiten Karte oder der CPU. Das ist gerechnet, nicht gemessen. Median der Antwortzeit im Benchmark mit MCP: rund 72 s.
 
-**Betrieb.** Der Modellserver ist ein Remote-Profil im OpenAI-Format mit API-Key (`docs/PILOT_DEPLOYMENT.md`).
+**Betrieb.** Der Modellserver ist ein Remote-Profil im OpenAI-Format mit API-Key (`docs/DEPLOYMENT.md`, Abschnitt 6.1).
 `OLLAMA_NUM_CTX` muss die Kontextlänge des Servers tragen, weil sie das Beweispaket bemisst. Tool-Aufrufe muss
 der Server selbst zerlegen (vLLM: `--tool-call-parser qwen3_coder`).
 
@@ -876,7 +876,7 @@ Umschaltung wird erst mit Pilotbedarf erneut bewertet.
 
 ## Interner Pilot 02.11.2026 — Lieferparität und GitLab Issues
 
-Expliziter Auftrag: Offline-/Remote-Start reparieren, selbst gehostetes GitLab unterstützen, Issues einschließlich Kommentaren importieren. Offline enthält dieselben notwendigen Dienste wie der normale Stack, insbesondere Beat und Link-Worker; lokale Inferenz bleibt optional. Der Installer nutzt keine Paketdownloads und wartet auf gesunde Dienste. GitLabIssues scannt nur explizite Projekte und liest Kommentare jedes Mal vollständig; keine unsichere Delta-Annahme über Issue-Zeitstempel. Vertrauliche Issues, interne/vertrauliche Kommentare und Systemnotizen werden nicht indexiert. Die bestehende Webansicht nutzt den Index-Fallback. Details: `docs/PILOT_DEPLOYMENT.md`.
+Expliziter Auftrag: Offline-/Remote-Start reparieren, selbst gehostetes GitLab unterstützen, Issues einschließlich Kommentaren importieren. Offline enthält dieselben notwendigen Dienste wie der normale Stack, insbesondere Beat und Link-Worker; lokale Inferenz bleibt optional. Der Installer nutzt keine Paketdownloads und wartet auf gesunde Dienste. GitLabIssues scannt nur explizite Projekte und liest Kommentare jedes Mal vollständig; keine unsichere Delta-Annahme über Issue-Zeitstempel. Vertrauliche Issues, interne/vertrauliche Kommentare und Systemnotizen werden nicht indexiert. Die bestehende Webansicht nutzt den Index-Fallback. Details: `docs/DEPLOYMENT.md`.
 
 ## Entwicklungsablauf mit versionierten Erkenntnissen (07.11.2026)
 

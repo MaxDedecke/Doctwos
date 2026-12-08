@@ -23,7 +23,6 @@ from core.oidc import redirect_uri
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOC_PATHS = [
     os.path.join(REPO_ROOT, "docs", "DEPLOYMENT.md"),
-    os.path.join(REPO_ROOT, "docs", "deployment-customer.md"),
     os.path.join(REPO_ROOT, ".env.example"),
 ]
 REALM_PATH = os.path.join(REPO_ROOT, ".github", "keycloak", "codena-realm.json")

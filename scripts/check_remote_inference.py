@@ -97,7 +97,7 @@ def main(argv=None):
         detail = f'HTTP {exc.response.status_code}' if isinstance(exc, httpx.HTTPStatusError) else str(exc)
         print(f'FAILED: {type(exc).__name__}: {detail}', file=sys.stderr)
         if isinstance(exc, httpx.ConnectError) and 'localhost' in f'{args.chat_url}{args.embedding_url}':
-            print('Hint: localhost is the container itself; use host.docker.internal (docs/PILOT_DEPLOYMENT.md).',
+            print('Hint: localhost is the container itself; use host.docker.internal (docs/DEPLOYMENT.md, section 6.1).',
                   file=sys.stderr)
         return 1
     print('OK: chat answer, streamed tool call (OpenAI-compatible) and 1024-dimensional embedding received')

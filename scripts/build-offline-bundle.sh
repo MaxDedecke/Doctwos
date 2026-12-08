@@ -3,7 +3,7 @@
 # tags the 3 custom images, pulls the 3 pinned base images, pulls a clean copy
 # of the embedding model plus an optional explicitly enabled LLM, and assembles everything into a
 # self-contained bundle dir for install-offline.sh to consume on an air-gapped
-# customer machine. See docs/DEPLOYMENT.md, "Air-Gapped / Offline Installation".
+# customer machine. See docs/DEPLOYMENT.md, section 4.2.
 set -e
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
@@ -135,7 +135,6 @@ cp scripts/test-remote-inference.sh "$bundle_dir/"
 cp scripts/check_confluence.py "$bundle_dir/"
 cp scripts/check_remote_inference.py "$bundle_dir/"
 cp scripts/generate_diagnostics.py "$bundle_dir/"
-cp docs/PILOT_DEPLOYMENT.md "$bundle_dir/"
 cp docs/CI_INTEGRATION.md "$bundle_dir/"
 mkdir -p "$bundle_dir/ci-runner/scripts/lib" "$bundle_dir/ci-runner/packages/codena-models/codena_models" "$bundle_dir/ci-runner/examples"
 cp scripts/publish_maven_ci.py "$bundle_dir/ci-runner/scripts/"
@@ -148,7 +147,7 @@ if ! git diff --quiet; then echo "Includes uncommitted workspace changes" >> "$b
 cp -r config "$bundle_dir/"
 mkdir -p "$bundle_dir/scripts/lib"
 cp scripts/lib/env-bootstrap.sh "$bundle_dir/scripts/lib/"
-[ -f docs/DEPLOYMENT.md ] && cp docs/DEPLOYMENT.md "$bundle_dir/"
+cp docs/DEPLOYMENT.md "$bundle_dir/"
 [ -f docs/REMOTE_INFERENCE.md ] && cp docs/REMOTE_INFERENCE.md "$bundle_dir/"
 [ -f docs/OSS-CLEARING.md ] && cp docs/OSS-CLEARING.md "$bundle_dir/"
 # GPL-Pflichten (Lizenztext, Version, Quellcode-Angebot) fuer die Debian-Pakete in den Images.

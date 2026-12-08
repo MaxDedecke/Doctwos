@@ -86,7 +86,7 @@ sync_compose_file() {
         compose_files="$compose_files:docker-compose.gpu.yml"
     elif command -v nvidia-smi >/dev/null 2>&1; then
         echo "NVIDIA GPU detected, but Docker's NVIDIA Container Toolkit runtime isn't registered — Ollama will run CPU-only."
-        echo "Install it, then re-run this installer to enable GPU passthrough (see docs/DEPLOYMENT.md, \"GPU passthrough (Ollama)\")."
+        echo "Install it, then re-run this installer to enable GPU passthrough (see docs/DEPLOYMENT.md, section 6.3)."
     fi
 
     if grep -q "^COMPOSE_FILE=" "$env_file"; then
@@ -145,7 +145,7 @@ bootstrap_env() {
 # URLs left on localhost when the browser isn't on this same machine. Das
 # erreicht "Done, open the URL" ohne eigene Fehlermeldung — das Einzige zwischen
 # erreichbarer und unerreichbarer Oberfläche ist, ob jemand das hier liest.
-# Siehe docs/DEPLOYMENT.md#troubleshooting.
+# Siehe docs/DEPLOYMENT.md, Abschnitt 14.
 #
 # Die frühere OIDC-Prüfung ist mit AP-0 entfallen: Codena meldet lokal an und
 # legt den ersten Superuser beim Start selbst an (BOOTSTRAP_SUPERUSER*).

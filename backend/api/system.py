@@ -336,7 +336,7 @@ def _source_health_summary() -> dict | None:
 async def version():
     """
     Reports what's actually running, independent of the diagnostics bundle
-    (see docs/DEPLOYMENT.md, "Diagnostics bundle") — GIT_SHA/BUILD_TIME are baked in
+    (see docs/DEPLOYMENT.md, section 13) — GIT_SHA/BUILD_TIME are baked in
     at image build time (see backend/Dockerfile), not read from a .git dir
     that doesn't exist in the deployed container.
     """

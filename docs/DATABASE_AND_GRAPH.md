@@ -117,7 +117,7 @@ ein re-indexierter Dokument-Chunk (Confluence-Seite geändert, Git-Datei neu
 geparst) bekommt eine neue `DocumentChunk`-Zeile. `chunk_reindex.py` versucht
 per Content-Fingerprint, einen bereits **approved** Link auf die neue
 Chunk-Zeile umzuhängen, statt ihn zu verwaisen — nur wenn die Passage
-inhaltlich unverändert blieb (siehe `docs/GIT_SYNC_PIPELINE.md`/
+inhaltlich unverändert blieb (`parser/chunk_reindex.py`, siehe auch
 `docs/CONFLUENCE_SYNC_PIPELINE.md`).
 
 ### Restliche Tabellen (nicht graph-bildend)
@@ -220,7 +220,7 @@ unterschiedliche Node-/Edge-Mengen ziehen und unterschiedlich kappen:
 | **Zweck** | Visualisierung: systemübergreifende Beziehungen zwischen Code-Dateien und quellenspezifischen Wissensressourcen | Visualisierung: Code-Struktur, Aufrufe und Prozesspfade mit technischen Kantentypen | Kein sichtbarer Graph — reichert den Chat-Kontext eines Vektor-Treffers an |
 | **Knoten** | Code-Dateien plus bestätigte `EntityDocLink`-/`KnowledgeLink`-Endpunkte. Dokumentressourcen werden pro Quelle als Seite, Issue oder Datei identifiziert; Chunks bleiben Belege auf Kanten. | `CodeEntity` (BFS über 0–5 `hops` ab einer Wurzel-Entity) | `CodeEntity`, ermittelt über Datei+Zeilen-Überlappung mit dem Vektor-Treffer |
 | **Kanten** | `CodeEdge`s werden pro Quelldateipaar gerichtet zusammengefasst; `EntityDocLink`s laufen von der dokumentierenden Ressource zur Code-Datei und tragen Code- sowie Dokumentfundstelle; `KnowledgeLink`s behalten ihre gespeicherte Richtung. Standardmäßig nur `status=approved`. | `CodeEdge` mit exaktem Typ und Richtung + **synthetische** `CONTAINS`-Kante aus `CodeEntity.parent_id` (nur Vorfahren nachgezogen, nie Kinder — sonst würde ein Paragraph-Fokus den Knotendeckel mit Datenfeldern sprengen) | Aufgelöste `CodeEdge`s mit `type ∈ {COPY, CALL, CALLS, INSTANTIATES, EXTENDS, IMPLEMENTS, USES_TYPE, READS, WRITES}` ab den getroffenen Entities |
-| **Deckel** | Die Übersicht liest höchstens `2 × KNOWLEDGE_GRAPH_OVERVIEW_MAX_NODES` Codekanten und liefert höchstens `KNOWLEDGE_GRAPH_OVERVIEW_MAX_NODES` Knoten (Default 2000). `/graph/focus` liefert höchstens 500 direkte Codekanten plus Wissenslinks. Der explizite Inventarmodus `include_isolated=true` darf isolierte Knoten ergänzen. | 500 Knoten hart (`MAX_NODES`), BFS bricht ab, sobald erreicht | Zeichenbudget (`token_budget * 4`, Default 1800 Token) statt Knotenzahl — Nachbar-Chunks werden aufgenommen, bis das Budget aufgebraucht ist |
+| **Deckel** | Die Übersicht liefert höchstens `KNOWLEDGE_GRAPH_OVERVIEW_MAX_NODES` Knoten (Default 10.000) und liest ab 1.000 Dateikanten nur das vorberechnete Grundgerüst aus `code_file_edges` (siehe unten). `/graph/focus` liefert höchstens 500 direkte Codekanten plus Wissenslinks. Der explizite Inventarmodus `include_isolated=true` darf isolierte Knoten ergänzen. | 500 Knoten hart (`MAX_NODES`), BFS bricht ab, sobald erreicht | Zeichenbudget (`token_budget * 4`, Default 1800 Token) statt Knotenzahl — Nachbar-Chunks werden aufgenommen, bis das Budget aufgebraucht ist |
 | **Sichtbarkeit** | Team/Projekt + `expose_code_analysis_globally`-Gate pro Knoten/Kante | `_assert_entity_visible` auf die Wurzel-Entity (Nachbarn werden nicht einzeln nachgeprüft — bewusst, da BFS sonst pro Hop einen weiteren DB-Join bräuchte) | Kein eigener Sichtbarkeits-Check — läuft serverseitig innerhalb einer bereits autorisierten Chat-Anfrage |
 | **Export** | CSV, GraphML, Cypher (Neo4j) — `/graph/export`, `/graph/export/neo4j` | JSON, CSV, GraphML — `/callgraph/export` | Kein Export (interner Zwischenschritt) |
 
@@ -238,3 +238,43 @@ Quelle: `packages/codena-models/codena_models/database.py`, `backend/api/graph.p
 `backend/core/projects.py`, `parser/tasks/edge_resolver.py`,
 `parser/tasks/link_builder.py`, `parser/tasks/cross_link_builder.py`,
 `parser/chunk_reindex.py`.
+
+## Ansichten, Richtungen und Grenzen
+
+**Wer zeigt was.** Die Ablauf-View beantwortet „was läuft in welcher Reihenfolge, unter welcher Bedingung“, die
+Abhängigkeiten-View „was hängt am Startpunkt, Ebene für Ebene“ (auch für Betroffenengraphen aus dem Chat); beide
+zeigen Code-Entities. Der Wissensgraph zeigt **keine** Code-Entities, sondern Code-Dateien und Wissensressourcen
+(Seite, Issue, Dokument; Chunks sind Belege an Kanten). Kanten innerhalb einer Datei und unaufgelöste Ziele bleiben
+in Ablauf- und Abhängigkeiten-View, wo der Codepfad sichtbar ist.
+
+**Richtung.** Jede Kante ist `directed` (Pfeil am Ziel), `undirected` oder `bidirectional`. Dateiabhängigkeiten
+sind gerichtet, ein `EntityDocLink` läuft von der Dokumentationsressource zur Code-Datei, `KnowledgeLink`s speichern
+ihre Richtung (manuelle starten ungerichtet). Upstream/Downstream beim Laden einer Fokusnachbarschaft begrenzt die
+Traversierung; der Richtungsfilter der Toolbar blendet nur bereits geladene Kanten aus.
+
+**Kein Inventarmodus in der Oberfläche.** Isolierte Entities und Dokumente lädt nur der API-Parameter
+`include_isolated=true` (Exporte, Auswertungen); die interaktive Ansicht bietet ihn bewusst nicht an. Eine
+Vollübersicht mit tausenden Einzelknoten ist kein brauchbarer Einstieg, auch wenn sie schnell übertragen wird; der
+Einstieg sind Gruppen, Suche, Fokus und schrittweises Nachladen.
+
+**Übersicht im Wissensgraphen** (Performance-Auftrag 27.–29.10.2026):
+
+- Grenzen `KNOWLEDGE_GRAPH_OVERVIEW_MAX_NODES=10000` und `KNOWLEDGE_GRAPH_OVERVIEW_MAX_CODE_EDGES=100000`;
+  Request-Parameter dürfen die Knotengrenze nur verkleinern.
+- **Grundgerüst:** Ab 1.000 Dateikanten je Datei die 3 gewichtigsten Kanten (je Beziehungsart mindestens 3).
+  Innerhalb derselben Rolle gehen Kontrollfluss-Kanten vor Einbindungen, dann Kanten zu schwach verbundenen
+  Nachbarn, zuletzt die Zahl – sonst verdrängen Copybook-Hubs die Aufrufe. Der Parser berechnet es am Sync-Ende je
+  Projekt vor (`codena_models/code_file_edges.py`, Tabelle `code_file_edges`); nicht geladene Kanten sind über
+  `degree` als „+N“ nachladbar. Offen: Neuberechnung nur der betroffenen Dateien statt des ganzen Projekts.
+- **Gruppen:** Louvain auf dem vollständigen Dateigraphen, Topics gehen vor, Gruppen über 150 Dateien werden
+  unterteilt, über 1 Mio. Dateikanten Gruppierung nach Verzeichnissen.
+- **Darstellung:** Canvas (kein WebGL), Kräfte im Web Worker, keine DOM-Abfragen beim Zeichnen, Knoten außerhalb
+  des Ausschnitts werden nicht gezeichnet. Messung mit `frontend/scripts/benchmark-knowledge-graph.cjs`.
+
+| Messung | Ergebnis |
+|---|---|
+| Synthetisch 20.000 Knoten / 40.000 Kanten, Auswahl bzw. Zoom | 4,6 → 60 FPS bzw. 4,4 → 59 FPS |
+| Apache Syncope frei angeordnet (2.493 Knoten), Zoom | ca. 26 FPS |
+| Übersicht Syncope (325.594 Beziehungen) | 2,9 s → 1,8 s; mit eingeklappten Gruppen 0,05 s |
+| Synthetisch 10 Mio. Beziehungen: Vorberechnung / Lesen | 142 s je Sync / 2 s |
+| Louvain bei 1 Mio. Dateikanten | 25,7 s, 1,06 GB |

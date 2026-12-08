@@ -4,7 +4,7 @@
 # installable without the NVIDIA Container Toolkit present. Without this
 # overlay, Ollama runs CPU-only even on a GPU host: the base compose files
 # never request a GPU device, so Docker has no reason to hand one to the
-# container — see docs/DEPLOYMENT.md, "GPU passthrough (Ollama)".
+# container — see docs/DEPLOYMENT.md, section 6.3.
 #
 # install.sh / install-offline.sh detect a working NVIDIA GPU + Container
 # Toolkit at install time and wire this in automatically via COMPOSE_FILE in

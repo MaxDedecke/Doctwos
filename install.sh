@@ -1,7 +1,7 @@
 #!/bin/sh
 # Online install: this machine has internet access and builds the images itself.
 # For air-gapped customers, see scripts/build-offline-bundle.sh + install-offline.sh
-# and the "Air-Gapped / Offline Installation" section in docs/DEPLOYMENT.md.
+# and section 4.2 (offline package) in docs/DEPLOYMENT.md.
 set -e
 
 repo_root=$(cd "$(dirname "$0")" && pwd)

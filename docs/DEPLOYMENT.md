@@ -1,540 +1,183 @@
 # Deployment
 
-Codena is single-tenant, self-hosted: one instance per customer, on their own infrastructure. There are two install paths depending on whether the customer's machine has internet/registry access (Path A, Path B), plus a lean image-only path for hosts that can pull public base images themselves (Path C).
+Zentrale Anleitung für Installation, Konfiguration und Betrieb von Codena beim Kunden. Codena ist single-tenant und
+selbst gehostet: eine Instanz je Kunde, auf dessen Infrastruktur. Wer zum ersten Mal installiert, liest die
+Abschnitte 1 bis 4 der Reihe nach und hakt am Ende die Abschlussprüfung (Abschnitt 11) ab. Alles danach ist Referenz.
 
-## Verified fresh-host run (develop, 2026-07-16)
+Ergänzende Dokumente: Modellserver im Detail `docs/REMOTE_INFERENCE.md`, SSO für Administratoren
+`docs/SSO_ADMIN_ANLEITUNG.md`, Testlizenz `docs/LIZENZ.md`, CI-Anbindung `docs/CI_INTEGRATION.md`,
+Größengrenzen `docs/OPERATIONS_LIMITS.md`, Lizenzen und Provenienz `docs/OSS-CLEARING.md`.
 
-This section records the actual out-of-the-box run so the same traps are not rediscovered during delivery.
+## 1. Vor dem Termin klären
 
-| Item | Result |
-|---|---|
-| Source | `develop` at `d1c8f0c` before the fixes documented here |
-| Host | Ubuntu 24.04.4 LTS, 4 vCPU, 7.7 GiB RAM, no swap, no GPU |
-| Initial OOTB score | **4/10**: clone and secret bootstrap worked, but the one-command install and demo seed both stopped on current-code regressions |
-| Score after these fixes | **8/10**, assuming Docker/Compose and an IdP already exist; TLS/real IdP setup and optional demo seeding remain operator tasks |
-| Final state | All 7 Compose services healthy with zero restarts; `/health` reported DB/Valkey/Ollama `ok`; full test-Keycloak login succeeded; 3 demo projects, 24/24 `bge-m3` embeddings, 31 IFC entities and 31 entity-document links |
-
-Observed lessons:
-
-- A plain Ubuntu host did not have Docker or Compose. `install.sh` validates these prerequisites but intentionally does not install system packages.
-- `.env` creation and generation of `MASTER_ENCRYPTION_KEY`/`SESSION_SECRET_KEY` worked unattended.
-- Docker 29 failed the original parallel `docker compose build`: `parser-worker` and `parser-beat` share `codena-parser-worker:<tag>`, so their simultaneous exports raced with `image ... already exists`. The installer and offline builder now build the three distinct images serially (`backend-api`, `parser-worker`, `frontend`).
-- Ubuntu's Compose package printed `Docker Compose is configured to build using Bake, but buildx isn't installed`. This warning was harmless; all serial builds completed without Buildx.
-- The old demo instructions had drifted behind the schema (`Repository` was migrated to `KnowledgeSource(type="Git")`), referenced a removed `IFC_FILE` constant, and omitted the Lindenhof fixture file. The scripts and fixture are now aligned with the current schema; keep the verification query in the demo section below.
-- On this 8GB CPU-only host, Mistral NeMo 12B is not a viable default. The pilot now uses `LLM_MODEL=disabled`: only `bge-m3` is installed, so ingestion/search embeddings work while local chat and LLM-based compliance intentionally return a configuration error. Do not enable a local LLM here.
-- The frontend polls `/chat/typing-statement` for a decorative start-screen question even when nobody chats. In embedding-only mode the endpoint now returns its static fallback immediately, avoiding hidden background LLM attempts and recurring log warnings.
-- Measured idle memory for the 7-service Compose stack was about **671 MiB** after seeding, with `bge-m3` installed but unloaded. The disposable Keycloak used another ~529 MiB and is not part of the Codena Compose stack.
-
-## Verified SSO run against a real IdP (develop, 2026-12-02)
-
-The OIDC code from 2026-09 had only been tested against mocked IdP responses (the July run above predates it). This run used Keycloak **26.8.2** (`start-dev`, own realm with random secrets) on the test server `82.165.216.180:8080` and the local Compose stack (`API_URL=http://localhost:8000`) as relying party; four test users covered plain login, `OIDC_ADMIN_ROLES`, `OIDC_TEAM_MAPPING` via groups and `OIDC_DEFAULT_TEAM`.
-
-| Check | Result |
-|---|---|
-| Discovery, redirect, code exchange, RS256 signature, `iss`/`aud`/`nonce` | ok |
-| First login creates the user; repeat login links via `sub`, no duplicates | ok |
-| IdP clock ~1 s ahead of Codena | **failed** — every token rejected as "issued in the future"; fixed with 60 s leeway (`core/oidc.py`) |
-| Admin role and team mapping with stock Keycloak | **silently ineffective** — roles only in the access token, groups in no token; fixed in Keycloak with two client mappers (now in the shipped realm and the SSO guide), plus a backend warning when the ID token carries neither claim |
-| After the mappers: `codena-admin` → superuser, `developers`/`operations` → teams | ok |
-| Role revoked in the IdP → next login demotes to `user`; role restored → superuser again | ok |
-| Tampered `state`, missing state cookie, IdP error (`access_denied`), deactivated Codena account | each redirects to the login page with a readable `oidc_error` |
-| Codena logout | clears only the Codena session; the Keycloak session stays (RP-initiated logout is O-161, open) |
-
-## Prerequisites (both paths)
-
-- Docker Engine + the Compose plugin (`docker compose version` should work).
-- An OIDC-compliant identity provider reachable from the backend (Keycloak, Entra ID, Okta, Authentik, ...). You'll need its issuer URL and a registered client ID/secret before first login.
-- Enough disk for `bge-m3` (~1.2GB), the Docker images/build cache, and indexed repositories/documents. Add the size of an optional local LLM only on a suitably sized delivery host.
-
-On Ubuntu 24.04, the verified package path was:
-
-```sh
-sudo apt-get update
-sudo apt-get install -y docker.io docker-compose-v2
-docker --version
-docker compose version
-```
-
-Also verify that the Docker daemon is active and the installing user may access its socket (`docker info`).
-
-## Hardware sizing
-
-The current pilot baseline is **embedding-only** (`LLM_MODEL=disabled`). It fits the verified 4-vCPU/8GB CPU-only host and keeps ingestion, vector search and the knowledge graph usable, but it deliberately has no local chat generation or LLM-based compliance verdicts.
-
-For a delivery that enables the validated Mistral NeMo 12B model, **16GB RAM / 8 vCPU is the minimum recommendation and a GPU is strongly preferred**. Its Q4 weights alone are ~7.5GB; CPU-only inference on the current small host would leave no safe headroom for concurrent users, parsing, Postgres vector indexing or the OS. Do not infer delivery sizing from the embedding-only idle figure above.
-
-If the customer's hardware has an NVIDIA GPU, wiring it up (see "GPU passthrough (Ollama)" below) improves both load time and tokens/sec substantially — worth asking about during scoping, since it changes the sizing math and the "is this fast enough" first impression. This is **not** automatic: Docker never hands a container a GPU unless a compose file explicitly requests one, so an unmodified `docker-compose.yml`/`docker-compose.offline.yml` runs Ollama CPU-only even on a GPU box.
-
-### Internal certificate authority (Confluence, Jira, WebDAV)
-
-On-premise servers usually use a certificate from the customer's own CA. Put the CA bundle (PEM) on the host and set
-`CUSTOM_CA_FILE=/path/to/ca.pem` in `.env`; it is mounted into the backend and parser containers and used for
-connection tests and syncs of all HTTP-based knowledge sources. A single source can instead carry `ca_bundle`
-(path inside the container) or, for tests only, `verify_ssl: false` (checkbox "Disable certificate verification" in the
-source dialog). The setting `FOLDER_MAX_FILE_MB` (default 200) limits files indexed from watched folders and WebDAV,
-`UPLOAD_MAX_MB` (default 100) direct uploads.
-
-### Local LLM deployments (Ollama, vLLM, llama.cpp)
-
-The default stack contains **no LLM container and no deployer**. Codena runs without both: models are then
-reached through *Remote on-premise* or cloud profiles, or through the legacy `local-ollama` profile below.
-
-To let administrators start local model containers from the UI, switch the deployer on explicitly:
-
-```bash
-# .env
-COMPOSE_PROFILES=deployer
-DEPLOYER_ENABLED=true
-docker compose up -d
-```
-
-Without `DEPLOYER_ENABLED=true` the backend never contacts the deployer, and the UI shows neither the deployer
-status nor local deployments, so a stack without the deployer reports no deployer error.
-
-> **Security:** the deployer mounts `/var/run/docker.sock`. Access to the Docker socket is root on the host: whoever
-> controls the deployer — or the backend, which holds `DEPLOYER_TOKEN` — can start a privileged container that mounts
-> the host file system. The token limits *who* may call the deployer, not what a compromised caller can do. Enable the
-> profile only on hosts where that is acceptable (typically a dedicated Codena host), and switch it off again when no
-> local deployments are needed (`COMPOSE_PROFILES=` and `docker compose stop deployer && docker compose rm -f deployer`).
-> A socket proxy that only permits the deployer's fixed engine images is planned after OSS review.
-
-With the profile active, an administrator creates a model in **Settings > AI**: *Add profile > Local deployment*
-(LLM) and the same for the embedding profile. Codena then asks the `deployer` service to start an Ollama, vLLM or
-llama.cpp container on this host, creates the matching profile and activates it when it is the first one. Without
-the profile, the dialog states that local deployments are not enabled. Models are downloaded on first start into the shared volume
-`codena_llm_models` (vLLM and llama.cpp from Hugging Face; set `HF_TOKEN` in `.env` for gated models).
-The profile row shows the container status (starting, downloading, ready, stopped) and offers start/stop and the
-container log. Deleting the profile removes the container.
-
-- `DEPLOYER_TOKEN` in `.env` is the shared secret between backend and deployer (generated by `install.sh`; without
-  it local deployments are unavailable but remote and cloud profiles keep working).
-- GPU: the deployer reports whether the Docker NVIDIA runtime exists. vLLM requires it; llama.cpp uses the CUDA image
-  when "Use NVIDIA GPU" is selected. The Container Toolkit prerequisite below applies to these containers as well.
-- Images default to `ollama/ollama`, `vllm/vllm-openai` and `ghcr.io/ggml-org/llama.cpp:server[-cuda]`; pin them per
-  customer with `OLLAMA_IMAGE`, `VLLM_IMAGE`, `LLAMACPP_IMAGE`, `LLAMACPP_CUDA_IMAGE` (tag or digest).
-- Remote servers (another machine running Ollama, vLLM or llama.cpp) are added as *Remote on-premise* profiles; see
-  `docs/REMOTE_INFERENCE.md`.
-- The deployer has no published port and only accepts the token; see the security note above and E-16 in
-  `docs/ENTSCHEIDUNGEN.md`.
-- Existing installations keep working: their stored "Lokales Ollama" profile still points at `http://ollama:11434`. To
-  keep the old fixed container, set `LEGACY_OLLAMA_SERVICE=true` and start it with
-  `docker compose --profile local-ollama up -d`. The air-gapped bundle still ships that legacy Ollama; bundling the
-  deployer engine images and models is a follow-up.
-
-### Model mode: disabled pilot vs. delivery tiers (legacy Ollama service)
-
-`LLM_MODEL=disabled` is the default until first delivery. Both `install.sh` and `scripts/build-offline-bundle.sh` then skip the chat/compliance model and pull only `bge-m3`.
-
-On a suitably sized delivery host, set `LLM_MODEL=hf.co/bartowski/Mistral-Nemo-Instruct-2407-GGUF:Q4_K_M` explicitly before installing. This validated Standard-Tier model is ~7.5GB and needs at least the 16GB RAM / 8GB+ VRAM class described above.
-
-On 24GB+ VRAM hardware, set `LLM_MODEL=hf.co/bartowski/Mistral-Nemo-Instruct-2407-GGUF:Q8_0` (~13GB) instead. It is a larger, validated delivery-tier model; the only trade-off is VRAM. This is a hardware-tier decision, not a license/feature tier: Q8_0 isn't gated behind anything, it just needs more VRAM than the 16GB-standard-tier host has to spare.
-
-**Enabling or changing tiers on an existing deployment:** update `LLM_MODEL` in `.env`, pull the new tag (`docker exec codena-ollama ollama pull <new-tag>`), then `docker compose up -d` (an env var change needs container recreation, not just a restart). Remove an old tag with `docker exec codena-ollama ollama rm <old-tag>` if you want the disk space back.
-
-### GPU passthrough (Ollama)
-
-Neither `docker-compose.yml` nor `docker-compose.offline.yml` requests a GPU device for the `ollama` service by default — that's deliberate, so a CPU-only/dev host can install without the NVIDIA Container Toolkit present at all. GPU passthrough lives in a separate overlay, `docker-compose.gpu.yml`, layered on top via `COMPOSE_FILE` in `.env`.
-
-**Host prerequisite** (once per GPU host, before installing): NVIDIA driver + the NVIDIA Container Toolkit, with its runtime registered with Docker:
-
-```sh
-sudo apt-get install -y nvidia-container-toolkit
-sudo nvidia-ctk runtime configure --runtime=docker
-sudo systemctl restart docker
-```
-
-`install.sh` and `install-offline.sh` both detect this automatically (`nvidia-smi` present **and** `docker info` lists the `nvidia` runtime) and set `COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml` (or the offline equivalent) in `.env` — no manual step needed on a properly prepared GPU host, and every later `docker compose` command (including the "Enabling or changing tiers" step above and the "Updates later" step further down) then picks up the overlay automatically, no `-f` flags to remember.
-
-**After an NVIDIA driver update, recreate the container.** A running or merely restarted `ollama` container keeps the
-driver files it was created with. After a driver update on the host (on WSL2: the Windows driver) CUDA fails inside it
-with `CUDA driver version is insufficient for CUDA runtime version`, and Ollama silently falls back to the CPU —
-answers still arrive, roughly ten times slower. Symptom: `curl http://127.0.0.1:11434/api/ps` shows `"size_vram":0`
-for a loaded model, and `docker exec codena-ollama nvidia-smi` fails. Fix:
-
-```sh
-docker compose --profile local-ollama up -d --force-recreate --no-deps ollama
-```
-
-To add it manually to an existing install (or if the toolkit was installed *after* the installer already ran once):
-
-```sh
-echo "COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml" >> .env   # or docker-compose.offline.yml for Path B
-docker compose up -d
-```
-
-**Verify it actually took:**
-
-```sh
-docker exec codena-ollama nvidia-smi        # lists the GPU from inside the container
-docker exec codena-ollama ollama ps         # PROCESSOR column should show GPU, not "100% CPU", once a model is loaded
-```
-
-**No GPU on this machine, but you still want chat/compliance to work for testing?** Don't chase GPU passthrough for that — use a cloud LLM profile instead: set `ALLOW_CLOUD_LLM=true` in `.env`, then add an OpenAI/Gemini/Anthropic profile with your API key under Settings > AI in the running app (per-browser, opt-in, no local model or GPU involved — see `CLAUDE.md`'s "Cloud nur als Opt-in"). Leave `LLM_MODEL=disabled`; it isn't needed for the cloud path.
-
-## `.env` field reference
-
-Copy `.env.example` to `.env` (both install scripts do this automatically if `.env` doesn't exist yet, generating the two secrets below).
-
-| Var | Meaning |
-|---|---|
-| `CODENA_VERSION` | Tag used for the 3 custom-built images. Must match the version baked into an offline bundle if using Path B. |
-| `COMPOSE_FILE` | Which compose files `docker compose` layers together. Empty on a CPU-only/dev host; set by the installers to include `docker-compose.gpu.yml` when a GPU is detected — see "GPU passthrough (Ollama)" above. |
-| `LLM_MODEL` | `disabled` for the current embedding-only pilot (default) or for a CPU-only/dev host using a cloud LLM profile instead (see above), or an explicit Ollama tag for local chat + Code Compliance Checker on a suitably sized GPU delivery host. |
-| `OLLAMA_NUM_CTX` | Context window (tokens) Ollama is told to use for chat, the agent tool loop and the Code Compliance Checker. Default `8192` (O-168). Without this, Ollama silently falls back to its own small built-in default and truncates from the front once it's full — the model can lose the system prompt, retrieved knowledge or early agent tool-loop results without any error. Raise it on a delivery host with RAM/VRAM to spare, especially if agent-mode answers (multi-step tool use across up to 8 turns) seem to "forget" earlier steps; a bigger context window costs more memory per request, so don't raise it past what the host in "Hardware sizing" above actually has headroom for. |
-| `INFERENCE_MAX_CONCURRENCY` / `INFERENCE_CHAT_RESERVE` / `INFERENCE_BATCH_RESERVE` | Shared per-endpoint inference slots coordinated through Valkey/Redis (O-258). Defaults: 4 total, 1 reserved for chat and 1 for imports/linking, so neither class can occupy all capacity. The backend and parser workers must use the same values. Tune against measured model-server capacity; `INFERENCE_CHAT_WAIT_SECONDS` (30) bounds interactive queueing and `INFERENCE_BATCH_WAIT_SECONDS` (900) lets imports wait for capacity rather than fail immediately. |
-| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | DB credentials, used by both the `db` service and the backend/parser's `DATABASE_URL`. |
-| `API_URL` | Public URL the **frontend container** uses to reach the backend — read server-side at request time (`frontend/app/layout.tsx`), not baked into the image at build time. Set to whatever address the browser can reach the backend on. |
-| `MASTER_ENCRYPTION_KEY` | Fernet key encrypting `KnowledgeSource.token` **and** document/chat content (`DocumentChunk.content`, `ChatMessage.content`, `ComplianceAlert.source_passage`/`discrepancy_description` — every connector's parsed content: Git, Confluence, Jira, Notion, IFC, DWG, GAEB, uploads) at rest, see `backend/models/crypto_types.py`. Generate: `python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. **Rotating this key requires re-encrypting all existing tokens and content first** — there's no automatic migration for that; treat it as fixed once you have real customer data. Losing this key makes the entire database's stored content permanently unreadable, not just connector credentials — back it up accordingly (see Backup section below). |
-| `SESSION_SECRET_KEY` | Signs the app's own session cookie, issued after either login path (local password or OIDC). Generate: `openssl rand -base64 32`. |
-| `OIDC_ISSUER` / `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | **Optional** — SSO is a *second* login path next to the local password login (E-12), and it stays off until all three are set (`backend/core/config.py::oidc_enabled()`). From the customer's IdP; the issuer URL must serve `/.well-known/openid-configuration`. Note the name: `OIDC_ISSUER`, not `OIDC_ISSUER_URL`. |
-| `OIDC_DEFAULT_TEAM` / `OIDC_TEAM_MAPPING` / `OIDC_ADMIN_ROLES` / `OIDC_ROLES_CLAIM` / `OIDC_GROUPS_CLAIM` | **Optional (O-164)** — Automatic team assignment and superuser role mapping for SSO logins. `OIDC_DEFAULT_TEAM` assigns every SSO user to a team (e.g. `Default Team`). `OIDC_ADMIN_ROLES` is a comma-separated list of IdP roles mapped to `superuser` (e.g. `codena-admin`). `OIDC_TEAM_MAPPING` maps IdP groups/roles to Codena teams as JSON (`'{"dev": "Entwicklung"}'`) or comma list. |
-| *(no redirect-URI variable)* | The redirect URI is **derived**, not configured: `<API_URL>/auth/oidc/callback` (`backend/core/oidc.py::redirect_uri()`). Register exactly that string on the IdP client. Getting `API_URL` right is therefore what gets the redirect right. |
-| `FRONTEND_URL` | Used for CORS (`allow_origins`) — must be the exact origin the browser loads the frontend from. |
-| `LOG_LEVEL` | Backend log verbosity (`DEBUG`/`INFO`/`WARNING`/`ERROR`), default `INFO`. The parser worker's verbosity is set separately via `--loglevel` on its `celery` command (`parser/Dockerfile`), not by this var. |
-| `MCP_AUDIT_RETENTION_DAYS` | Retention period for redacted MCP tool-call audit entries, default `90`; visible to administrators under Settings > Logs. |
-| `MCP_ALLOWED_HOSTS` / `MCP_ALLOWED_ORIGINS` | Optional comma-separated allowlists for the inbound `/mcp` endpoint. `API_URL` and loopback hosts are accepted by default; set the IDE-facing reverse-proxy host if different. Origins must be full origin URLs. |
-| `BOOTSTRAP_SUPERUSER` / `BOOTSTRAP_SUPERUSER_PASSWORD` / `BOOTSTRAP_SUPERUSER_EMAIL` | The first admin account, created once on first start (F-001). Leave the password empty and the backend generates one and prints it **once** into the startup log and the installer output (O-070). Admin = `User.role == "superuser"` (`backend/core/teams.py::is_admin`): bypasses team-based visibility, manages teams/members. Users arriving via SSO are created with role `user` by default (or `superuser` if mapped via `OIDC_ADMIN_ROLES`); an existing admin can also promote them under Settings > Users. |
-
-## TLS
-
-Codena itself doesn't terminate TLS — `backend-api`/`frontend` listen on plain HTTP (ports 8000/3000), consistent with the project's "no extra infra beyond what's needed" stance (same reasoning as no bundled Kubernetes/Helm). Given the ICP this is built for (regulated/compliance-driven customers), **don't run a real deployment without HTTPS in front of it**: the session cookie set after OIDC login is only marked `Secure` (backend/api/auth.py) when `FRONTEND_URL` starts with `https://` — over plain HTTP, anyone on the network path can read it.
-
-Put a reverse proxy the customer already trusts (or already runs) in front of both ports and terminate TLS there. Example with Caddy, picked for its automatic cert handling — substitute whatever the customer's infra team standardizes on (nginx, Traefik, an existing load balancer):
-
-```
-your-codena-domain.example.com {
-    reverse_proxy /auth/* localhost:8000
-    reverse_proxy /mcp localhost:8000
-    reverse_proxy /mcp-tokens* localhost:8000
-    reverse_proxy /* localhost:3000
-}
-```
-
-Then set `FRONTEND_URL=https://your-codena-domain.example.com` and `API_URL` to the `https://` address the browser reaches the backend on — and, if SSO is in use, register `<API_URL>/auth/oidc/callback` with that same `https://` address on the IdP client.
-
-## Read-only MCP access for IDEs
-
-The existing backend serves Streamable HTTP at `<API_URL>/mcp`; no additional
-container or database is required. Signed-in users create and revoke
-personal MCP tokens under **Settings > IDE / MCP**. The cleartext token appears
-only once. Tokens expire after 7, 30 or 90 days, can be revoked immediately,
-and each call uses the user's current project and team permissions. Disabling a
-user also disables their MCP access.
-The pinned Python SDK negotiates protocol version `2025-11-25`; support for
-the newer `2026-07-28` revision has not been claimed or accepted yet.
-
-Configure an HTTP/Streamable HTTP MCP server in the IDE with the exact `/mcp`
-URL and `Authorization: Bearer <personal-token>`. Store the token in the IDE's
-personal secret store or user configuration, never in a project configuration
-file. VS Code supports `headers.Authorization` with an input variable;
-Continue supports `requestOptions.headers`; Cursor supports HTTP `headers`.
-These are manual bearer credentials, not automatic MCP OAuth sign-in.
-
-The SDK validates Host and Origin headers. `API_URL` and loopback hosts are
-accepted by default. For an IDE-facing host that differs from `API_URL`, add
-that `host:port` to `MCP_ALLOWED_HOSTS`. Native IDE clients typically omit
-Origin; browser clients need their exact origin in `MCP_ALLOWED_ORIGINS` and
-the backend CORS configuration. The Codena `FRONTEND_URL` is allowed by both
-by default.
-Keep TLS enabled at the existing reverse proxy for non-loopback access. The
-same backend image and environment keys are used by the online and offline
-Compose files and by the air-gap bundle.
-
-> **The #1 way a fresh install ends up with broken login:** `FRONTEND_URL` and `API_URL` both default to `localhost` in `.env.example`. That only works if the browser you're testing with runs on the *same machine* as the Docker host. As soon as you (or the customer) open Codena from another machine against the server's IP/hostname, both break differently but simultaneously: the frontend's API calls get CORS-rejected (`FRONTEND_URL` no longer matches the real browser origin), and — with SSO in use — the post-login redirect from the IdP goes nowhere, because the redirect URI is derived from `API_URL` (`<API_URL>/auth/oidc/callback`) and it is the *browser*, not the backend, that navigates there. Set both to the server's actual reachable address before the first real login attempt, and re-register the derived callback URI on the IdP client — and remember `.env` edits need `docker compose up -d` (not `docker compose restart`) to actually take effect, since Compose only injects env vars at container creation.
-
-## No IdP available yet? Throwaway Keycloak for testing
-
-You don't need an IdP at all to get a fresh install running: the **local password login is the primary path**, and the first start creates a superuser for you (see `BOOTSTRAP_SUPERUSER*` above). Set up the throwaway Keycloak below only when the point is to demo or smoke-test the *SSO* path itself.
-
-`.github/keycloak/codena-realm.json` ships a `codena` realm with a `codena-backend` client, a plain `testuser`/`testpass` and a `testadmin`/`testpass` that carries the realm role `codena-admin` and the group `developers`. The client already has the two mappers that put `roles` and `groups` into the **ID token** — stock Keycloak puts realm roles only into the access token and groups into no token at all, and Codena reads only the ID token (see `docs/SSO_ADMIN_ANLEITUNG.md`, section 4). **Test-only — never point this at real customer data; the client secret and user password are public in this repo.**
-
-The login page keeps stock Keycloak branding — this is a throwaway IdP, not part of the product surface. Mount the realm and import it on start:
-
-```sh
-docker run -d --name test-keycloak -p 8080:8080 --memory 1g \
-  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
-  -e KC_HOSTNAME=http://<server-address>:8080 -e KC_HTTP_ENABLED=true \
-  -v "$(pwd)/.github/keycloak:/opt/keycloak/data/import:ro" \
-  quay.io/keycloak/keycloak:26.8.2 start-dev --import-realm
-```
-
-Wait for it to be ready before touching `.env` (first boot takes a few seconds):
-
-```sh
-until curl -sf http://localhost:8080/realms/codena/.well-known/openid-configuration >/dev/null; do sleep 2; done
-```
-
-### Picking `<server-address>`
-
-Every URL below must use the **same** `<server-address>`, and it has to be reachable from two different places, not just one:
-
-- the **browser** you log in with (obviously), and
-- the **`backend-api` container itself** — it does its own server-to-server calls to `OIDC_ISSUER` (OIDC discovery + the authorization-code→token exchange in `backend/core/oidc.py` / `backend/api/auth.py`), independent of whatever the browser can reach.
-
-This is where `localhost` quietly breaks even when the browser *is* on the Docker host: `localhost` inside the `backend-api` container refers to the container itself, not your host, so the discovery call fails to connect. Pick based on your case:
-
-| Case | `<server-address>` | Why it works for both sides |
+| Voraussetzung | Warum | Prüfen |
 |---|---|---|
-| Testing from a browser on a **different machine** than the Docker host (the common case) | The server's real LAN/public IP, e.g. `192.168.1.50` or `82.165.216.180` | The browser reaches it normally; the container reaches it too via hairpin NAT back through the host's own interface (verify with `docker exec codena-backend python3 -c "import httpx; print(httpx.get('http://<server-address>:8080/realms/codena/.well-known/openid-configuration').status_code)"` — expect `200`) |
-| Testing from a browser on the **same machine** as the Docker host | The Compose network's gateway IP, **not** `localhost` — find it with `docker network inspect codena_default --format '{{(index .IPAM.Config 0).Gateway}}'` (typically `172.18.0.1`; project prefix may differ if you cloned into a differently-named folder) | That gateway IP is reachable both from the container (it's the container's default route to the host) and from the host itself (it's one of the host's own bridge interfaces) |
+| Linux-Server x86_64 (Ubuntu 22.04/24.04 geprüft) | Codena läuft in Docker-Containern | `cat /etc/os-release` |
+| Docker Engine mit Compose-Plugin; der installierende Nutzer darf Docker benutzen (Gruppe `docker`, kein sudo nötig) | Alle Wege starten über `docker compose` | `docker compose version`, `docker info` |
+| CPU/RAM/Platten nach Abschnitt 2 | Ohne lokales Chatmodell reicht ein kleiner Host | `nproc`, `free -h`, `df -h` |
+| Modellserver: lokale GPU, interner Modellserver oder keiner | Bestimmt Installationsweg und KI-Profile (Abschnitt 6) | Mit der Kunden-IT klären |
+| Internetzugang während der Installation | Bestimmt den Weg: online (A), Offline-Paket (B) oder nur Images (C) | `curl -I https://github.com` |
+| Feste Adresse des Servers (IP oder DNS-Name), erreichbar für die Browser der Nutzer | Wird in `API_URL` und `FRONTEND_URL` eingetragen (Abschnitt 3) | `hostname -I`, `ip a` |
+| Optional: Identity Provider (Keycloak, Entra ID, Okta, Authentik …) | SSO ist der zweite Anmeldeweg neben dem eigenen Passwort-Login | Issuer-URL, Client-ID, Client-Secret von der Kunden-IT |
+| Optional: interne Zertifizierungsstelle | Für Confluence, Jira, GitLab, WebDAV und Modellserver mit eigenen Zertifikaten | PEM-Bundle von der Kunden-IT |
+| Reverse Proxy mit TLS | Codena selbst spricht nur HTTP (Abschnitt 8) | Mit der Kunden-IT klären |
 
-Once you have it, register it on the Keycloak client — the realm file only ships `http://localhost:8000/auth/oidc/callback` and `http://127.0.0.1:8000/auth/oidc/callback` by default, and Keycloak does **not** accept a wildcard in the host part, so a different address has to be added explicitly. Either click through the admin console (`http://<server-address>:8080`, admin/admin → Clients → `codena-backend` → Settings → add to *Valid redirect URIs* / *Web origins*), or patch it in one shot via the admin API:
-
-```sh
-TOKEN=$(curl -s -X POST "http://localhost:8080/realms/master/protocol/openid-connect/token" \
-  -d "client_id=admin-cli" -d "username=admin" -d "password=admin" -d "grant_type=password" \
-  | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
-CLIENT_UUID=$(curl -s -H "Authorization: Bearer $TOKEN" \
-  "http://localhost:8080/admin/realms/codena/clients?clientId=codena-backend" \
-  | python3 -c "import sys,json; print(json.load(sys.stdin)[0]['id'])")
-curl -s -H "Authorization: Bearer $TOKEN" "http://localhost:8080/admin/realms/codena/clients/$CLIENT_UUID" \
-  | python3 -c "
-import json, sys
-c = json.load(sys.stdin)
-c['redirectUris'] = list(set(c['redirectUris'] + ['http://<server-address>:8000/auth/oidc/callback']))
-c['webOrigins'] = list(set(c['webOrigins'] + ['http://<server-address>:3000']))
-json.dump(c, open('/tmp/kc-client.json', 'w'))
-"
-curl -s -o /dev/null -w "%{http_code}\n" -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d @/tmp/kc-client.json "http://localhost:8080/admin/realms/codena/clients/$CLIENT_UUID"   # expect 204
-```
-
-Then set, using that same `<server-address>` consistently:
-
-```
-OIDC_ISSUER=http://<server-address>:8080/realms/codena
-OIDC_CLIENT_ID=codena-backend
-OIDC_CLIENT_SECRET=ci-only-keycloak-client-secret
-API_URL=http://<server-address>:8000
-FRONTEND_URL=http://<server-address>:3000
-```
-
-There is no redirect-URI variable: the backend derives it from `API_URL` as `<API_URL>/auth/oidc/callback`, which is why that exact string has to be on the client's *Valid redirect URIs* list. `testuser` arrives as a plain user. To also exercise the role and team mapping, add `OIDC_ADMIN_ROLES=codena-admin` and `OIDC_TEAM_MAPPING=developers=<existing Codena team>`: `testadmin` then arrives as superuser in that team. `docker compose up -d` to apply (Compose only injects env vars at container creation, so this step is required even though nothing in the images changed), then log in at `http://<server-address>:3000` — the SSO button appears once `oidc_enabled()` is satisfied — as `testuser` / `testpass`.
-
-Firewall note: this throwaway Keycloak has its password and client secret sitting in plain sight in this repo. If `<server-address>` is a real public IP, don't leave port `8080` (or `3000`/`8000`) open to the internet longer than the demo needs — check `ufw status` / `iptables -L INPUT` before walking away from the box. The verified fresh-host run found UFW inactive; that was acceptable only for the short smoke test, not as a hand-off state. Replace this IdP and add TLS/firewall policy before real customer data is introduced.
-
-## Path A — Online install
-
-Use this when the customer's server has internet access during setup.
+Docker auf Ubuntu installieren, falls es fehlt (braucht einmalig Root):
 
 ```sh
-git clone --branch main --single-branch <repo> Codena && cd Codena
+sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2
+sudo usermod -aG docker <nutzer>     # danach neu anmelden
+```
+
+## 2. Hardware und Modelle
+
+Der Standard-Stack startet **ohne Chatmodell und ohne Modellserver**: `frontend`, `backend-api`, `parser-worker`,
+`parser-beat`, `link-worker`, `db`, `redis`. Chat und Embeddings kommen über KI-Profile (Abschnitt 6).
+
+| Ausbau | Empfehlung |
+|---|---|
+| Nur Suche, Index, Graph; Embeddings über das mitgelieferte Ollama (`bge-m3`, CPU) | 4 vCPU, 8 GB RAM, ab 25 GB frei. Geprüft auf Ubuntu 24.04 ohne GPU |
+| Chat mit internem Modellserver | wie oben; die GPU steht beim Modellserver |
+| Chat lokal mit `qwen3-coder:30b` (Untergrenze für Chatqualität, E-17) | NVIDIA-GPUs mit zusammen etwa 40 GB (z. B. 24 GB + 16 GB), 16 GB RAM, ab 60 GB frei. Bemessung in Abschnitt 6.4 |
+
+Platz wächst mit `data/postgres` und `repos/` (Repository-Spiegel, Uploads). `bge-m3` belegt etwa 1,2 GB,
+`qwen3-coder:30b` etwa 19 GB. Ein 30B-Modell auf der CPU ist nicht nutzbar.
+
+## 3. Server-Adresse festlegen
+
+Frontend, Backend und Identity Provider finden sich über eine feste Adresse. **Sie muss überall exakt gleich
+eingetragen sein.** Der häufigste Fehler bei einer frischen Installation ist ein `localhost`, das stehen geblieben
+ist, während der Browser auf einem anderen Rechner läuft.
+
+- **Zugriff aus dem Firmennetz (Normalfall):** interne IP des Servers, `hostname -I` (meist die erste Adresse;
+  `172.17.x.x` und Schnittstellen wie `docker0`, `br-…`, `veth…` gehören zu Docker).
+- **Zugriff auch von außen:** öffentliche IP (`curl -4 ifconfig.me`); Ports 3000 und 8000 muss die Kunden-IT
+  freigeben.
+- **Fester DNS-Name** (z. B. `codena.kunde.de`): stabiler als eine IP und für TLS ohnehin nötig.
+
+```dotenv
+API_URL=http://192.168.1.50:8000
+FRONTEND_URL=http://192.168.1.50:3000
+```
+
+Was mit falscher Adresse passiert: Die API-Aufrufe des Frontends scheitern an CORS (`FRONTEND_URL` passt nicht
+zur Adresse im Browser), und nach einer SSO-Anmeldung leitet der IdP ins Leere, weil die Redirect-URI aus
+`API_URL` gebildet wird (`<API_URL>/auth/oidc/callback`) und der **Browser** sie aufruft. Änderungen an `.env`
+wirken erst nach `docker compose up -d`; `docker compose restart` liest `.env` nicht neu ein.
+
+## 4. Installationswege
+
+| Weg | Wann | Kern |
+|---|---|---|
+| A · Online | Server hat Internet | `./install.sh` baut und startet |
+| B · Offline-Paket | Kein Internet, keine Registry | Paket auf einer Build-Maschine bauen, übertragen, `./install-offline.sh` |
+| C · Nur Images | Server erreicht Docker Hub, soll aber nichts bauen und keinen Checkout bekommen | Drei Images übertragen, Basisimages zieht der Host |
+
+Für eine zeitlich begrenzte Testinstallation wird auf jedem Weg `CODENA_LICENSE_REQUIRED=1` vor den Build gestellt
+und eine signierte Lizenzdatei mitgegeben; ohne eingespielte Lizenz bleibt ein solcher Stack gesperrt
+(`docs/LIZENZ.md`).
+
+### 4.1 Weg A · Online
+
+```sh
+git clone --branch main --single-branch <repository> Codena && cd Codena
 ./install.sh
 ```
 
-`main` is the customer-deployment branch; the fresh-host evaluation recorded above was deliberately performed on `develop`. The installer checks for Docker, bootstraps `.env`, builds each distinct custom image serially, starts Compose (Alembic migrations run automatically on backend startup), and pulls `bge-m3`. It pulls a local chat/compliance model only when `LLM_MODEL` is explicitly set to a tag other than `disabled`.
+`main` ist der Auslieferungszweig; entwickelt wird auf `develop`. Der Installer prüft Docker, legt `.env` an und
+erzeugt `MASTER_ENCRYPTION_KEY`, `SESSION_SECRET_KEY` und `DEPLOYER_TOKEN`, baut die drei eigenen Images
+nacheinander (`backend-api`, `parser-worker`, `frontend`; parallel bricht Docker 29 beim gemeinsamen Parser-Image
+mit `image … already exists` ab), startet Compose und zeigt das erzeugte Admin-Passwort einmal an. Alembic-Migrationen
+laufen beim Start des Backends automatisch. Läuft das mitgelieferte Ollama (Abschnitt 6.3), zieht der Installer
+`bge-m3` und, falls `LLM_MODEL` gesetzt ist, auch dieses Modell. Mit NVIDIA-GPU und Container Toolkit trägt er
+die GPU-Ergänzung selbst in `COMPOSE_FILE` ein.
 
-Updates later: `git pull && docker compose build backend-api && docker compose build parser-worker && docker compose build frontend && docker compose up -d`. Keeping the builds serial avoids the shared parser-worker/parser-beat image export race seen with Docker 29. An install carrying data from before the content-at-rest encryption fix (see `.env` field reference above) runs a one-time Alembic data migration on this restart that re-encrypts any plaintext still sitting in `document_chunks`/`chat_messages`/`compliance_alerts` — batched, so it's safe on a large table, but a very large existing install may take noticeably longer to come up on that first restart.
-
-Before running this, set `CODENA_VERSION` in `.env` to a real, unique value (e.g. the git short SHA you're upgrading to) instead of leaving the `.env.example` default `latest` — a `latest`-tagged build silently overwrites the previous image with nothing kept to roll back to. See **Rollback** below.
-
-## Optional demo/test projects
-
-These synthetic fixtures are for evaluation and demos only. Do not seed them into a customer database. Set `WATCHED_FOLDER` in `.env` to the absolute host path of this checkout's `watched/` directory before starting Compose; relative or empty values do not mount the bundled files.
-
-The parser image intentionally contains parser runtime code, not root-level maintenance scripts, so copy the current scripts in and run them explicitly:
-
-```sh
-docker cp scripts/demo_project_data.py codena-parser:/app/demo_project_data.py
-docker cp scripts/seed_demo_architektur.py codena-parser:/app/seed_demo_architektur.py
-docker cp scripts/compute_embeddings_and_ifc_chunks.py codena-parser:/app/compute_embeddings_and_ifc_chunks.py
-
-docker exec codena-parser python /app/seed_demo_architektur.py
-docker exec codena-parser python /app/compute_embeddings_and_ifc_chunks.py
-```
-
-The first script is idempotent. The embedding script rebuilds the three synthetic IFC compliance chunks and embeds all demo chunks through `bge-m3`; it does not invoke a chat LLM. On the verified run, expected data was:
-
-- 3 projects: GFZ Potsdam, Interimsbüro Containeranlage Nord, and Lindenhof Holdout.
-- 6 knowledge sources, 24 document chunks, 31 IFC entities, and 31 entity-document links.
-- All 24 embeddings non-null and 1024-dimensional.
-
-Verify instead of trusting the script's exit code:
+Vor jedem späteren Update `CODENA_VERSION` in `.env` auf einen eindeutigen Wert setzen (z. B. den Commit), sonst
+überschreibt der Build das vorherige Image und es gibt nichts mehr zum Zurückrollen:
 
 ```sh
-docker compose ps
-curl -fsS http://localhost:8000/health
-docker exec codena-ollama ollama list       # pilot: bge-m3 only
-docker compose exec -T db psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c \
-  "SELECT count(*) projects FROM projects; \
-   SELECT count(*) chunks, count(*) FILTER (WHERE embedding IS NULL) missing_embeddings \
-   FROM document_chunks;"
+git pull
+docker compose build backend-api && docker compose build parser-worker && docker compose build frontend
+docker compose up -d
 ```
 
-Re-running `seed_demo_architektur.py` should report the existing rows and finish without missing-file warnings. A warning for `Brandschutzkonzept_Lindenhof.pdf` means the checkout predates the completed third fixture or `WATCHED_FOLDER` points at the wrong directory.
+### 4.2 Weg B · Offline-Paket
 
-## Java-Parser im Release
-
-Der Java-Parser wird während der Entwicklung bzw. beim Build aus der gepinnten
-ANTLR-Grammatik abgeleitet; auf dem Produktiv- oder Offline-Host ist keine
-ANTLR-Generierung erforderlich. Die Provenienz, Lizenz und der vollständig
-lokal mögliche Regenerierungsvorgang stehen in
-`docs/OSS-CLEARING.md` und `parser/java/grammar/README.md`.
-
-Für einen Produktions-Build werden die finalen Runtime-Stages von Backend,
-Parser und Frontend verwendet. Tests, Entwicklungsabhängigkeiten, der
-ANTLR-Generator und der Dev-Testdienst sind nicht Teil des Runtime-Images bzw.
-des Offline-Stacks. Der Testdienst wird ausschließlich explizit mit
-`--profile test` aus `docker-compose.dev.yml` gestartet:
+Die Build-Maschine braucht Internet, dieses Repository und Docker; der Zielhost nur Docker.
 
 ```sh
-docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile test \
-  run --rm parser-test python -m pytest tests/test_t51_integration.py -q
+./scripts/build-offline-bundle.sh <version>                       # mit Ollama und Modellen
+./scripts/build-offline-bundle.sh <version> --remote-inference    # ohne Ollama, für interne Modellserver
+LLM_MODEL=qwen3-coder:30b ./scripts/build-offline-bundle.sh <version>   # mit lokalem Chatmodell (~20 GB mehr)
 ```
 
-Vor der Auslieferung sind die Java-Golden-Tests nach einer Grammatikänderung
-erneut auszuführen. Für die Dimensionierung und die noch fehlenden
-per-Nutzer-/Speicherquoten siehe [Betriebs- und Nutzergrenzen](OPERATIONS_LIMITS.md).
+`<version>` ist ohne Angabe der kurze Commit. Ergebnis ist `dist/codena-offline-bundle-<version>/` mit:
 
-Beim T5.4-Release-Gate am 16.09.2026 meldete `npm audit --omit=dev` zwei
-offene Produktionsbefunde in der aktuellen Frontend-Abhängigkeitslinie:
-eine kritische Next.js- und eine hohe `sharp`-Vulnerability. npm schlägt dafür
-`next@16.3.5` außerhalb des aktuell deklarierten Versionsbereichs vor. Vor
-dem produktiven Deployment ist dieses Update separat zu bewerten und zu testen;
-es wurde im Java-Gate bewusst nicht ungeprüft erzwungen.
+- `images.tar.gz`: die eigenen Images und die per Digest gepinnten Basisimages (pgvector, Valkey, ohne
+  `--remote-inference` auch Ollama); die Basisimages tragen versionierte lokale Namen, das Imagemanifest hält die
+  Upstream-Referenzen fest;
+- `ollama-models.tar.gz` und `MODEL_MANIFEST.txt`: frisch gezogenes `bge-m3` und das konfigurierte `LLM_MODEL`
+  mit Digests und Größen;
+- Compose-Dateien (offline, GPU, Remote-Inferenz), `.env.example` mit der passenden `CODENA_VERSION`,
+  `install-offline.sh`, Prüfskripte (`test-remote-inference.sh`, `check_remote_inference.py`,
+  `check_confluence.py`), `generate_diagnostics.py`, dieses Dokument, `REMOTE_INFERENCE.md`, `OSS-CLEARING.md`,
+  CI-Runner mit Beispielen, `THIRD-PARTY-NOTICES.txt`, `BUILD_MANIFEST.txt` und `SHA256SUMS` über alle Dateien.
 
-## Path B — Air-Gapped / Offline Installation
+Das Verzeichnis als ZIP oder tar über einen sicheren Kanal übertragen. Keine echte `.env`, Datenbank oder
+Zugangsdaten beilegen. Build- und Zielmaschine müssen dieselbe Architektur haben; für eine andere vor dem Build
+`DOCKER_DEFAULT_PLATFORM` setzen.
 
-Use this when the customer's server has **no internet/registry egress at all** — common for the privacy-strict, on-prem customers Codena is positioned for. Here, the consultant builds and exports everything on a connected machine; the customer machine only loads and runs.
-
-### Who runs what
-
-| Step | Run by | Where |
-|---|---|---|
-| Build bundle | Consultant | Any machine with internet + this repo + Docker |
-| Transfer bundle | Consultant | Your own secure channel — not scripted, pick whatever fits the engagement (encrypted USB, SFTP to a customer-controlled endpoint, etc.) |
-| Install | Customer (or you, on-site) | The air-gapped target machine |
-
-### 1. Build the bundle
-
-For a time-limited trial, prefix the build with `CODENA_LICENSE_REQUIRED=1` and hand over a signed license file; such a stack stays locked until the license is installed (`docs/LIZENZ.md`).
+Auf dem Zielhost im entpackten Verzeichnis:
 
 ```sh
-./scripts/build-offline-bundle.sh [version]
+cp .env.example .env            # POSTGRES_PASSWORD, API_URL, FRONTEND_URL, ggf. Modellserver eintragen
+./install-offline.sh            # bzw. ./install-offline.sh --remote-inference
+./test-remote-inference.sh      # nur mit Modellserver: prüft Chat, Tool-Aufruf und Embedding
 ```
 
-`version` defaults to the current short git SHA. Output: `dist/codena-offline-bundle-<version>/`, containing:
+Der Installer prüft `SHA256SUMS`, lädt die Images, spielt die Modelle ein, erzeugt fehlende Schlüssel aus dem
+geladenen Backend-Image (ohne Host-Python und Internet) und wartet auf gesunde Dienste. Ein Update ist derselbe
+Ablauf mit neuem Paket: Der Installer übernimmt die Paketversion und erhält `.env` und Schlüssel. Vorher Datenbank,
+`repos/` und `.env` sichern (Abschnitt 12).
 
-- `images.tar.gz` — `docker save` of all 6 images: the 3 custom-built ones (`codena-backend-api`, `codena-parser-worker`, `codena-frontend`) plus the pinned-by-digest base images (`ankane/pgvector`, `valkey/valkey:8-alpine`, `ollama/ollama`) — Redis was replaced by its permissively-licensed fork Valkey, see `docker-compose.yml`. Pinning by digest means a bundle rebuilt later reproduces the exact same base images rather than silently drifting with upstream `:latest`.
-- `ollama-models.tar.gz` — a **clean** pull of `bge-m3` plus the explicitly configured `LLM_MODEL`, if enabled (not a copy of any existing `./data/ollama`, which may carry stale/unused models from prior local testing).
-- `docker-compose.offline.yml`, `docker-compose.gpu.yml` (GPU overlay, see "GPU passthrough (Ollama)" above), `.env.example` (pre-filled with the matching `CODENA_VERSION`), `install-offline.sh`, this doc.
-- the AP-9 license/provenance artifact generated from the shipped lockfiles,
-  images, and model manifest; it must travel with the air-gapped bundle.
-- `MODEL_MANIFEST.txt` — the actual pulled model names/digests/sizes for this specific build (captured via `ollama list` at build time), plus the quantization-provenance note for the LLM tag. Lets a customer verify exactly which model artifact they received against the upstream Hugging Face repo, independent of `SHA256SUMS` (which only proves the bundle's own internal integrity, not where the weights originally came from).
-- `SHA256SUMS` — covers every file in the bundle, checked by `install-offline.sh` before anything is loaded.
+### 4.3 Weg C · Nur Images
 
-Size depends on `LLM_MODEL`. Even the embedding-only bundle is dominated by the large Ollama base image and build images; enabling Q4 adds another ~7.5GB. Measure the generated directory with the script's final `du -sh` output rather than relying on an old fixed estimate.
+Nur die drei eigenen Images werden übertragen; PostgreSQL, Valkey und optional Ollama zieht der Host mit den in
+`docker-compose.yml` gepinnten Digests von Docker Hub. Geprüft am 16.11.2026 (Ubuntu 24.04.5, 4 vCPU, 7,7 GiB,
+ohne GPU): alle Container gesund, im Leerlauf etwa 1,1 GiB RAM und 13 GB Platte. Die Installer werden auf diesem
+Weg nicht benutzt; ihre Schritte stehen unten.
 
-**Same CPU architecture is assumed** between the build machine and the customer's target (both x86_64 today). A customer on a different architecture (e.g. ARM) needs a rebuild with `docker buildx --platform`, which isn't currently scripted.
-
-### 2. Install on the customer machine
-
-Extract the bundle, then:
-
-```sh
-./install-offline.sh
-```
-
-This verifies `SHA256SUMS`, `docker load`s the images, restores the Ollama models into `./data/ollama`, bootstraps `.env` (same logic as Path A), and runs `docker compose -f docker-compose.offline.yml up -d` — no build step, no registry access at any point.
-
-### 3. Updating later
-
-There's no `git pull` on an air-gapped box. Updates mean repeating the full cycle: bump the code, re-run `build-offline-bundle.sh` with a new version, transfer the new bundle, run `install-offline.sh` again on the customer side (it's safe to re-run — it skips `.env` bootstrap if one already exists, and `docker load`/`docker compose up -d` simply replace the running containers with the new image tags).
-
-Unlike Path A, each bundle already tags its images with its own `CODENA_VERSION` (never `latest`), and `docker load` adds images without deleting differently-tagged ones already on the host — so the previous version's images normally stay available locally for rollback even without keeping the old bundle around. See **Rollback** below.
-
-If a `MASTER_ENCRYPTION_KEY` rotation is ever needed on an already-deployed customer instance, existing encrypted tokens must be re-encrypted first — same trap as on the online path, just harder to fix remotely. Avoid rotating it casually once real data exists.
-
-## Path C — Image-only delivery
-
-Use this when the target host has internet access for the public base images but should neither build Codena nor
-receive a checkout or a full offline bundle. Only the three custom images are delivered; PostgreSQL, Valkey and
-(optionally) Ollama are pulled by the host from Docker Hub using the digests pinned in `docker-compose.yml`.
-
-Verified on 2026-11-16 with `pilot-20261116` (commit `64cadd9`) on a freshly installed Ubuntu 24.04.5 host
-(4 vCPU, 7.7 GiB RAM, no swap, no GPU): all 8 containers healthy with zero restarts. Idle footprint: about
-1.1 GiB RAM across all containers (`bge-m3` installed but not loaded), 1–3 % of one core, about 13 GB disk
-(11.9 GB images, 1.1 GB embedding model, 50 MB empty database). Transfer variant 2a was used; variant 2b
-(GitHub Container Registry) has not been run end to end yet.
-
-The host needs, besides the images, exactly three things next to each other in one directory:
-`docker-compose.yml`, a `.env` (created from `.env.example`) and the `config/` directory. The installers are not
-used on this path, so the steps they normally perform are done by hand below.
-
-### 1. Build (build machine, repository root)
-
-Run all commands of this step in the same shell; the variables are lost in a new terminal, and the build would
-then silently produce `latest` without a commit id.
+**Bauen** (Build-Maschine, alle Befehle in derselben Shell, sonst entsteht ein `latest` ohne Commit):
 
 ```sh
 export CODENA_VERSION=pilot-20261116 GIT_SHA=$(git rev-parse HEAD) BUILD_TIME=$(date -u +%FT%TZ)
 docker compose build backend-api && docker compose build parser-worker && docker compose build frontend
 ```
 
-The builds are serial on purpose (shared parser image, see Troubleshooting). `GET /version` on the running
-backend later reports `GIT_SHA` and `BUILD_TIME`.
-
-### 2a. Transfer directly over SSH
-
-When the build machine can reach the target host:
+**Übertragen, direkt per SSH:**
 
 ```sh
-ssh root@<server> 'apt-get update && apt-get install -y docker.io docker-compose-v2 && mkdir -p /root/codena'
+ssh <nutzer>@<server> 'mkdir -p ~/codena'
 docker save codena-backend-api:$CODENA_VERSION codena-parser-worker:$CODENA_VERSION codena-frontend:$CODENA_VERSION \
-  | gzip | ssh root@<server> 'gunzip | docker load'
-scp -r docker-compose.yml docker-compose.gpu.yml .env.example config scripts/generate_diagnostics.py root@<server>:/root/codena/
+  | gzip | ssh <nutzer>@<server> 'gunzip | docker load'
+scp -r docker-compose.yml docker-compose.gpu.yml .env.example config scripts/generate_diagnostics.py <nutzer>@<server>:~/codena/
 ```
 
-Do not pipe `docker save` through Windows PowerShell 5.1 (it corrupts binary streams); run it from WSL/Linux or
-write a `.tar.gz` file first and copy that.
+`docker save` nicht durch Windows PowerShell 5.1 leiten (beschädigt Binärströme); aus WSL/Linux senden.
 
-### 2b. Transfer through the GitHub Container Registry
+**Übertragen über die GitHub Container Registry**, wenn die Build-Maschine den Zielhost nicht erreicht, beide aber
+GitHub: Images mit einem kurzlebigen Token (`write:packages`) nach `ghcr.io/<owner>/codena-<dienst>:<version>`
+pushen, auf dem Zielhost mit Lesetoken ziehen und auf die lokalen Namen `codena-<dienst>:<version>` umtaggen (die
+Compose-Datei kennt keinen Registry-Präfix). Die Begleitdateien kommen in ein privates Repository, nie eine
+ausgefüllte `.env`. Pakete, Repository und Tokens nach dem Rollout löschen; die Images enthalten den Quellcode.
+Erreicht der Zielhost auch Docker Hub nicht, passt dieser Weg nicht (Basisimages sind per Digest referenziert):
+dann Weg B.
 
-When the build machine cannot reach the target host, but both can reach GitHub. Images cannot be committed into
-a Git repository (100 MB file limit); they go to the registry `ghcr.io`, the three companion files into a small
-private repository. Packages pushed this way are private by default. The images contain the application source,
-so keep them private and remove them after the rollout.
-
-Two personal access tokens (classic): one with `write:packages` for the build machine, one with `read:packages`
-(plus `repo` if the companion repository is cloned with it) for the target host. Give both a short expiry.
-
-Build machine (`<owner>` is the GitHub account or organisation in lower case):
+**Einmal konfigurieren** (Zielhost; der Block darf nur **einmal** laufen, ein zweiter Lauf erzeugt neue Schlüssel
+und ein neues DB-Passwort, danach sind Datenbank und verschlüsselte Inhalte unbrauchbar):
 
 ```sh
-docker login ghcr.io -u <owner>          # password: the write token
-for i in backend-api parser-worker frontend; do
-  docker tag codena-$i:$CODENA_VERSION ghcr.io/<owner>/codena-$i:$CODENA_VERSION
-  docker push ghcr.io/<owner>/codena-$i:$CODENA_VERSION
-done
-```
-
-Put `docker-compose.yml`, `docker-compose.gpu.yml`, `.env.example`, `config/` and `scripts/generate_diagnostics.py` into a private repository. For a separate OpenAI-compatible model endpoint, add `scripts/test-remote-inference.sh` and `scripts/check_remote_inference.py` next to `docker-compose.yml`. Never commit a filled-in `.env`.
-
-Target host:
-
-```sh
-apt-get update && apt-get install -y docker.io docker-compose-v2 git   # skip docker.io/compose if Docker is already installed
-git clone https://github.com/<owner>/<companion-repo>.git /root/codena
-docker login ghcr.io -u <owner>          # password: the read token
-V=pilot-20261116
-for i in backend-api parser-worker frontend; do
-  docker pull ghcr.io/<owner>/codena-$i:$V
-  docker tag ghcr.io/<owner>/codena-$i:$V codena-$i:$V
-done
-docker logout ghcr.io
-```
-
-The re-tag is required: the Compose files reference the local names `codena-<service>:<version>` without a
-registry prefix. Afterwards delete the packages (GitHub > profile > Packages > package settings), the companion
-repository and both tokens.
-
-If the target host cannot reach Docker Hub either, this path does not fit: the base images are referenced by
-digest, which a re-tag from another registry does not satisfy. Use the offline bundle (Path B) instead.
-
-### 3. Configure (target host, once)
-
-```sh
-cd /root/codena && cp --update=none .env.example .env && chmod 600 .env
+cd ~/codena && cp --update=none .env.example .env && chmod 600 .env
 V=pilot-20261116
 MK=$(docker run --rm --network none --entrypoint python codena-backend-api:$V -c \
   'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')
@@ -544,181 +187,448 @@ sed -i \
   -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" \
   -e "s|^MASTER_ENCRYPTION_KEY=.*|MASTER_ENCRYPTION_KEY=$MK|" \
   -e "s|^SESSION_SECRET_KEY=.*|SESSION_SECRET_KEY=$(openssl rand -base64 32)|" \
-  -e "s|^API_URL=.*|API_URL=http://<server-address>:8000|" \
-  -e "s|^FRONTEND_URL=.*|FRONTEND_URL=http://<server-address>:3000|" \
+  -e "s|^API_URL=.*|API_URL=http://<server-adresse>:8000|" \
+  -e "s|^FRONTEND_URL=.*|FRONTEND_URL=http://<server-adresse>:3000|" \
   .env
 ```
 
-- **Run this block once.** A second run generates a new `MASTER_ENCRYPTION_KEY` and database password; after the
-  first start the password no longer matches the database and encrypted content becomes unreadable.
-- `COMPOSE_FILE` must not stay empty. `.env.example` ships `COMPOSE_FILE=` for the installers to fill in; left
-  empty, every `docker compose` call fails with `read /root/codena: is a directory`.
-- The database password is hex on purpose: it is embedded in `DATABASE_URL`, where `/`, `+` or `@` would break
-  the URL.
-- For the bundled Ollama (embeddings with `bge-m3`), additionally:
+`COMPOSE_FILE` darf nicht leer bleiben (sonst `read …: is a directory`). Das DB-Passwort ist hexadezimal, weil
+`/`, `+` oder `@` die `DATABASE_URL` brechen. Für das mitgelieferte Ollama zusätzlich `LEGACY_OLLAMA_SERVICE=true`,
+`OLLAMA_BASE_URL=http://ollama:11434` und `COMPOSE_PROFILES=local-ollama` setzen; für ein lokales Chatmodell die
+Werte aus Abschnitt 6.4 und `COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml`.
 
-  ```sh
-  sed -i -e "s|^LEGACY_OLLAMA_SERVICE=.*|LEGACY_OLLAMA_SERVICE=true|" \
-         -e "s|^OLLAMA_BASE_URL=.*|OLLAMA_BASE_URL=http://ollama:11434|" .env
-  echo "COMPOSE_PROFILES=local-ollama" >> .env
-  ```
-
-  With a separate model server, leave these out and set the `LLM_*`/`EMBEDDING_*` endpoints instead
-  (`docs/REMOTE_INFERENCE.md`).
-- For a local chat model on NVIDIA GPUs (driver and NVIDIA Container Toolkit installed, `docker info | grep -i nvidia`
-  lists the runtime), additionally give Ollama the GPUs and set the model and its context before the first start;
-  the first start then creates a ready chat profile (decision E-17):
-
-  ```sh
-  sed -i -e "s|^COMPOSE_FILE=.*|COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml|" \
-         -e "s|^LLM_MODEL=.*|LLM_MODEL=qwen3-coder:30b|" \
-         -e "s|^OLLAMA_NUM_CTX=.*|OLLAMA_NUM_CTX=65536|" \
-         -e "s|^OLLAMA_CONTEXT_LENGTH=.*|OLLAMA_CONTEXT_LENGTH=65536|" \
-         -e "s|^OLLAMA_NUM_PARALLEL=.*|OLLAMA_NUM_PARALLEL=3|" \
-         -e "s|^INFERENCE_MAX_CONCURRENCY=.*|INFERENCE_MAX_CONCURRENCY=3|" .env
-  ```
-
-  These values are the pilot target for 24 GB + 16 GB (64k context, at most three users at once, about 31 of
-  40 GB); `docs/PILOT_DEPLOYMENT.md` has the calculation. On smaller GPUs lower context and parallelism together.
-
-  Without the GPU file Ollama runs on the CPU, which is unusable for a 30B model. Pull the model after the start
-  (`docker exec codena-ollama ollama pull qwen3-coder:30b`, about 19 GB) and check in `docker logs codena-ollama`
-  that the inference compute lines list the GPUs.
-
-### 4. Start and verify
+**Starten und prüfen:**
 
 ```sh
 docker compose up -d --no-build
-docker exec codena-ollama ollama pull bge-m3          # only with the bundled Ollama
-docker compose logs backend-api | grep -A3 "Erster Start"   # generated admin password, shown once
-docker compose ps
+docker exec codena-ollama ollama pull bge-m3                    # nur mit mitgeliefertem Ollama
+docker compose logs backend-api | grep -A3 "Erster Start"       # erzeugtes Admin-Passwort, einmalig
 curl -fsS http://localhost:8000/health && curl -fsS http://localhost:8000/version
 ```
 
-`--no-build` matters: `docker-compose.yml` carries `build:` sections, and without the flag a missing image tag
-would make Compose try to build from source directories that do not exist on this host.
+`--no-build` ist nötig, weil `docker-compose.yml` `build:`-Abschnitte enthält. **Update:** neu bauen, Images
+erneut übertragen, `CODENA_VERSION` in `.env` anpassen, `docker compose up -d --no-build`; Compose-Datei,
+`.env.example` und `config/` nur bei Änderungen neu kopieren und neue Schlüssel in `.env` nachtragen.
 
-Back up `.env` right away (see **Backup**). Ports 3000 and 8000 are published on all interfaces without TLS; put
-a firewall and a reverse proxy in front before real data is introduced (see **TLS**).
+## 5. `.env`-Referenz
 
-### 5. Updating later
+Vorlage ist `.env.example`; die Installer legen `.env` an, wenn sie fehlt.
 
-Build with a new `CODENA_VERSION`, transfer the three images again (2a or 2b), set `CODENA_VERSION` in `.env` to
-the new value and run `docker compose up -d --no-build`. Copy `docker-compose.yml`, `.env.example` and `config/`
-again only when they changed; compare new keys in `.env.example` against the existing `.env`. Back up database
-and `.env` first; **Rollback** applies as for Path B, since older image tags stay on the host.
+| Variable | Bedeutung |
+|---|---|
+| `CODENA_VERSION` | Tag der eigenen Images. Bei Weg B die Paketversion; nie `latest`, wenn ein Rollback möglich bleiben soll |
+| `COMPOSE_FILE` | Kombinierte Compose-Dateien; die Installer setzen sie (GPU-Ergänzung, Remote-Inferenz) |
+| `COMPOSE_PROFILES` | Optionale Dienste: `local-ollama` (mitgeliefertes Ollama), `deployer` (lokale Modellcontainer, Abschnitt 6.2) |
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | Datenbankzugang für `db`, Backend und Parser |
+| `API_URL` / `FRONTEND_URL` | Adressen aus Abschnitt 3. `API_URL` liest das Frontend zur Laufzeit; `FRONTEND_URL` bestimmt CORS und das `Secure`-Flag des Sitzungscookies |
+| `MASTER_ENCRYPTION_KEY` | Fernet-Schlüssel für Zugangsdaten und alle gespeicherten Inhalte (Chunks, Chat, Erkenntnisse; `codena_models/crypto_types.py`). **Nach dem ersten echten Datenbestand nie ändern**; ein Wechsel braucht vorher eine Neuverschlüsselung. Verlust macht den gesamten Inhalt unlesbar |
+| `SESSION_SECRET_KEY` | Signiert das Sitzungscookie beider Anmeldewege |
+| `DEPLOYER_TOKEN` / `DEPLOYER_ENABLED` | Gemeinsames Geheimnis zwischen Backend und Deployer; ohne `DEPLOYER_ENABLED=true` spricht das Backend den Deployer nie an |
+| `BOOTSTRAP_SUPERUSER` / `BOOTSTRAP_SUPERUSER_PASSWORD` / `BOOTSTRAP_SUPERUSER_EMAIL` | Erster Administrator, einmal beim ersten Start angelegt. Leeres Passwort: Codena erzeugt eins und zeigt es einmal im Startlog und in der Installerausgabe |
+| `OIDC_ISSUER` / `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | SSO, aktiv erst wenn alle drei gesetzt sind. Der Name ist `OIDC_ISSUER`, nicht `OIDC_ISSUER_URL` |
+| `OIDC_DEFAULT_TEAM` / `OIDC_TEAM_MAPPING` / `OIDC_ADMIN_ROLES` / `OIDC_ROLES_CLAIM` / `OIDC_GROUPS_CLAIM` | Teams und Adminrolle aus dem IdP (`docs/SSO_ADMIN_ANLEITUNG.md`). Eine Redirect-URI-Variable gibt es nicht: sie ist immer `<API_URL>/auth/oidc/callback` |
+| `LLM_PROVIDER` / `LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY` | Chat-Endpunkt, aus dem beim ersten Start ein KI-Profil entsteht. `LLM_MODEL=disabled` heißt: kein Chatmodell |
+| `EMBEDDING_PROVIDER` / `EMBEDDING_BASE_URL` / `OLLAMA_EMBED_MODEL` / `EMBEDDING_API_KEY` / `EMBEDDING_DIMENSION` / `EMBEDDING_AUTO_PULL` | Embedding-Endpunkt (Vorgabe `bge-m3`, 1024 Dimensionen). Ohne Internet `EMBEDDING_AUTO_PULL=false` und das Modell vorab einspielen |
+| `OLLAMA_BASE_URL` / `OLLAMA_API_KEY` / `LEGACY_OLLAMA_SERVICE` | Mitgeliefertes oder entferntes Ollama |
+| `OLLAMA_NUM_CTX` | Kontextlänge für neue Profile (Vorgabe 8192); bemisst Belegpaket und Anhänge. Später je Profil änderbar |
+| `OLLAMA_CONTEXT_LENGTH` / `OLLAMA_NUM_PARALLEL` / `OLLAMA_FLASH_ATTENTION` / `OLLAMA_KV_CACHE_TYPE` | Serverseite des mitgelieferten Ollama (Abschnitt 6.4) |
+| `INFERENCE_MAX_CONCURRENCY` / `INFERENCE_CHAT_RESERVE` / `INFERENCE_BATCH_RESERVE` | Gemeinsame Inferenzplätze je Endpunkt über Valkey (Vorgabe 4, davon je 1 für Chat und Import reserviert). Backend und Worker brauchen dieselben Werte. `INFERENCE_CHAT_WAIT_SECONDS` (30) und `INFERENCE_BATCH_WAIT_SECONDS` (900) begrenzen das Warten |
+| `ALLOW_CLOUD_LLM` | Gibt Cloud-Profile (OpenAI, Anthropic, Gemini) frei; nur auf ausdrücklichen Kundenwunsch |
+| `CUSTOM_CA_FILE` | PEM-Bundle der internen CA (Abschnitt 8) |
+| `HF_TOKEN` | Für zugangsbeschränkte Hugging-Face-Modelle bei lokalen Deployments |
+| `WATCHED_FOLDER` | Absoluter Host-Pfad für überwachte Ordner (`docs/FOLDER_WATCH.md`) |
+| `FOLDER_MAX_FILE_MB` / `UPLOAD_MAX_MB` | Größengrenzen für Ordner/WebDAV (200) und Uploads (100) |
+| `MCP_AUDIT_RETENTION_DAYS` / `MCP_ALLOWED_HOSTS` / `MCP_ALLOWED_ORIGINS` | MCP-Protokoll (Vorgabe 90 Tage) und Freigaben für `/mcp` (Abschnitt 9) |
+| `LOG_LEVEL` / `LOG_FILE_MAX_MB` / `LOG_FILE_KEEP` | Protokolldetail und Dateiprotokolle unter `data/logs/` (Abschnitt 13) |
+| `CODENA_LICENSE_REQUIRED` | Build-Schalter für Testinstallationen mit Lizenzpflicht (`docs/LIZENZ.md`) |
 
-## Backup
+## 6. KI-Modelle anbinden
 
-Single-tenant self-host means there's no managed backup behind the scenes — it's the customer's (or your, if you operate the box) responsibility. Three things need backing up; everything else is reproducible.
+Codena braucht ein Embedding-Profil (Suche, Index) und für den Chat ein KI-Profil. Beide werden unter
+**Einstellungen > KI** gepflegt; Werte aus `.env` legen beim ersten Start passende Profile an. Ein neues
+Embedding-Profil gilt nur für neue Projekte; bestehende Projekte wechseln einzeln unter Einstellungen > Projekte
+(E-20). Chat und Embeddings dürfen verschiedene Server und Schlüssel nutzen. Der Chat nutzt das **aktive**
+KI-Profil, ein Wechsel gilt für alle Nutzer.
 
-| Path | Why it matters | Reproducible without a backup? |
+### 6.1 Interner Modellserver (Remote)
+
+Der übliche Pilotfall: Chat und Embeddings laufen auf einem eigenen Server im OpenAI-Format (vLLM, llama.cpp,
+Ollama oder ein Gateway). Paket mit `--remote-inference` bauen und installieren.
+
+```dotenv
+LLM_PROVIDER=vllm                         # jeder OpenAI-kompatible Server; llamacpp für llama-server
+LLM_BASE_URL=http://chatserver.intern:8000/v1
+LLM_MODEL=<exakte Modellkennung>
+LLM_API_KEY=<schlüssel>                   # wird als Bearer-Token gesendet
+OLLAMA_NUM_CTX=32768                      # tatsächliche Kontextlänge des Servers
+EMBEDDING_PROVIDER=openai
+EMBEDDING_BASE_URL=http://embeddingserver.intern:8000/v1
+OLLAMA_EMBED_MODEL=<exakte Embedding-Modellkennung>
+EMBEDDING_AUTO_PULL=false
+```
+
+- Ein solches Profil ist „Remote“, nicht „Cloud“, und braucht keine Cloud-Freigabe. Die Art „Cloud“ ist fest an
+  OpenAI, Anthropic und Gemini gebunden und hat kein URL-Feld.
+- Der Server muss **Tool-Aufrufe** im OpenAI-Format liefern, sonst arbeitet der Chat-Agent nicht: vLLM mit
+  `--enable-auto-tool-choice --tool-call-parser qwen3_coder` (Qwen3-Coder), llama.cpp mit `--jinja`, Ollama ohne
+  Zusatz. Der Chat sendet gestreamt mit `tools`, `tool_choice` und `stream_options.include_usage`; ein Gateway muss
+  das unverändert durchreichen und `tool_calls` im Stream zurückgeben.
+- `./test-remote-inference.sh` prüft Chat, einen erzwungenen Tool-Aufruf in der gestreamten Form des Chats und das
+  Embedding. Der Profiltest in der Oberfläche prüft Erreichbarkeit und Modell, bei vLLM und llama.cpp auch einen
+  ungestreamten Tool-Aufruf. Eigene Endpunkte übergeben:
+
+  ```sh
+  LLM_API_KEY=<schlüssel> ./test-remote-inference.sh --chat-url http://host.docker.internal:<port>/v1 \
+    --chat-model <modellkennung> --chat-provider vllm \
+    --embedding-url http://ollama:11434 --embedding-model bge-m3 --embedding-provider ollama
+  ```
+
+**Modellserver auf demselben Host:** `localhost` ist im Container der Container selbst. Entweder den Port des
+Modellservers auf allen Schnittstellen veröffentlichen und `http://host.docker.internal:<port>/v1` nutzen (die
+Compose-Dateien tragen den Namen für API, Parser und Link-Worker ein; die Host-Firewall muss das Docker-Bridge-Netz
+zulassen), oder den Modellcontainer ins Codena-Netz hängen (`docker network connect codena_default <container>`) und
+ihn über seinen Namen ansprechen.
+
+**Brücke zu einem Firmen-LLM:** Fragen, Belegauszüge und Werkzeugergebnisse gehen dann an den Firmendienst; ob das
+zulässig ist, entscheidet dessen Betreiber. Als Kontextlänge die echte Fensterlänge des Firmenmodells eintragen.
+Läuft hinter der Brücke ein Modell auf denselben GPUs wie ein lokales Ollama, konkurrieren beide um den Speicher
+(Ollama hält Modelle mit `OLLAMA_KEEP_ALIVE=-1` dauerhaft geladen).
+
+Weitere Einzelheiten zu Protokollen, Kontextgrenze und Streaming: `docs/REMOTE_INFERENCE.md`.
+
+### 6.2 Lokale Modellcontainer über den Deployer
+
+Administratoren können unter Einstellungen > KI *Profil hinzufügen > Lokales Deployment* Ollama-, vLLM- oder
+llama.cpp-Container auf diesem Host starten. Dafür muss der Deployer ausdrücklich eingeschaltet sein:
+
+```dotenv
+COMPOSE_PROFILES=deployer
+DEPLOYER_ENABLED=true
+```
+
+> **Sicherheit:** Der Deployer bindet `/var/run/docker.sock` ein. Zugriff auf den Docker-Socket ist Root auf dem
+> Host: Wer den Deployer oder das Backend (mit `DEPLOYER_TOKEN`) kontrolliert, kann einen privilegierten Container
+> mit dem Host-Dateisystem starten. Das Profil nur auf dedizierten Codena-Hosts einschalten und wieder abschalten,
+> wenn keine lokalen Deployments mehr nötig sind (`COMPOSE_PROFILES=`, dann
+> `docker compose stop deployer && docker compose rm -f deployer`). Entscheidung E-16.
+
+Modelle landen im Volume `codena_llm_models` (vLLM und llama.cpp von Hugging Face, `HF_TOKEN` für
+zugangsbeschränkte Modelle). Die Profilzeile zeigt den Containerstatus, Start/Stopp und das Containerprotokoll;
+Löschen des Profils entfernt den Container. Images je Kunde pinnen mit `OLLAMA_IMAGE`, `VLLM_IMAGE`,
+`LLAMACPP_IMAGE`, `LLAMACPP_CUDA_IMAGE`. vLLM braucht die NVIDIA-Runtime. Das Offline-Paket enthält die
+Deployer-Images und -Modelle noch nicht.
+
+### 6.3 Mitgeliefertes Ollama und GPU
+
+Das feste Ollama ist ein optionales Compose-Profil (`COMPOSE_PROFILES=local-ollama`, `LEGACY_OLLAMA_SERVICE=true`);
+im Offline-Paket ohne `--remote-inference` ist es enthalten. Es lauscht nur auf `127.0.0.1:11434`, weil Ollama
+keine Anmeldung kennt.
+
+GPU-Zugriff ist eine eigene Ergänzung (`docker-compose.gpu.yml`), damit Hosts ohne NVIDIA Container Toolkit
+installierbar bleiben. Voraussetzung auf dem Host (einmalig, Root):
+
+```sh
+sudo apt-get install -y nvidia-container-toolkit
+sudo nvidia-ctk runtime configure --runtime=docker
+sudo systemctl restart docker
+```
+
+Beide Installer erkennen `nvidia-smi` plus NVIDIA-Runtime und setzen
+`COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml` (offline entsprechend). Nachträglich: die Zeile in `.env`
+ergänzen und `docker compose up -d`. Prüfen:
+
+```sh
+docker exec codena-ollama nvidia-smi       # GPU im Container sichtbar
+docker exec codena-ollama ollama ps        # PROCESSOR zeigt „100% GPU“ bei geladenem Modell
+```
+
+**Nach einem NVIDIA-Treiberupdate den Container neu anlegen.** Ein laufender oder nur neu gestarteter Container
+behält die alten Treiberdateien; CUDA scheitert dann (`CUDA driver version is insufficient`), und Ollama weicht still
+auf die CPU aus, etwa zehnmal langsamer (`"size_vram":0` in `/api/ps`):
+
+```sh
+docker compose --profile local-ollama up -d --force-recreate --no-deps ollama
+```
+
+### 6.4 GPU-Bemessung: `qwen3-coder:30b` auf 24 GB + 16 GB
+
+Pilotziel: **64k Kontext für höchstens 3 gleichzeitige Nutzer** auf zwei Karten mit zusammen 40 GB. Ollama verteilt
+die Schichten selbst über beide Karten.
+
+| Posten | Bedarf (Q4_K_M, 8-Bit-KV-Cache) |
+|---|---|
+| Gewichte `qwen3-coder:30b` | ~18,6 GB |
+| KV-Cache je parallele Anfrage bei 64k | ~3,2 GB (48 Schichten × 4 KV-Köpfe × 128 × 2 ≈ 50 KB je Token) |
+| Rechenpuffer und Laufzeit | ~1–1,5 GB |
+| `bge-m3` | ~1,2 GB |
+
+Mit drei parallelen Anfragen rund 31 GB, etwa 9 GB Reserve; bei vier wird es knapp. Ohne 8-Bit-Cache bräuchte jede
+Anfrage bei 64k rund 6 GB.
+
+```dotenv
+LLM_MODEL=qwen3-coder:30b
+OLLAMA_CONTEXT_LENGTH=65536    # Vorgabe des Ollama-Servers
+OLLAMA_NUM_CTX=65536           # Vorgabe für neue Codena-Profile
+OLLAMA_NUM_PARALLEL=3          # jede parallele Anfrage hält einen eigenen Cache
+OLLAMA_FLASH_ATTENTION=1       # Voraussetzung für den 8-Bit-Cache
+OLLAMA_KV_CACHE_TYPE=q8_0
+INFERENCE_MAX_CONCURRENCY=3
+```
+
+Im KI-Profil unter Erweitert **Kontextlänge `65536`** und **Parallele Anfragen `3`** eintragen. Der Wert darf nicht
+über `OLLAMA_NUM_PARALLEL` liegen, sonst warten Anfragen unsichtbar im Ollama. Auf kleineren GPUs Kontext und
+Parallelität gemeinsam senken. Was 64k bringt: Anhänge dürfen 30 % des Fensters belegen (rund 69.000 statt 8.600
+Zeichen), der Verlauf bleibt länger wörtlich, Belegpaket und Werkzeugergebnisse werden seltener gekürzt.
+
+### 6.5 Cloud-Modelle
+
+Nur als ausdrückliches Opt-in je Kunde: `ALLOW_CLOUD_LLM=true`, dann unter Einstellungen > KI ein OpenAI-,
+Anthropic- oder Gemini-Profil anlegen. Für Entwicklungsrechner ohne GPU ist das der einfachste Weg zu einem
+antwortenden Chat.
+
+## 7. Anmeldung und SSO
+
+**Passwort-Login** ist immer verfügbar. Beim ersten Start legt Codena genau einen Administrator an (Abschnitt 5,
+`BOOTSTRAP_SUPERUSER*`); das erzeugte Passwort wird beim ersten Login geändert. Admin heißt `role == "superuser"`:
+sieht alle Teams und Projekte und pflegt Nutzer und Teams.
+
+**SSO** (OIDC) ist der zweite Anmeldeweg und erst aktiv, wenn `OIDC_ISSUER`, `OIDC_CLIENT_ID` und
+`OIDC_CLIENT_SECRET` gesetzt sind; der Issuer muss `/.well-known/openid-configuration` liefern. Beim IdP genau
+`<API_URL>/auth/oidc/callback` als Redirect-URI registrieren. SSO-Nutzer kommen als `user` an; Administratorrechte
+und Teams vergibt entweder ein Admin unter Einstellungen > Nutzer oder der IdP über `OIDC_ADMIN_ROLES`,
+`OIDC_TEAM_MAPPING` und `OIDC_DEFAULT_TEAM`. Codena liest nur das **ID-Token**: Bei Keycloak müssen Rollen und Gruppen
+per Client-Mapper hinein (`docs/SSO_ADMIN_ANLEITUNG.md`, Abschnitt 4). Abmelden in Codena beendet nicht die
+IdP-Sitzung (O-161).
+
+### Test-Keycloak ohne Kunden-IdP
+
+Nur für Demos des SSO-Wegs; **nie mit echten Kundendaten**, Client-Secret und Passwörter stehen öffentlich im
+Repository. `.github/keycloak/codena-realm.json` enthält den Realm `codena`, den Client `codena-backend` mit beiden
+Mappern, `testuser`/`testpass` und `testadmin`/`testpass` (Rolle `codena-admin`, Gruppe `developers`).
+
+```sh
+docker run -d --name test-keycloak -p 8080:8080 --memory 1g \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+  -e KC_HOSTNAME=http://<server-adresse>:8080 -e KC_HTTP_ENABLED=true \
+  -v "$(pwd)/.github/keycloak:/opt/keycloak/data/import:ro" \
+  quay.io/keycloak/keycloak:26.8.2 start-dev --import-realm
+until curl -sf http://<server-adresse>:8080/realms/codena/.well-known/openid-configuration >/dev/null; do sleep 2; done
+```
+
+`<server-adresse>` muss vom Browser **und** vom Container `backend-api` erreichbar sein; das Backend ruft den Issuer
+selbst auf. `localhost` scheitert deshalb auch, wenn der Browser auf dem Docker-Host läuft:
+
+| Fall | `<server-adresse>` |
+|---|---|
+| Browser auf einem anderen Rechner | echte IP des Servers (Container erreicht sie über den Host) |
+| Browser auf dem Docker-Host | Gateway des Compose-Netzes, `docker network inspect codena_default --format '{{(index .IPAM.Config 0).Gateway}}'` (meist `172.18.0.1`) |
+
+Erreichbarkeit aus dem Backend prüfen:
+`docker exec codena-backend python3 -c "import httpx; print(httpx.get('http://<server-adresse>:8080/realms/codena/.well-known/openid-configuration').status_code)"`
+(erwartet `200`).
+
+Die Realm-Datei kennt nur `http://localhost:8000/auth/oidc/callback` und `http://127.0.0.1:8000/auth/oidc/callback`;
+Keycloak erlaubt keinen Platzhalter im Host. In der Admin-Konsole (`http://<server-adresse>:8080`, `admin`/`admin`)
+unter *Clients → codena-backend → Settings* die eigene Callback-Adresse bei *Valid redirect URIs* und
+`http://<server-adresse>:3000` bei *Web origins* ergänzen. Dann in `.env`:
+
+```dotenv
+OIDC_ISSUER=http://<server-adresse>:8080/realms/codena
+OIDC_CLIENT_ID=codena-backend
+OIDC_CLIENT_SECRET=ci-only-keycloak-client-secret
+API_URL=http://<server-adresse>:8000
+FRONTEND_URL=http://<server-adresse>:3000
+# optional: OIDC_ADMIN_ROLES=codena-admin  OIDC_TEAM_MAPPING=developers=<vorhandenes Team>
+```
+
+`docker compose up -d`, dann unter `http://<server-adresse>:3000` mit `testuser` anmelden. Port 8080 nicht länger
+als nötig offen lassen.
+
+## 8. Netzwerk, TLS und Zertifikate
+
+**Offene Ports:** Frontend (3000) und Backend (8000) lauschen auf allen Schnittstellen; Datenbank (5432), Valkey
+(6379) und Ollama (11434) nur auf `127.0.0.1`. Eine Host-Firewall sollte nach außen nur 3000/8000 bzw. den Reverse
+Proxy zulassen; Regeln mit der Kunden-IT abstimmen, damit SSH erreichbar bleibt.
+
+**TLS:** Codena terminiert kein TLS. Für jeden echten Betrieb einen Reverse Proxy davorsetzen, den der Kunde
+ohnehin betreibt (nginx, Traefik, Load Balancer). Ohne HTTPS geht das Sitzungscookie im Klartext über das Netz; als
+`Secure` markiert wird es nur, wenn `FRONTEND_URL` mit `https://` beginnt. Beispiel mit Caddy:
+
+```
+codena.kunde.example {
+    reverse_proxy /auth/* localhost:8000
+    reverse_proxy /mcp localhost:8000
+    reverse_proxy /mcp-tokens* localhost:8000
+    reverse_proxy /* localhost:3000
+}
+```
+
+Danach `FRONTEND_URL` und `API_URL` auf die `https://`-Adressen setzen und bei SSO die Callback-Adresse mit
+`https://` neu registrieren.
+
+**Interne Zertifizierungsstelle:** PEM-Bundle auf dem Host ablegen (bei Bedarf Unternehmens- und öffentliche
+Root-CAs zusammen):
+
+```dotenv
+CUSTOM_CA_FILE=/absoluter/pfad/unternehmen-ca.pem
+GIT_SSL_CAINFO=/certs/custom-ca.pem
+SSL_CERT_FILE=/certs/custom-ca.pem
+```
+
+`CUSTOM_CA_FILE` wird in Backend und Parser eingebunden und gilt für Verbindungstests und Syncs aller
+HTTP-Quellen; Git und die Inferenz-Clients nutzen die beiden anderen Werte. Eine einzelne Quelle kann stattdessen
+`ca_bundle` tragen oder, nur für Tests, die Zertifikatsprüfung abschalten.
+
+## 9. MCP-Zugang für IDEs
+
+Das Backend bedient Streamable HTTP unter `<API_URL>/mcp`, ohne weiteren Dienst. Nutzer legen persönliche Tokens
+unter Einstellungen > IDE / MCP an (Klartext nur einmal sichtbar, Ablauf nach 7, 30 oder 90 Tagen, sofort
+widerrufbar); jeder Aufruf gilt mit den aktuellen Projekt- und Teamrechten des Nutzers, ein deaktivierter Nutzer
+verliert auch den MCP-Zugang. In der IDE einen HTTP-MCP-Server mit der `/mcp`-Adresse und
+`Authorization: Bearer <token>` eintragen, den Token im persönlichen Geheimnisspeicher der IDE, nie in einer
+Projektdatei. Das SDK prüft Host- und Origin-Header: `API_URL`, Loopback und `FRONTEND_URL` sind erlaubt; ein
+abweichender IDE-Host gehört nach `MCP_ALLOWED_HOSTS`, Browser-Clients nach `MCP_ALLOWED_ORIGINS`. Ausgehandelt wird
+Protokollversion `2025-11-25`. IDE-Erweiterungen: `ide/README.md`.
+
+## 10. Quellen im Pilot anlegen
+
+Alle Quellen werden im Konfigurationsdialog unter Wissensquellen angelegt; die Bedienung beschreibt das
+Benutzerhandbuch. Für die Einrichtung beim Kunden wichtig:
+
+- **GitLab (auch selbst gehostet):** Server-URL einschließlich Kontextpfad, Token mit Leserechten; ohne
+  Benutzernamen wird `oauth2` verwendet. Untergruppen und paginierte Listen werden unterstützt. Maven-Plugins führt
+  der Import nie aus.
+- **GitLab Issues:** Server-URL, Read-API-Token und ausdrückliche Projekt-IDs oder Pfade (keine instanzweite
+  Auswahl). Jeder Lauf liest offene und geschlossene Issues mit allen menschlichen Kommentaren neu; vertrauliche
+  Issues und interne Kommentare werden ausgeschlossen, gelöschte nach einem vollständig erfolgreichen Lauf entfernt.
+  Sichtbar sind die Inhalte für berechtigte Mitglieder des Codena-Projekts, die GitLab-Rechte werden nicht je Nutzer
+  gespiegelt.
+- **Confluence Server/Data Center:** Instanz-URL mit Kontextpfad, Spaces, Servicezugang (PAT ohne Benutzername oder
+  Basic Auth). Lesebeschränkte Seiten bleiben ausgeschlossen. Vorab aus dem Paket prüfen:
+
+  ```sh
+  docker compose run --rm --no-deps --entrypoint python \
+    -v "$PWD:/pilot:ro" backend-api /pilot/check_confluence.py \
+    --url https://confluence.intern/confluence --token '<PAT>' --space DOCS --ca /certs/custom-ca.pem
+  ```
+
+- **CI-Ergebnisse (Maven):** `docs/CI_INTEGRATION.md`; der CI-Runner liegt im Offline-Paket.
+
+Keine Befehls- oder Diagnoseausgaben mit Zugangsdaten weitergeben. Nach der Einrichtung je eine Seite, ein Issue mit
+Kommentar und eine Code-Fundstelle in Suche und Webansicht prüfen. Im Firmennetz bleiben DNS/Routing, CA,
+Token-Rechte, Serverversionen, Maven-Profile und die fachliche Antwortqualität des Kundenmodells abzunehmen.
+
+## 11. Abschlussprüfung
+
+- [ ] `docker compose ps`: alle Dienste `healthy`, keine Neustarts
+- [ ] `curl http://<server-adresse>:8000/health` liefert `{"status":"healthy"}`, `/version` die erwartete Version
+- [ ] Browser auf `http://<server-adresse>:3000`: Anmeldeseite ohne CORS-Fehler in der Konsole (F12)
+- [ ] Anmeldung mit dem Bootstrap-Admin, bei SSO zusätzlich über den IdP
+- [ ] Embedding-Profil aktiv; erste Quelle indexiert, Suche liefert Treffer
+- [ ] Bei Chat: Profiltest grün, eine Frage mit Belegen beantwortet
+- [ ] TLS-Proxy und Firewall eingerichtet, bevor echte Daten kommen
+- [ ] `.env` sicher abgelegt (Abschnitt 12)
+
+## 12. Updates, Sicherung und Rollback
+
+**Sichern** — drei Dinge, alles andere ist reproduzierbar:
+
+| Pfad | Inhalt | Ohne Sicherung |
 |---|---|---|
-| `data/postgres` | All repository/entity/chunk/embedding data, knowledge sources, links, topics, chat history, users. | No — full reparse of every repo from scratch. |
-| `./repos` (includes `./repos/uploads`) | Git checkouts (re-clonable from origin) **and** locally-uploaded documents (`upload_local_document`), which exist nowhere else. | Partially — git checkouts yes, uploaded files no. |
-| `.env` | All secrets, especially `MASTER_ENCRYPTION_KEY`. | No — losing this key makes every encrypted `KnowledgeSource.token` **and every stored document/chat content column** permanently undecryptable, independent of whether Postgres itself is intact. |
+| `data/postgres` | Index, Quellen, Verknüpfungen, Topics, Erkenntnisse, Chats, Nutzer | vollständiger Neuimport |
+| `./repos` (mit `repos/uploads`) | Git-Spiegel und hochgeladene Dokumente | Uploads verloren |
+| `.env` | alle Geheimnisse, vor allem `MASTER_ENCRYPTION_KEY` | gesamter gespeicherter Inhalt unlesbar |
 
-`data/ollama` (the model weights) is normally **not** worth backing up — both install paths can restore `bge-m3` and any explicitly configured delivery LLM. The embedding-only pilot has only `bge-m3` here.
-
-**Back up** (Postgres can be dumped live, no need to stop the stack):
 ```sh
 docker compose exec -T db pg_dump -U ${POSTGRES_USER} ${POSTGRES_DB} | gzip > codena-db-$(date +%F).sql.gz
 tar czf codena-repos-$(date +%F).tar.gz ./repos
 cp .env codena-env-$(date +%F).bak
 ```
 
-**Restore** (fresh host, or after wiping a broken one):
-```sh
-git clone <repo> && cd Codena
-cp codena-env-<date>.bak .env
-docker compose up -d db          # creates the empty codena DB/role from .env
-gunzip -c codena-db-<date>.sql.gz | docker compose exec -T db psql -U ${POSTGRES_USER} ${POSTGRES_DB}
-tar xzf codena-repos-<date>.tar.gz
-docker compose up -d
-```
+Die `.env`-Sicherung so sicher aufbewahren wie den Server: zusammen mit dem Dump entschlüsselt sie alles. Vor jedem
+Update sichern. Modellgewichte (`data/ollama`) lassen sich neu ziehen.
 
-Store the `.env` backup at least as securely as the live server — combined with a Postgres dump it fully decrypts every stored credential. Back up before every version upgrade at minimum; beyond that, follow the customer's existing backup cadence for self-hosted systems.
+**Wiederherstellen:** `.env` zurücklegen, `docker compose up -d db`, Dump mit
+`gunzip -c codena-db-<datum>.sql.gz | docker compose exec -T db psql -U ${POSTGRES_USER} ${POSTGRES_DB}` einspielen,
+`repos/` entpacken, `docker compose up -d`.
 
-## Rollback
+**Rollback:** `CODENA_VERSION` in `.env` auf die vorige Version setzen und `docker compose up -d` (Weg C mit
+`--no-build`, Weg B mit der Offline-Compose-Datei). Das geht nur, solange das alte Image noch lokal liegt
+(`docker images | grep codena-`); Weg B und C behalten alte Tags, Weg A nur bei eindeutiger `CODENA_VERSION`.
+Migrationen laufen beim Start automatisch und nur vorwärts. Hat die neue Version das Schema migriert (Alembic-Ausgabe
+in `docker compose logs backend-api`), reicht das alte Image nicht: Stack mit `docker compose down` anhalten (Volumes
+bleiben), Dump und `.env` von vor dem Update zurückspielen, Version zurücksetzen, starten und wie nach einer
+Installation prüfen. Daten zwischen Update und Rollback gehen dabei verloren. Einen vollständigen Update-Rollback-Zyklus
+vor dem Pilot einmal mit Wegwerfdaten üben.
 
-**Prerequisite:** a `.env` + Postgres dump backup taken *before* the upgrade (see **Backup** above — this is why "back up before every version upgrade" is not optional). Without it, rollback below is code-only and will not undo any data an already-migrated schema wrote.
+## 13. Betrieb: Überwachung und Diagnose
 
-**Path A (online):** rolling back means pointing `CODENA_VERSION` in `.env` at the previous value and running `docker compose up -d` — no rebuild, so this only works if that previous image is still present locally (`docker images | grep codena-`). This is why the "Updates later" step above says to set `CODENA_VERSION` to a real, unique value before building: a build left on the `latest` default overwrites the only copy of the prior image, and by the time a problem surfaces there is nothing left to roll back to.
+Codena bringt keinen Monitoring-Stack mit; das vorhandene Werkzeug des Kunden (Zabbix, Prometheus Blackbox, cron +
+curl) zeigt auf:
 
-**Path B (offline):** same idea, but each bundle already carries its own `CODENA_VERSION` tag and `docker load` doesn't delete older tags — so `CODENA_VERSION=<previous-version>` in `.env` + `docker compose -f docker-compose.offline.yml up -d` is normally enough, without needing the old bundle directory again — as long as no one has since run `docker image prune`.
+- `GET <API_URL>/health/live`: 200, solange die API antwortet (nutzt auch der Container-Healthcheck);
+- `GET <API_URL>/health`: prüft Postgres, Valkey und den aktiven Modellendpunkt, 503 mit dem fehlerhaften Eintrag in
+  `checks`; nennt auch pausierte, fehlerhafte und überfällige Quellen;
+- `docker compose ps`: jeder Dienst hat einen Healthcheck (`unhealthy` statt nur `Up`), alle laufen mit
+  `restart: always`;
+- Plattenplatz von `data/postgres` und `repos/`.
 
-**The part image rollback does not cover: the database.** Alembic migrations run automatically on every container start and are forward-only — there is no shipped `alembic downgrade` path, and manually downgrading against real customer data is not something to improvise under pressure. If the version you're rolling back from already ran a migration (check `docker compose logs backend-api` for Alembic output on that start), the old code image will not match the new schema. In that case, code rollback alone is not sufficient:
+Docker-Protokolle sind je Dienst auf 3 × 10 MB begrenzt. Backend, Parser-Worker, Link-Worker und Beat schreiben
+zusätzlich nach `data/logs/<dienst>/` (stündlich gekürzt auf `LOG_FILE_MAX_MB`, 100, mit `LOG_FILE_KEEP`, 3, älteren
+Teilen); diese Dateien überstehen Neustarts. Jede Zeile trägt die Trace-ID der Anfrage, die das Frontend auch bei
+Fehlermeldungen zeigt. Mehr Detail: `LOG_LEVEL=DEBUG` und `docker compose up -d`.
 
-1. Stop the stack: `docker compose down` (keeps volumes).
-2. Restore the pre-upgrade Postgres dump and `.env` from the **Backup** section above (this discards any data written between the upgrade and the rollback — there is no way around that without the dump).
-3. Roll back `CODENA_VERSION` as described for Path A/B.
-4. `docker compose up -d` and re-verify with the same health checks used after a fresh install (`docker compose ps`, `curl -fsS http://localhost:8000/health`).
-
-**Before the pilot:** rehearse one full upgrade → rollback cycle on disposable data (e.g. the demo project, not real Dömges data) so this isn't the first time it's attempted under a real incident.
-
-## Troubleshooting
-
-**No SSO button on the login page.** Expected whenever `OIDC_ISSUER`/`OIDC_CLIENT_ID`/`OIDC_CLIENT_SECRET` aren't all three set — the frontend shows the button based on `auth.ssoEnabled` from `GET /config/features`, which mirrors `oidc_enabled()`. The password login works regardless. Check the values with `docker compose exec backend-api env | grep OIDC`, then `docker compose up -d` (not `restart`) to apply changes.
-
-**SSO redirects to the IdP fine, but never makes it back / browser console shows CORS errors / the post-login redirect tries to load `localhost`.** `FRONTEND_URL` and/or `API_URL` are still set to `localhost` while the browser is on a different machine than the Docker host — see the callout under "TLS" above. Set both to the server's real address, register the resulting `<API_URL>/auth/oidc/callback` on the IdP client, then `docker compose up -d`. A rejected redirect URI shows up as the IdP's own error page ("Invalid parameter: redirect_uri"), not as a Codena error.
-
-**Changed `.env` but nothing changed.** `docker compose restart` does not re-read `.env` — Compose only injects environment variables when a container is *created*. Use `docker compose up -d`, which recreates only the containers whose config actually changed.
-
-**Build fails with `image "codena-parser-worker:<tag>" already exists`.** This is the Docker 29 parallel-export race from older checkouts where `parser-worker` and `parser-beat` both build the same tag. Pull the installer fix or build distinct images serially: `docker compose build backend-api`, `docker compose build parser-worker`, `docker compose build frontend`, then `docker compose up -d --no-build`.
-
-**Chat/compliance says the local Ollama LLM is disabled.** This is expected on the current 4-vCPU/8GB CPU-only pilot. `bge-m3` still supports ingestion and vector search. Do not point chat at `bge-m3`; it is an embedding model, not a generator. Enable an explicit `LLM_MODEL` only after moving to appropriately sized hardware, pull that tag, and recreate the affected containers with `docker compose up -d`.
-
-## Monitoring
-
-No monitoring stack ships with Codena — that would be over-engineering for a single-tenant box (see the no-Kubernetes decision above). Point whatever the customer already runs (Nagios, Zabbix, Prometheus blackbox exporter, or just cron + curl) at:
-
-- **Backend liveness:** `GET <API_URL>/health/live` returns HTTP 200 while the API process can serve requests. The container healthcheck uses this route, so an inference-provider discovery error does not mark the running API process unhealthy.
-- **Backend dependency readiness:** `GET <API_URL>/health` checks Postgres, Redis and the active LLM discovery endpoint, returning HTTP 503 with the failing entry named in `checks`. A 404 here means the configured provider does not serve the discovery route selected by the active profile; correct the profile's protocol/base URL before relying on LLM functionality.
-- **Container status:** `docker compose ps` — every service in `docker-compose.yml` now has a `healthcheck:` block, so a wedged-but-running container shows `(unhealthy)` here, not just plain `Up`; a genuinely crashed one still cycles through `Restarting` (every service is on `restart: always`), and neither state pages anyone on its own.
-- **Dependency reachability**, for manual double-checking or when `/health` itself is unreachable:
-  ```sh
-  docker compose exec redis redis-cli ping
-  docker compose exec db pg_isready -U ${POSTGRES_USER}
-  curl -sf http://localhost:11434/api/tags >/dev/null && echo ollama-ok
-  ```
-- **Logs:** `docker compose logs -f <service>` for ad hoc debugging. Every service is capped at 10MB × 3 files via the `x-logging` anchor in `docker-compose.yml`/`docker-compose.offline.yml` — Docker's `json-file` driver has no size cap by default, and these containers run indefinitely on a customer's box.
-- **Disk usage:** `data/postgres` and `./repos` are the two that grow with usage (CAD/BIM models and document repositories can be large). Not Codena-specific — alert on free disk space the same way you would for any self-hosted service.
-
-## Diagnostics bundle
-
-**Before restarting or redeploying anything to "fix" a reported problem, collect the bundle.** A container restart
-clears its log buffer and Docker keeps only 3 × 10 MB per service; whatever explains the problem is gone the moment
-you act on it.
-
-On the host, in the installation directory (next to `docker-compose.yml` and `.env`; every delivery path ships the
-script there, in the repository it is `scripts/generate_diagnostics.py`):
+**Diagnosepaket — vor jedem Neustart erzeugen.** Ein Neustart leert den Protokollpuffer; was das Problem erklärt,
+ist danach weg. Im Installationsverzeichnis (im Repository `scripts/generate_diagnostics.py`):
 
 ```sh
 python3 generate_diagnostics.py
 ```
 
-It needs only Python 3 and Docker and writes `codena-diagnostics-<timestamp>.tar.gz` with:
-- host: OS, CPU, memory, disk of the data directories, `nvidia-smi`, Docker and Compose versions, `docker info`;
-- containers: status, **restart count, OOM kill, exit code**, health, image and memory limit per container, `docker
-  stats`, `docker compose images` and the pinned image references;
-- running version: `/version` (release, commit, build time, model package, schema) and `/health` (including failing,
-  paused and overdue sources) from inside the backend, `alembic current`;
-- database state, never content: knowledge sources with error kind, failures in a row, last attempt and index age;
-  AI and embedding profiles **without keys**; the active profiles; model changes; chunks per embedding model; link runs;
-  files that failed to parse; table sizes, connections and database size; the last part of every source's sync log;
-- Celery queue lengths, held sync locks and Redis memory;
-- Docker logs of every service (last 5000 lines with timestamps) and the last 8 MB of each file log under `data/logs`
-  (these survive restarts; see below);
-- loaded and running Ollama models and the GPU as seen from the Ollama container;
-- `.env` with secrets replaced; URL credentials, bearer tokens and `token=`/`password=` values in any collected text are
-  replaced as well.
+Braucht nur Python 3 und Docker und schreibt `codena-diagnostics-<zeit>.tar.gz` mit Host-Daten (OS, CPU, Speicher,
+Platten, `nvidia-smi`, Docker-Versionen), Containerzustand (Neustarts, OOM, Exitcode, Health, Images, Limits),
+`/version`, `/health`, `alembic current`, Datenbankzustand ohne Inhalte (Quellen mit Fehlerart und Sync-Protokoll,
+KI- und Embedding-Profile ohne Schlüssel, Modellwechsel, fehlgeschlagene Dateien, Tabellengrößen), Celery-Queues,
+Sync-Sperren, Protokollen aller Dienste und der Ollama-Sicht auf Modelle und GPU. `.env` und alle Zugangsdaten in den
+gesammelten Texten sind geschwärzt; Dokumente, Vektoren und Chattexte sind nicht enthalten. Administratoren können
+ein reduziertes Paket ohne Shell unter Einstellungen > Logs erzeugen (ohne Container-, Image- und GPU-Daten).
 
-It does not include documents, chunks, vectors or chat text. Administrators can also generate a reduced bundle from
-**Settings → Logs** without shell access (versions, source state and sync logs, profiles, model changes, file logs);
-it cannot see container state, images or GPUs because the worker has no Docker socket.
+## 14. Fehlerbehebung
 
-**Logs that survive restarts.** Backend, parser worker, link worker and beat also write to `data/logs/<service>/`.
-The worker caps these files hourly (`LOG_FILE_MAX_MB`, default 100, keeping `LOG_FILE_KEEP`, default 3, older parts
-as `.1`, `.2`, …). Every log line carries the request's trace ID, and the frontend shows the same ID with error
-messages, so a user's report can be matched to the exact log lines. `LOG_LEVEL=DEBUG` in `.env` plus
-`docker compose up -d --no-build` raises the detail level of backend and workers.
+| Symptom | Ursache und Abhilfe |
+|---|---|
+| Kein SSO-Knopf auf der Anmeldeseite | Nicht alle drei OIDC-Werte gesetzt. `docker compose exec backend-api env \| grep OIDC`, dann `docker compose up -d`. Der Passwort-Login geht unabhängig davon |
+| Nach dem IdP-Login Fehlerseite, CORS-Fehler oder Umleitung auf `localhost` | `API_URL`/`FRONTEND_URL` stehen noch auf `localhost` oder die Callback-Adresse ist beim IdP nicht exakt registriert (auch `http` vs. `https`). „Invalid parameter: redirect_uri“ kommt vom IdP |
+| Jedes Token „issued in the future“ | Uhr von IdP und Server weichen ab; Codena toleriert 60 s, Zeitsynchronisation des Hosts prüfen |
+| Admin-Rolle oder Teams aus dem IdP wirken nicht | Rollen/Gruppen stehen nicht im ID-Token; Mapper anlegen (`docs/SSO_ADMIN_ANLEITUNG.md`). Das Backend warnt im Log |
+| `.env` geändert, nichts passiert | `restart` liest `.env` nicht; `docker compose up -d` |
+| Build bricht mit `image "codena-parser-worker:<tag>" already exists` ab | Parallelbuild unter Docker 29; die drei Images nacheinander bauen, dann `docker compose up -d --no-build` |
+| `read …: is a directory` bei jedem Compose-Aufruf | `COMPOSE_FILE` ist leer |
+| Chat meldet, dass kein Modell konfiguriert ist | `LLM_MODEL=disabled` und kein KI-Profil; Profil unter Einstellungen > KI anlegen. `bge-m3` ist kein Chatmodell |
+| Chat-Agent nutzt keine Werkzeuge | Modellserver liefert keine Tool-Aufrufe (Abschnitt 6.1); mit `./test-remote-inference.sh` prüfen |
+| `localhost` als Modelladresse erreicht nichts | Im Container ist `localhost` der Container selbst; `host.docker.internal` oder gemeinsames Netz (Abschnitt 6.1) |
+| Ollama plötzlich sehr langsam | Nach Treiberupdate auf CPU ausgewichen; Container neu anlegen (Abschnitt 6.3) |
+| `/health` meldet 404 beim Modellendpunkt | Protokoll oder Basis-URL im aktiven Profil passt nicht zum Server |
+| Zertifikatsfehler bei Confluence, Jira, GitLab | Interne CA fehlt; `CUSTOM_CA_FILE` setzen (Abschnitt 8) |
+| Stack nach Lizenzablauf gesperrt | Neue Lizenzdatei auf der Sperrseite oder im Konfigurationsdialog einspielen (`docs/LIZENZ.md`) |
+
+## 15. Release-Hinweise
+
+Der Java-Parser wird zur Entwicklungszeit aus der gepinnten ANTLR-Grammatik erzeugt; auf dem Zielhost ist keine
+Generierung nötig (`parser/java/grammar/README.md`, `docs/OSS-CLEARING.md`). Laufzeit-Images enthalten weder Tests
+noch Entwicklungsabhängigkeiten; der Testdienst startet nur ausdrücklich:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile test \
+  run --rm parser-test python -m pytest tests/test_t51_integration.py -q
+```
+
+Nach jeder Grammatikänderung vor der Auslieferung die Golden-Tests (COBOL und Java) laufen lassen.
+
+## Anhang: Geprüfte Läufe
+
+| Datum | Lauf | Ergebnis |
+|---|---|---|
+| 16.07.2026 | Frischer Host, Weg A (Ubuntu 24.04, 4 vCPU, 7,7 GiB, ohne GPU) | Docker fehlte auf dem nackten Host (Installer installiert keine Pakete); paralleler Build scheiterte unter Docker 29, seitdem seriell. Danach alle Dienste gesund, Leerlauf ~0,7 GiB |
+| 16.11.2026 | Weg C, Übertragung per SSH (Ubuntu 24.04.5, 4 vCPU, 7,7 GiB) | alle Container gesund, ~1,1 GiB RAM, ~13 GB Platte. GHCR-Variante noch nicht durchgehend geprüft |
+| 02.12.2026 | SSO gegen Keycloak 26.8.2 auf dem Testserver | Discovery, Code-Austausch, Signatur, `iss`/`aud`/`nonce`, Erstanlage und Wiedererkennung über `sub` in Ordnung. Uhrabweichung von 1 s ließ alle Tokens scheitern, seitdem 60 s Toleranz. Rollen und Gruppen fehlten ohne Mapper im ID-Token, seitdem Mapper im Realm und Warnung im Backend. Entzug der Rolle stuft beim nächsten Login zurück. Manipulierter `state`, fehlendes Cookie, IdP-Fehler und deaktiviertes Konto führen lesbar zur Anmeldeseite zurück |

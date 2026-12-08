@@ -72,7 +72,7 @@ The standard Compose stack contains `frontend`, `backend-api`, `parser-worker`,
 are optional profiles; remote inference can run without either service.
 
 For the internal Java/Maven pilot with self-managed GitLab, GitLab Issues and Confluence, see
-[the pilot deployment guide](docs/PILOT_DEPLOYMENT.md).
+[the deployment guide](docs/DEPLOYMENT.md).
 
 ## Getting started
 
