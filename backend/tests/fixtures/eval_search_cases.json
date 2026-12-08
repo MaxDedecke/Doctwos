@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "note": "Such- und Antwort-Erwartungen (O-277/O-284). Jede Erwartung gilt nur für die genannte Quell-Revision; bei neuer Revision Fundstellen prüfen und `revision` fortschreiben. Lauf: scripts/eval_search.py. `facts` sind die Prüfpunkte der Antwortfälle J1–C6 aus EVALRUN_1.md als maschinenprüfbare Index-Belege (Kanten mit Status, Quellzeilen).",
+  "note": "Such- und Antwort-Erwartungen (O-277/O-284). Jede Erwartung gilt nur für die genannte Quell-Revision; bei neuer Revision Fundstellen prüfen und `revision` fortschreiben. Lauf: scripts/eval_search.py. `facts` sind die Prüfpunkte der Antwortfälle J1–C6 aus dem Evaluationslauf EVALRUN_1 (September 2026) als maschinenprüfbare Index-Belege (Kanten mit Status, Quellzeilen).",
   "projects": {
     "carddemo": {
       "name": "AWS CardDemo",

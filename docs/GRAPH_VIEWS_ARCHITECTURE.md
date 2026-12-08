@@ -129,3 +129,37 @@ keinen impliziten Vollbestand anfordern.
 4. Cursorbasierte Nachbarschaft und aggregierte Startansicht implementieren.
 5. Mit festen großen Projekten Antwortzeit, Payload, Backend-RAM, UI-FPS und Zeit
    bis zur ersten nutzbaren Ansicht messen.
+
+## Übersicht im Wissensgraphen: Stand Ende Oktober 2026
+
+Zusammenfassung des abgeschlossenen Performance-Auftrags vom 27.–29.10.2026 (ausführliches Protokoll mit
+Messdateien im Git-Verlauf bis Commit `3698112`, früher `docs/KNOWLEDGE_GRAPH_PERFORMANCE.md`).
+
+- **Darstellung:** Canvas bleibt, kein WebGL. Farben, Radien und Bezeichnungen werden vorbereitet
+  (`knowledgeGraphRendering.ts`), beim Zeichnen gibt es keine DOM-Abfragen. Knoten außerhalb des Ausschnitts
+  werden nicht gezeichnet; Kanten durch den Ausschnitt bleiben sichtbar.
+- **Layout:** Die Kräfte der Übersicht rechnet ein Web Worker; ohne Worker übernimmt dieselbe Berechnung in
+  asynchronen Zeitabschnitten. Nachbarschaften nutzen einen Kantenindex und eine iterative Breitensuche (O(V + E)).
+- **Grenzen:** `KNOWLEDGE_GRAPH_OVERVIEW_MAX_NODES=10000`, `KNOWLEDGE_GRAPH_OVERVIEW_MAX_CODE_EDGES=100000`.
+  Request-Parameter dürfen die Knotengrenze nur verkleinern; es gilt das kleinere Budget aus 20 Dateikanten je
+  Knoten und dem Maximum.
+- **Grundgerüst:** Ab 1.000 Dateikanten zeigt die Übersicht je Datei die 3 gewichtigsten Kanten (je
+  Beziehungsart mindestens 3). Innerhalb derselben Rolle gehen Kontrollfluss-Kanten vor Einbindungen, dann
+  Kanten zu schwach verbundenen Nachbarn, zuletzt die Zahl – sonst verdrängen Copybook-Hubs die Aufrufe. Der Parser
+  berechnet das Grundgerüst am Sync-Ende je Projekt vor (`codena_models/code_file_edges.py`, Tabelle
+  `code_file_edges`); nicht geladene Kanten sind über `degree` als „+N“ nachladbar.
+- **Gruppen:** Louvain auf dem vollständigen Dateigraphen, Topics gehen vor, Gruppen über 150 Dateien werden
+  unterteilt; über 1 Mio. Dateikanten wird nach Verzeichnissen gruppiert.
+- **Messung:** `frontend/scripts/benchmark-knowledge-graph.cjs` (Playwright, ersetzte API-Antworten, schreibt
+  nichts in eine laufende Instanz).
+
+| Messung | Ergebnis |
+|---|---|
+| Synthetisch 20.000 Knoten / 40.000 Kanten, Auswahl bzw. Zoom | 4,6 → 60 FPS bzw. 4,4 → 59 FPS |
+| Apache Syncope frei angeordnet (2.493 Knoten), Zoom | ca. 26 FPS |
+| Übersicht Syncope aus `code_file_edges` (325.594 Beziehungen) | 2,9 s → 1,8 s; mit eingeklappten Gruppen 0,05 s |
+| Synthetisch 10 Mio. Beziehungen: Vorberechnung / Lesen | 142 s je Sync / 2 s |
+| Louvain bei 1 Mio. Dateikanten | 25,7 s, 1,06 GB |
+
+Offen: Die Vorberechnung läuft je Sync für das ganze Projekt; bei sehr großen Beständen wäre eine Neuberechnung
+nur der betroffenen Dateien die nächste Stufe.

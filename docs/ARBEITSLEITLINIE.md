@@ -107,7 +107,7 @@ nur noch Zeilen mit Digest liefert; der SBOM-Bericht die Funde aus O-389/O-390 n
 
 ### Tag 4 · Fr 30.10. – Mindestmodell entscheiden
 
-1. RunPod-Endpunkt nach `docs/EVALRUN_1.md` bereitstellen, Modelle `qwen3:32b` und – zum Vergleich – ein
+1. RunPod-Endpunkt bereitstellen, Modelle `qwen3:32b` und – zum Vergleich – ein
    Coder-Modell der 32B-Klasse laden. Embedding-Profil unverändert lassen (kein Reindex).
 2. Hold-out v1 laufen lassen: Varianten `qwen3:8b` lokal, 32B-Modell(e) remote; je Variante Agent- und
    Chat-Betrieb; 3 Wiederholungen.
