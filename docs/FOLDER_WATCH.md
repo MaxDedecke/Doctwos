@@ -119,8 +119,6 @@ Use this when the customer doesn't need per-folder access control or separate sy
 
 **Scanned PDFs (image-only):** `pypdf` extracts text from PDFs that have an embedded text layer first. If a PDF has no text layer (a pure scan), `parser/connectors/folder.py` falls back to rasterizing the pages and running Tesseract OCR (`parser/utils.py::extract_text_from_pdf_ocr`, German+English, `tesseract-ocr-deu` is installed in the parser image). OCR text quality depends on scan resolution and is slower than native text extraction, so expect indexing of large batches of scanned archives to take noticeably longer than born-digital PDFs — worth setting that expectation with the customer during scoping.
 
-**CAD and BIM files:** `.dwg`, `.ifc`, `.rvt`, `.dxf` are binary formats and are **not** read by Folder Watch. There are no dedicated IFC/DWG connectors in the code base today (an earlier version of this document claimed otherwise). If the relevant knowledge lives in accompanying PDFs, Word or Excel files, those are indexed normally.
-
 **Legacy Word format:** `.doc` text is extracted from the main text and footnotes (tables as `a | b`, field codes reduced to their result). Text boxes, headers/footers and comments are not included. Tested with files written by LibreOffice, not yet with a corpus of files saved by Word itself.
 
 **No real-time watching:** The scanner runs on a fixed hourly schedule (top of the hour, via Celery Beat). A file added at 00:01 will be indexed by 01:00 at the latest. If the customer needs faster updates, the manual sync button in the UI triggers an immediate re-scan of that specific source.

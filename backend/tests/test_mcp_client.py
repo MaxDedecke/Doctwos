@@ -11,9 +11,6 @@ Access Token instead of username+API token, and Confluence Server/DC has no
 "/wiki" path prefix. `_is_atlassian_cloud_url`/`_atlassian_auth_env` in
 mcp_client.py implement that distinction — tested directly below, since
 getting it wrong silently breaks every on-prem pilot connection.
-
-Der Notion-Fall ist mit AP-0 entfallen: mit ihm verschwand der einzige Grund für
-eine Node.js-Runtime im Backend-Image (F-049).
 """
 
 import sys

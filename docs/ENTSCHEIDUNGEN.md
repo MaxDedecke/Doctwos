@@ -310,7 +310,7 @@ offensichtlicher Fehler.
    Timeout-Problem strukturell, kostet mehr Roundtrips bei kleinen
    Dokumenten.
 2. **Timeout großzügiger/konfigurierbar machen** (z. B. über eine
-   Umgebungsvariable, analog zu `COMPLIANCE_LLM_TIMEOUT`) — einfacher
+   Umgebungsvariable) — einfacher
    Eingriff, verschiebt das Problem nur (irgendein Dokument ist immer groß
    genug, den neuen Wert wieder zu reißen), macht aber den worst case
    konfigurierbar statt hart zu blockieren.
@@ -323,7 +323,7 @@ teilt Texte jetzt selbst in Sub-Batches von maximal `EMBED_BATCH_MAX_CHUNKS`
 (Default 20, orientiert an der gemessenen sicheren Größe) auf und ruft für
 jeden Sub-Batch einzeln `/api/embed` auf; der bisher fest verdrahtete
 120-s-Timeout ist über `EMBED_BATCH_TIMEOUT` konfigurierbar. Beide Werte sind
-env-steuerbar (Docker-Compose-kompatibel wie `COMPLIANCE_LLM_TIMEOUT`), damit
+env-steuerbar (über Docker Compose), damit
 sie sich ohne Codeänderung an gemessene Kundenhardware anpassen lassen. Das
 ist eine technische Entscheidung innerhalb bestehender Architekturprinzipien
 (keine neue Abhängigkeit, keine Kundendaten nötig) — anders als die formale
@@ -829,8 +829,7 @@ der Server selbst zerlegen (vLLM: `--tool-call-parser qwen3_coder`).
 
 **Offen.** Der MCP-Vorsprung gegenüber reinem Dateizugriff liegt bei Java bei 11 statt der geforderten
 15 Prozentpunkte. Der interne Web-Chat mit diesem Modell ist an Java noch nicht gemessen (`scripts/eval_chat.py`).
-Der Hinweis in der Oberfläche beim 8B-Modell sowie die Nennung im README stehen aus (Handbuch seit 25.11.2026)
-(`docs/ARBEITSLEITLINIE.md`, Tag 4).
+Der Hinweis in der Oberfläche beim 8B-Modell sowie die Nennung im README stehen aus (Handbuch seit 25.11.2026).
 
 ## E-19 — Transaktionsgrenzen des Imports und sichtbarer Indexstand statt atomarer Umschaltung
 

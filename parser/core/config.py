@@ -24,20 +24,9 @@ EMBED_MODEL: str = os.getenv("EMBED_MODEL", "bge-m3")
 # a model switch would create an unusable or mixed vector space.
 EMBEDDING_DIMENSION: int = 1024
 
-# Lokales Chat-/Compliance-LLM. Bis zur ersten Auslieferung auf CPU-only-Piloten
-# bewusst deaktiviert; bge-m3-Embeddings bleiben davon unabhängig aktiv.
+# Chatmodell aus `.env` für Link-Prüfung und Querverknüpfung, solange kein KI-Profil aktiv ist.
+# `disabled` heißt: kein Chatmodell.
 LLM_MODEL: str = os.getenv("LLM_MODEL", "disabled")
-
-# Timeout (Sekunden) pro LLM-Aufruf im Compliance-Checker. Höher als der
-# get_chat_json-Default von 60s, weil ein 12B-Modell auf CPU-only Hosts (kein
-# GPU) pro Bauteil-Urteil deutlich länger braucht — bei 60s liefen reale Läufe
-# in Timeouts, die still als llm_error gezählt wurden (kein Verdikt für das
-# Bauteil). Auf GPU-Hosts kostet der höhere Wert nichts, da die Antwort lange
-# vorher da ist. Auf sehr kleinen CPU-Hosts ggf. weiter erhöhen.
-# Compose expands an explicitly empty value from `.env` to an empty string.
-# Treat it like an omitted optional setting so a non-LLM parser/import run can
-# start with the documented default.
-COMPLIANCE_LLM_TIMEOUT: float = float(os.getenv("COMPLIANCE_LLM_TIMEOUT") or "180")
 
 # ── Datenbank & Queue ─────────────────────────────────────────────────────────
 

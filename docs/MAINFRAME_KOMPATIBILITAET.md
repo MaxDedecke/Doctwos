@@ -36,7 +36,7 @@ Parsertechnik wird nur mit einem tatsächlich genutzten Verbraucher eingeführt.
 
 ## Stand 28.10.2026: Ausbau für Kundenumgebungen mit Git
 
-Aufhebung des Feature-Stopps für den COBOL-Parser (siehe `CLAUDE.md`). Quellsystem-Flexibilität
+Auftrag vom 28.10.2026 für den COBOL-Parser (siehe `CLAUDE.md`). Quellsystem-Flexibilität
 (Endevor, PDS u. ä.) bleibt zurückgestellt.
 
 | Bereich | Stand |

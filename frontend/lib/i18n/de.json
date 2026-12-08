@@ -3,20 +3,8 @@
     "save": "Speichern",
     "cancel": "Abbrechen",
     "close": "Schließen",
-    "delete": "Löschen",
-    "edit": "Bearbeiten",
-    "add": "Hinzufügen",
-    "create": "Erstellen",
-    "search": "Suchen",
-    "loading": "Lädt...",
-    "error": "Fehler",
-    "success": "Erfolg",
     "back": "Zurück",
     "next": "Weiter",
-    "yes": "Ja",
-    "no": "Nein",
-    "confirm": "Bestätigen",
-    "retry": "Erneut versuchen",
     "copy": "Kopieren",
     "copied": "Kopiert!",
     "refresh": "Aktualisieren"
@@ -42,12 +30,6 @@
       "projectSelected": "Projekt \"{{name}}\" ausgewählt",
       "projectSelectedGeneral": "Allgemeiner Kontext ausgewählt",
       "filesFetchFailed": "Dateien konnten nicht abgerufen werden",
-      "projectDeleted": "Projekt \"{{name}}\" gelöscht",
-      "projectDeleteFailed": "Projekt konnte nicht gelöscht werden",
-      "sourceRemoved": "Wissensquelle entfernt",
-      "sourceDeleted": "Wissensquelle gelöscht",
-      "sourceDeleteFailed": "Fehler beim Löschen der Wissensquelle im Backend",
-      "webpageLoaded": "Webseite \"{{name}}\" geladen",
       "documentLoaded": "Dokument \"{{name}}\" geladen",
       "fileLoaded": "Datei \"{{name}}\" geladen",
       "fileLoadFailed": "Datei konnte nicht geladen werden",
@@ -61,17 +43,11 @@
       "sessionSaved": "Sitzung \"{{title}}\" gespeichert",
       "sessionSaveFailed": "Sitzung konnte nicht gespeichert werden",
       "sessionUpdated": "Sitzung aktualisiert",
-      "documentUploaded": "Dokument erfolgreich hochgeladen und Indizierung gestartet",
-      "documentUploadFailed": "Fehler beim Hochladen des Dokuments",
       "newChatStarted": "Neuer Chat gestartet",
       "feedbackFailed": "Feedback konnte nicht gespeichert werden",
       "feedbackLinkSignalRecorded": "Hinweis zu den zitierten Verknüpfungen erfasst. Eine Prüfung wird erst bei einem zweiten unabhängigen Downvote ausgelöst.",
       "feedbackLinksMarkedForReview": "Zitierte Verknüpfungen wurden aufgrund unabhängiger Downvotes zur Prüfung markiert.",
       "noPanelSpace": "Kein Platz für eine weitere Ansicht — bitte zuerst ein Panel schließen"
-    },
-    "confirmDialog": {
-      "deleteProject": "Möchtest du das Projekt \"{{name}}\" wirklich löschen? Alle zugehörigen Wissensquellen, der Chat-Verlauf und die Git-Anbindung (falls vorhanden) werden ebenfalls gelöscht.",
-      "deleteSource": "Möchtest du diese Wissensquelle wirklich entfernen?"
     },
     "error": {
       "httpError": "HTTP-Fehler: {{status}}",
@@ -119,15 +95,12 @@
       "webOrigin": "Webseite",
       "file": "Datei"
     },
-    "objectFileFallback": "Datei",
-    "focusedObjectLabel": "Objekt",
     "defaultModelFallback": "Standard-Modell",
     "demoSourceName": "Firmen-Wiki"
   },
   "settings": {
     "nav": {
       "config": "Konfiguration",
-      "git": "Git",
       "projects": "Projekte",
       "sources": "Wissensquellen",
       "teams": "Teams",
@@ -158,13 +131,10 @@
       "projectCompleteFailed": "Projekt konnte nicht abgeschlossen werden",
       "projectCreated": "Projekt erfolgreich erstellt",
       "projectCreateFailed": "Erstellung des Projekts fehlgeschlagen",
-      "repoDetached": "Git-Repository erfolgreich getrennt",
-      "repoDetachFailed": "Trennen des Git-Repositories fehlgeschlagen",
       "sourceRemoved": "Wissensquelle entfernt",
       "sourceDeleted": "Wissensquelle gelöscht",
       "sourceDeleteFailed": "Fehler beim Löschen der Wissensquelle im Backend",
       "syncStarted": "Synchronisierung für \"{{name}}\" gestartet...",
-      "syncFailed": "Synchronisierung konnte nicht gestartet werden",
       "mockSyncNotAllowed": "Mock-Quellen können nicht synchronisiert werden",
       "sourceSyncFailed": "Synchronisierung der Wissensquelle konnte nicht gestartet werden",
       "fullReindexStarted": "Vollständige Neu-Analyse für \"{{name}}\" gestartet",
@@ -174,7 +144,6 @@
       "contextNoteUpdateFailed": "Kontext-Notiz konnte nicht gespeichert werden",
       "nameRequired": "Bitte gib einen Namen für die Integration an",
       "serverUrlRequired": "Bitte gib die Server-URL an",
-      "integrationTokenRequired": "Bitte gib den Integration Token an",
       "apiTokenRequired": "Bitte gib den API Token an",
       "sourceConnected": "{{type}} erfolgreich verknüpft und Indizierung gestartet!",
       "sourceConnectFailed": "Fehler beim Verbinden mit {{type}}",
@@ -196,7 +165,6 @@
       "documentUploadFailed": "Fehler beim Hochladen des Dokuments",
       "profileDeleted": "Profil gelöscht",
       "profileNameRequired": "Bitte gib einen Profilnamen ein",
-      "modelNameRequired": "Bitte gib einen Modellnamen ein",
       "profileUpdated": "Profil aktualisiert",
       "profileCreated": "Profil erstellt",
       "aiParamsSaved": "AI-Parameter für dieses Profil gespeichert",
@@ -232,7 +200,6 @@
     },
     "confirm": {
       "deleteProject": "Möchtest du das Projekt \"{{name}}\" wirklich löschen? Das gesamte Projekt wird gelöscht — inklusive aller Wissensquellen, des Chat-Verlaufs und der Git-Anbindung (falls vorhanden).",
-      "detachRepository": "Möchtest du das Git-Repository von \"{{name}}\" trennen? Nur die Git-Anbindung und die daraus geparsten Code-Objekte werden entfernt — Wissensquellen und Chat-Verlauf bleiben erhalten.",
       "deleteSource": "Möchtest du diese Wissensquelle wirklich entfernen?",
       "fullReindexSource": "Möchtest du die Git-Wissensquelle \"{{name}}\" vollständig neu analysieren? Alle Dateien werden erneut geparst und eingebettet.",
       "fullReindexDocumentSource": "Möchtest du die Wissensquelle \"{{name}}\" vollständig neu indizieren? Alle Einträge werden neu abgerufen und eingebettet; bis dahin fehlen sie im Chat.",
@@ -259,10 +226,7 @@
       "activeTitle": "Aktive Projekte",
       "newProject": "Neues Projekt",
       "empty": "Bisher keine Projekte angelegt. Klicke auf \"Neues Projekt\", um dein erstes Projekt zu erstellen.",
-      "noGitConnection": "Kein Git-Repository angebunden (Offline-Projekt / lokale Wissensquellen)",
-      "attachGit": "Git-Repository anbinden",
       "select": "Auswählen",
-      "detachGitTitle": "Git-Repository trennen",
       "deleteTitle": "Projekt löschen",
       "backToList": "Zurück zur Projektliste",
       "nameLabel": "Projektname",
@@ -273,25 +237,12 @@
       "teamPlaceholderDefault": "Standard (kein Team)",
       "createButton": "Projekt anlegen",
       "activeFocus": "Aktiv Focus",
-      "status": {
-        "analyzing": "Analysiere Dateien… ({{percent}}%)",
-        "queued": "In Warteschlange…",
-        "completed": "Analyse abgeschlossen",
-        "error": "Fehler bei der Analyse"
-      },
       "button": {
         "analyzing": "Analysiere...",
         "queued": "Warteschlange...",
         "error": "Fehler",
         "active": "Aktiv"
       },
-      "stats": {
-        "lines": "Zeilen",
-        "files": "Dateien",
-        "projectStats": "Projekt-Statistik"
-      },
-      "loadingStats": "Lade Statistiken...",
-      "calculatingStats": "Detaillierte Statistiken werden berechnet...",
       "linkedSources": "Verknüpfte Wissensquellen",
       "linkedWithBranch": "Verknüpft mit diesem Branch: {{name}}",
       "areasSuffix": " (Bereiche: {{spaces}})",
@@ -347,9 +298,6 @@
         "error": "Aktion fehlgeschlagen",
         "noProfiles": "Kein weiteres Embedding-Profil angelegt (Einstellungen > KI)."
       }
-    },
-    "git": {
-      "syncTitle": "Repository synchronisieren (Delta Sync)"
     },
     "gitSetup": {
       "steps": {
@@ -513,15 +461,11 @@
       "pulseLabel": "Projekt-Kennzahlen",
       "title": "Wissensquellen & Integrationen",
       "description": "Erweitere die RAG-Wissensbasis von Codena um zusätzliche Firmenquellen neben Git-Code.",
-      "linkedProjectLabel": "Verknüpftes Projekt",
-      "linkedProjectDesc": "Wähle das Projekt aus, für das du diese Wissensquellen und Integrationen konfigurieren oder abrufen möchtest.",
       "allProjects": "Global (Alle Projekte)",
       "global": "Global",
       "selectProjectPlaceholder": "Projekt auswählen",
       "projectPendingStatus": "Ausstehend",
       "analyzingShort": "Analysiere… {{percent}}%",
-      "sourceCountLabel": "{{count}} Wissensquellen für dieses Projekt verknüpft",
-      "sourceCapReached": "",
       "types": {
         "confluence": {
           "name": "Confluence",
@@ -531,10 +475,6 @@
           "name": "Jira Software",
           "desc": "Tickets, Epics und Fehlerberichte verknüpfen."
         },
-        "notion": {
-          "name": "Notion",
-          "desc": "Seiten und Datenbanken indizieren."
-        },
         "local": {
           "name": "Lokale Dokumente",
           "desc": "PDFs, Markdown-Dateien und TXT hochladen."
@@ -543,24 +483,10 @@
           "name": "Ordner verbinden",
           "desc": "NAS/Fileshare-Ordner automatisch stündlich scannen (PDF, DOCX, TXT)."
         },
-        "ifc": {
-          "name": "IFC-Modelle",
-          "desc": "BIM-Modelle (.ifc) stündlich indexieren — Räume und Bauteile durchsuchbar und im Link Manager verknüpfbar."
-        },
-        "dwg": {
-          "name": "DWG/DXF-Zeichnungen",
-          "desc": "AutoCAD-Zeichnungen (.dwg/.dxf) stündlich indexieren — Beschriftungen, Layer und Schriftfeld durchsuchbar."
-        },
-        "gaeb": {
-          "name": "GAEB-Leistungsverzeichnisse",
-          "desc": "Leistungsverzeichnisse (.d83, .x83, .xml) stündlich indexieren — Positionen, Beschreibungen und Mengen durchsuchbar und verknüpfbar."
-        },
         "git": {
-          "name": "Git",
           "desc": "Code-Repositories (GitHub, GitLab, Bitbucket) klonen und durchsuchbar machen."
         }
       },
-      "activeInstances": "Aktive Instanzen:",
       "syncErrorShort": "Fehler beim Sync",
       "activeLastSync": "Aktiv (letzter Sync: {{date}})",
       "readyNeverSynced": "Bereit / Nie synchronisiert",
@@ -578,8 +504,6 @@
       "interval24h": "Täglich",
       "intervalManual": "Nur manuell",
       "deleteInstanceTitle": "Instanz löschen",
-      "limitReachedTitle": "",
-      "connectTitle": "{{name}} verbinden",
       "pinSource": "Anpinnen",
       "unpinSource": "Entpinnen",
       "maxPinsReached": "Maximal 4 Wissensquellen anpinnbar",
@@ -613,27 +537,6 @@
       "folderNamePlaceholder": "z.B. VgV-Ausschreibungen 2024",
       "folderConnecting": "Wird verbunden...",
       "folderConnect": "Ordner indizieren",
-      "ifcTitle": "IFC-Modelle verbinden",
-      "ifcDesc": "Pfad zum Ordner mit .ifc-Dateien (innerhalb des Containers). Räume (IfcSpace) werden als Entities im Link Manager angelegt und sind per Chat durchsuchbar.",
-      "ifcNameLabel": "Anzeigename",
-      "ifcNamePlaceholder": "z.B. Bürogebäude Hauptstraße",
-      "ifcPathLabel": "Container-Pfad",
-      "ifcPathPlaceholder": "/watched/bim",
-      "ifcConnect": "IFC indexieren",
-      "dwgTitle": "DWG/DXF-Zeichnungen verbinden",
-      "dwgDesc": "Pfad zum Ordner mit .dwg/.dxf-Dateien (innerhalb des Containers). Codena extrahiert Textbeschriftungen, Layer-Namen und Schriftfeld-Attribute stündlich.",
-      "dwgNameLabel": "Anzeigename",
-      "dwgNamePlaceholder": "z.B. Grundrisse EG–3.OG",
-      "dwgPathLabel": "Container-Pfad",
-      "dwgPathPlaceholder": "/watched/dwg",
-      "dwgConnect": "DWG/DXF indexieren",
-      "gaebTitle": "GAEB-Dateien verbinden",
-      "gaebDesc": "Pfad zum Ordner mit GAEB-Dateien (.d83, .x83, .xml) innerhalb des Containers. Codena extrahiert Leistungsverzeichnisse stündlich.",
-      "gaebNameLabel": "Anzeigename",
-      "gaebNamePlaceholder": "z.B. Leistungsverzeichnis HVAC",
-      "gaebPathLabel": "Container-Pfad",
-      "gaebPathPlaceholder": "/watched/gaeb",
-      "gaebConnect": "GAEB indexieren",
       "setupWizardTitle": "{{type}} Setup-Assistent",
       "selectFileTitle": "Datei auswählen",
       "selectFileDesc": "Lade PDF, Markdown oder Textdateien hoch. Diese werden analysiert, vektorisiert und dem aktuell ausgewählten Projekt ({{project}}) zugeordnet.",
@@ -646,11 +549,8 @@
       "integrationNamePlaceholder": "z.B. {{type}} Entwicklerdokumentation",
       "serverUrlLabel": "Server URL",
       "emailUsernameLabel": "E-Mail / Username",
-      "integrationTokenLabel": "Integration Token",
       "apiTokenPasswordLabel": "API Token / Passwort",
       "tokenPlaceholder": "Token eingeben",
-      "notionIdsLabel": "Seiten- & Datenbank-IDs (Optional, Komma-separiert)",
-      "notionIdsPlaceholder": "z.B. 1a2b3c..., 4d5e6f...",
       "patHint": "Ohne Benutzername wird der Token als Personal Access Token (Bearer) verwendet, wie bei Confluence/Jira Server und Data Center. Mit Benutzername gilt Basic Auth (Cloud: E-Mail + API-Token).",
       "skipTls": "Zertifikatsprüfung abschalten",
       "skipTlsHint": "Nur zum Testen bei selbst signiertem Zertifikat. Für den Dauerbetrieb die interne CA über CUSTOM_CA_FILE in der .env hinterlegen.",
@@ -715,15 +615,8 @@
     "profilesTab": {
       "title": "KI-Modellprofile & API-Einstellungen",
       "description": "Hier kannst du mehrere LLM-Modelle parallel konfigurieren. Im Chat-Fenster kannst du dann einfach per Dropdown zwischen ihnen umschalten.",
-      "configuredProfiles": "Konfigurierte Modellprofile",
       "addProfile": "Profil hinzufügen",
-      "active": "Aktiv",
-      "editProfileTitle": "Profil bearbeiten",
-      "deleteProfileTitle": "Profil löschen",
-      "editProfileHeading": "Profil bearbeiten",
-      "newProfileHeading": "Neues Profil erstellen",
       "profileNameLabel": "Profilname",
-      "profileNamePlaceholder": "z.B. Firmen-GPT, Gemini Pro, Lokales Mistral",
       "profileType": "Betriebsart",
       "local": "Lokales Deployment",
       "remote": "Remote On-Premise",
@@ -736,23 +629,9 @@
       "testSuccess": "Profil-Endpunkt ist erreichbar",
       "testFailed": "Profil-Endpunkt ist nicht erreichbar",
       "providerLabel": "LLM-Anbieter",
-      "providerPlaceholder": "Anbieter auswählen",
-      "providerOptions": {
-        "ollama": "Lokales Ollama",
-        "openai": "OpenAI / OpenAI-kompatibler Endpunkt",
-        "gemini": "Google Gemini API",
-        "anthropic": "Anthropic Claude API"
-      },
       "modelNameLabel": "Modellname",
-      "embeddingModelLabel": "Embedding-Modell (Ollama)",
-      "embeddingModelHint": "Muss zum 1024-dimensionalen Codena-Vektorraum passen. Ein Modellwechsel erfordert einen expliziten Reindex.",
       "apiKeyLabel": "API-Key",
-      "apiKeyOptionalLabel": "API-Key (optional)",
-      "apiKeyPlaceholder": "API-Schlüssel eingeben...",
       "baseUrlLabel": "Host / URL einschließlich Port",
-      "baseUrlPlaceholder": "z.B. https://api.openai.com/v1 oder https://deine-firma.local/v1",
-      "baseUrlHint": "Lass dieses Feld leer, um den offiziellen OpenAI-Dienst zu nutzen. Für firmeninterne, datenschutzkonforme GPT-Modelle trage hier die Basis-URL der API ein.",
-      "ollamaBaseUrlHint": "Die Ollama-URL wird deploymentweit für Chat und Embeddings verwendet.",
       "embeddingDimensionLabel": "Embedding-Dimension",
       "embeddingContextLabel": "Embedding-Context-Länge",
       "llmContextLabel": "LLM-Context-Länge",
@@ -763,15 +642,6 @@
       "protocolLlamacpp": "llama.cpp (OpenAI API)",
       "llamacppHint": "Base-URL üblicherweise http://<Host>:8080/v1. llama-server muss mit --jinja gestartet sein, damit Tool-Aufrufe funktionieren.",
       "chatPathLabel": "Chat-Pfad",
-      "embeddingModelShortLabel": "Embedding-Modell",
-      "embeddingUrlLabel": "Embedding-URL",
-      "embeddingPathLabel": "Embedding-Pfad",
-      "embeddingApiKeyLabel": "Embedding-API-Key",
-      "activeProfileLabel": "Aktives Profil / Gesetzes-Profil (Chat & Compliance)",
-      "profilePlaceholder": "Profil auswählen",
-      "temperatureLabel": "Kreativität (Temp)",
-      "systemPromptLabel": "System Prompt",
-      "saveAiSettings": "AI-Einstellungen speichern",
       "capabilities": {
         "title": "Geprüfte Fähigkeiten",
         "check": "Fähigkeiten prüfen",
@@ -798,7 +668,6 @@
       "statusOnline": "Online",
       "statusError": "Fehler",
       "statusReady": "Bereit",
-      "statusConnected": "Verbunden",
       "statusChecking": "Prüfung...",
       "indexingLogsTitle": "Indizierungs-Logs der Wissensquellen",
       "refreshing": "Aktualisiere...",
@@ -809,8 +678,6 @@
       "statusErrorLabel": "Fehler",
       "neverSynced": "Nie",
       "lastSyncLabel": "Letzter Sync: {{time}}",
-      "showLog": "Log",
-      "hideLog": "Ausblenden",
       "syncNowTitle": "Jetzt synchronisieren",
       "syncStartedToast": "Synchronisierung der Quelle gestartet",
       "syncStartFailedToast": "Fehler beim Starten der Synchronisierung",
@@ -894,7 +761,6 @@
       "themeDark": "Dunkel",
       "themeLight": "Hell",
       "colorThemeTitle": "Farbthema",
-      "lightModeLabel": "Hellmodus aktivieren",
       "lightModeDesc": "Wechselt zwischen dunkler und heller Benutzeroberfläche.",
       "languageTitle": "Sprache",
       "languageDesc": "Wähle die Anzeigesprache der Benutzeroberfläche.",
@@ -1164,13 +1030,6 @@
     "history": "Verlauf",
     "deleteSessionTitle": "Sitzung löschen",
     "knowledgeGraphTitle": "Wissensgraph",
-    "linkManagerTitle": "Link Manager",
-    "files": "Dateien",
-    "analysis": "Analyse",
-    "filterFilesPlaceholder": "Dateien filtern...",
-    "noFilesLoaded": "Keine Dateien geladen",
-    "analyzingCodeObjects": "Analysiere Code-Objekte...",
-    "noAnalysisResults": "Keine Analyse-Ergebnisse vorhanden",
     "userInfo": {
       "open": "Benutzerinfo anzeigen",
       "description": "Angemeldetes Konto",
@@ -1267,7 +1126,6 @@
         "method": "Methoden",
         "maven_module": "Module"
       },
-      "previewLabel": "Wird eingetragen",
       "tags": {
         "explainProgram": "Programm",
         "traceCall": "Aufrufkette",
@@ -1305,7 +1163,6 @@
         }
       }
     },
-    "greeting": "Hallo.",
     "suggestions": {
       "explainProgram": {
         "label": "COBOL-Programm erklären",
@@ -1364,11 +1221,6 @@
     "clearPinTitle": "Pin aufheben",
     "openPinnedLineTitle": "{{path}} in Zeile {{line}} öffnen",
     "inputPlaceholder": "Frag Codena...",
-    "noProjectFocus": "Kein Projekt-Fokus",
-    "activeProjects": "Aktive Projekte",
-    "repoStatusAnalyzing": "(Analysiere... {{percent}}%)",
-    "repoStatusQueued": "(In Warteschlange...)",
-    "repoStatusError": "(Fehler bei Analyse)",
     "noKnowledgeSource": "Keine Wissensquelle",
     "sourceFilterTitle": "Filter für „{{name}}“",
     "sourceFilterAll": "Alle",
@@ -1415,7 +1267,6 @@
     "messageCopiedToast": "Nachricht in die Zwischenablage kopiert!",
     "copyFailedToast": "Kopieren fehlgeschlagen.",
     "startChatFirstToast": "Starte erst einen Chat zum Teilen",
-    "aiDisclaimer": "KI kann Fehler machen. Bitte überprüfe sensible Informationen immer auf ihre Richtigkeit.",
     "askDirectlyTitle": "Frage direkt stellen",
     "userAvatarAlt": "Beispielavatar für eigene Nachricht",
     "callGraphPrompt": "Darf ich die Ablauf-View öffnen, um dir diesen Ablauf zu zeigen?",
@@ -1527,7 +1378,6 @@
     "genericError": "Anmeldung fehlgeschlagen. Bitte später erneut versuchen.",
     "changeTitle": "Passwort ändern",
     "changeHint": "Das Passwort muss beim ersten Anmelden geändert werden.",
-    "oldPasswordLabel": "Aktuelles Passwort",
     "newPasswordLabel": "Neues Passwort",
     "newPasswordRepeatLabel": "Neues Passwort wiederholen",
     "passwordsDoNotMatch": "Die beiden Passwörter stimmen nicht überein.",
@@ -1550,11 +1400,8 @@
     "support": "Support"
   },
   "splitPane": {
-    "autoFoundDocs": "Automatisch gefundene Dokumentation für {{name}}.",
     "clickToSelectReferences": "Klicken zum Auswählen, Rechtsklick für Menü (anpinnen, Referenzen)",
-    "codeObjectHover": "Code-Objekt: {{name}} ({{type}})",
     "pinGlyphHover": "Anpinnen",
-    "askCodenaAi": "Codena fragen",
     "askAboutLineMenuItem": "Nach Zeile {{line}} fragen",
     "statementHover": "{{verb}}-Anweisung – Rechtsklick zum Anpinnen oder Nachschlagen",
     "askAboutStatementMenuItem": "Zu dieser {{verb}}-Anweisung fragen (Zeile {{line}})",
@@ -1564,34 +1411,19 @@
     "focusDocumentTitle": "{{name}} als Chat-Fokus setzen",
     "askAboutEntityMenuItem": "Etwas zu {{name}} fragen",
     "openReferencesMenuItem": "Referenzen öffnen",
-    "exportCypherTitle": "Als Cypher exportieren (Neo4j)",
-    "closeGraphTitle": "Graph schließen",
     "backToPreviousFileTitle": "Zurück zur vorherigen Datei",
     "back": "Zurück",
     "docFallback": "Dok",
     "documentFallback": "Dokument",
-    "viewInGraphTitle": "Im Wissensgraph anzeigen",
-    "referencesTitle": "Referenzen (wo wird diese Datei verwendet?)",
     "references": "Referenzen",
     "docCodeReferencesHeading": "Dokumenten- & Code-Referenzen",
     "openAsDialogTitle": "Als Dialog öffnen",
-    "knowledgeGraphHeading": "Wissensgraph",
-    "graphButtonLabel": "Graph",
-    "codeTabLabel": "Code ({{count}})",
-    "documentsTabLabel": "Dokumente ({{count}})",
     "searchingCodeReferences": "Verweise in Code-Basis werden gesucht...",
     "noCodeReferences": "Keine Code-Verweise (z. B. COPY-Anweisungen) gefunden.",
     "lineLabel": "Zeile {{line}}",
-    "searchingRealTimeDocs": "Echtzeit-Dokumentationssuche läuft...",
-    "noLinkedDocs": "Keine verknüpften Dokumente gefunden.",
-    "tryGlobalSearch": "Versuche es über die globale Suche oben rechts.",
-    "showSplitScreenTitle": "Splitscreen anzeigen",
-    "fullscreenModeTitle": "Vollbildmodus",
-    "closeEditorTitle": "Code-Viewer schließen",
     "loadingCodeFile": "Code-Datei wird geladen...",
     "loadingWebOrigin": "Web-Originalquelle wird geladen...",
     "loadingDocument": "Dokument wird geladen...",
-    "webOriginLabel": "Web-Originalquelle",
     "openInBrowser": "Im Browser öffnen",
     "knowledgeSourceLabel": "Wissensquelle",
     "documentViewerLabel": "Dokumenten-Viewer",
@@ -1609,7 +1441,6 @@
     "noDirectLinksInGraph": "Keine direkten Verknüpfungen für dieses Element im Graph vorhanden.",
     "unresolvedLabel": "Nicht aufgelöst",
     "externalLabel": "Extern ({{category}})",
-    "webPreviewFallbackTitle": "Web Viewer",
     "localSourceBadge": "Lokal",
     "openReferenceAtLine": "Referenz in {{file}} öffnen (Zeile {{line}})",
     "neighborGroupLabels": {
@@ -1700,15 +1531,6 @@
     },
     "attachmentTrimmed": "„{{name}}“: {{percent}} % gesehen ({{shown}} von {{total}} Zeichen)"
   },
-  "flowchartView": {
-    "title": "Ablaufdiagramm",
-    "zoomOut": "Verkleinern",
-    "zoomIn": "Vergrößern",
-    "fitToScreen": "Einpassen",
-    "reload": "Neu laden",
-    "loadError": "Ablaufdiagramm konnte nicht geladen werden",
-    "renderError": "Diagramm konnte nicht gerendert werden"
-  },
   "graphLabels": {
     "linkTypes": {
       "appliesTemplates": "Wendet Templates an",
@@ -1771,25 +1593,7 @@
       "executes": "Führt aus",
       "usesDataset": "Verwendet Dataset",
       "usesMap": "Verwendet Maske",
-      "contains": "enthält",
-      "boundary": "begrenzt"
-    },
-    "nodeTypes": {
-      "entity": "BIM-Element",
-      "copybook": "BIM-Modell",
-      "external": "Extern/Unaufgelöst",
-      "confluence": "Confluence",
-      "notion": "Notion",
-      "jira": "Jira",
-      "git": "Git",
-      "local": "Lokal",
-      "document": "Dokument",
-      "ifc_space": "Raum (BIM)",
-      "ifc_wall": "Wand (BIM)",
-      "ifc_door": "Tür (BIM)",
-      "ifc_window": "Fenster (BIM)",
-      "ifc_column": "Säule (BIM)",
-      "ifc_slab": "Decke (BIM)"
+      "contains": "enthält"
     }
   },
   "pathCard": {
@@ -1937,24 +1741,6 @@
     "toLightModeTitle": "Hellmodus aktivieren",
     "toDarkModeTitle": "Dunkelmodus aktivieren",
     "filterTitle": "Suchbereich filtern"
-  },
-  "linkChatView": {
-    "commError": "Fehler bei der Kommunikation mit dem Server. Bitte versuche es erneut.",
-    "linked": "Verknüpft",
-    "linkAction": "Verknüpfen",
-    "foundContent": "Gefundene Inhalte:",
-    "sourcesLabel": "Quellen:",
-    "assistantName": "Link-Assistent",
-    "userName": "Du",
-    "linkSuggestions": "Verknüpfungsvorschläge",
-    "searchingAndAnalyzing": "Suche und analysiere…",
-    "quickActions": {
-      "showAllSources": "Zeige alle Quellen",
-      "searchConnections": "Suche Zusammenhänge",
-      "findSimilarDocs": "Finde ähnliche Dokumente"
-    },
-    "inputPlaceholder": "z.B. 'Gibt es Zusammenhänge zwischen Notion und Confluence?'",
-    "newChatTitle": "Neuer Chat"
   },
   "linkManagerView": {
     "sectionMissing": "Abschnitt nicht mehr vorhanden",
@@ -2149,9 +1935,7 @@
       "descriptionPlaceholder": "Wie hängen die beiden inhaltlich zusammen?"
     },
     "noProjectSelected": "Kein Projekt ausgewählt",
-    "selectProjectPlaceholder": "Projekt wählen",
     "generalContextOption": "Allgemeiner Kontext",
-    "projectContextTooltip": "Folgt dem oben ausgewählten Projekt (oder Allgemein) — zum Wechseln das Projekt in der Seitenleiste umschalten.",
     "emptyLinks": {
       "pending": "Keine offenen Verknüpfungen",
       "approved": "Keine bestätigten Verknüpfungen",
@@ -2192,7 +1976,6 @@
       "close": "Dialog schließen"
     },
     "refreshLabel": "Aktualisieren",
-    "segmentsLabel": "Bereich",
     "filtersLabel": "Verknüpfungen filtern",
     "statusLabel": "Status",
     "relationshipLabel": "Beziehungsart",
@@ -2245,38 +2028,6 @@
     "noResults": "Keine Treffer",
     "moreResults": "{{count}} weitere Treffer – Suche genauer fassen",
     "searchFailed": "Suche fehlgeschlagen"
-  },
-  "bimCadViewer": {
-    "title": "CAD/BIM Modell-Viewer",
-    "modelStructureHeading": "Modell-Struktur (IFC)",
-    "drawingLayersHeading": "Zeichnungs-Layer (DWG)",
-    "allStoreys": "Alle Geschosse",
-    "layers": {
-      "grid": "Koordinatennetz",
-      "walls": "Wände",
-      "doors": "Türen",
-      "dimensions": "Maßketten",
-      "furniture": "Möblierung"
-    },
-    "elementMetadataHeading": "Element-Metadaten",
-    "hideElementTitle": "Bauteil ausblenden",
-    "showElementTitle": "Bauteil einblenden",
-    "typeLabel": "Typ:",
-    "materialLabel": "Material:",
-    "volumeLabel": "Volumen:",
-    "fireRatingLabel": "Brandklasse:",
-    "zoomInTitle": "Hineinzoomen",
-    "zoomOutTitle": "Herauszoomen",
-    "resetCameraTitle": "Kamera zurücksetzen",
-    "loadingVectorData": "Lade CAD-Vektordaten...",
-    "drawingLoadErrorHeading": "Fehler beim Laden der Zeichnung",
-    "rotateHint": "Gedrückt halten + Bewegen zum Rotieren",
-    "svgRenderHint": "Echtes SVG-Vektor-Rendering aus DXF",
-    "conversionFailedInvalidFormat": "Konvertierung fehlgeschlagen oder ungültiges Format empfangen.",
-    "conversionOrLoadError": "Fehler beim Laden/Konvertieren der CAD-Zeichnung",
-    "noModelLoaded": "Kein Modell geladen",
-    "noModelLoadedHint": "Wähle eine IFC-Datei aus den angepinnten Wissensquellen in der Sidebar.",
-    "no2dDataAvailable": "Für dieses Dateiformat ist keine 2D-Vektorzeichnung verfügbar."
   },
   "jobCenter": {
     "linkBudget": "Budget: {{count}} Elemente je Lauf",
@@ -2411,26 +2162,19 @@
     "saveDraft": "Entwurf sichern",
     "saveFailed": "Der Entwurf konnte nicht gesichert werden.",
     "noEvidence": "Für diesen Entwurf fehlt ein Beleg.",
-    "chatDefaultTitle": "Chat-Erkenntnis",
-    "processDefaultTitle": "Prozess-Erkenntnis"
+    "chatDefaultTitle": "Chat-Erkenntnis"
   },
   "insightReview": {
     "title": "Erkenntnisse prüfen",
-    "description": "Belegte Entwürfe benötigen die Freigabe eines zweiten Projekt-Admins.",
     "selectProject": "Wähle ein Projekt, um Erkenntnisse zu prüfen.",
     "empty": "Keine Erkenntnisse in diesem Projekt.",
     "refresh": "Aktualisieren",
     "loadFailed": "Die Erkenntnisse konnten nicht geladen werden.",
-    "verifyFailed": "Die Erkenntnis konnte nicht freigegeben werden.",
     "delete": "Löschen",
     "deleteConfirm": "Erkenntnis „{{title}}“ endgültig löschen? Sie wird damit auch aus dem Wissensgraphen und dem LLM-Retrieval entfernt. Die Originalquellen bleiben erhalten.",
     "deleteFailed": "Die Erkenntnis konnte nicht gelöscht werden.",
     "verify": "Freigeben",
     "evidenceCount": "{{count}} Beleg(e)",
-    "sourceChanged": "Quelle geändert ({{count}}) – erneute fachliche Prüfung erforderlich.",
-    "provenanceSnapshot": "Der Beleg enthält den beim Speichern erfassten Quellenstand.",
-    "pendingLinks": "{{count}} neue Link-Vorschläge im Link Manager",
-    "rejectedLinks": "{{count}} abgelehnte Links",
     "filter": {
       "all": "Alle",
       "outdated": "Erneut prüfen",
@@ -2444,18 +2188,10 @@
       "outdated": "Erneut prüfen",
       "rejected": "Verworfen"
     },
-    "retrievalEnabled": "Für passende Fragen im Projekt als freigegebener LLM-Kontext verfügbar.",
-    "retrievalExcluded": "Nicht im LLM-Retrieval: nur freigegebene, aktuelle Erkenntnisse werden verwendet.",
-    "origin": {
-      "chat": "Chat",
-      "code": "Code",
-      "process": "Prozess"
-    },
     "revise": "Überarbeiten",
     "reject": "Verwerfen",
     "rejectConfirm": "Erkenntnis verwerfen?",
-    "history": "Frühere Prüfungen",
-    "currentSources": "Aktueller Quellenstand"
+    "history": "Frühere Prüfungen"
   },
   "provenance": {
     "kindLabel": "Aussagetyp",

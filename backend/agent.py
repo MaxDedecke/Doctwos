@@ -302,9 +302,9 @@ async def run_agent_loop(
 
     # 1. Define Local Repo/Project Tools
     # Only offer file-level repo tools if the repo was actually cloned to disk --
-    # a Repository DB row can exist (e.g. clone still running, clone failed, or a
-    # demo/AEC project whose real content lives in KnowledgeSources instead of a
-    # git repo) without /repos/{id} ever existing, in which case every one of
+    # a Repository DB row can exist (e.g. clone still running or failed, or a
+    # project whose content lives only in document sources) without /repos/{id}
+    # ever existing, in which case every one of
     # these tools would just fail and mislead the model into thinking the
     # project's content is unavailable.
     repo_available = bool(repo_id) and os.path.isdir(repo_tools.get_repo_path(repo_id))

@@ -24,9 +24,6 @@ parser/tasks/link_builder.py (_pass_keyword).
 Schlüssel kommt aus MASTER_ENCRYPTION_KEY (Fernet-Key, 32 Byte urlsafe-base64).
 Rotation des Schlüssels erfordert ein Neu-Verschlüsseln aller bestehenden
 Werte — das ist hier bewusst nicht automatisiert, siehe docs/DEPLOYMENT.md.
-Bestehende Klartextdaten in den content-Spalten werden beim Upgrade auf diese
-Version per Alembic-Migration nachträglich verschlüsselt (siehe
-backend/alembic/versions/d4e5f6a7b8c9_encrypt_content_at_rest.py).
 """
 
 import logging

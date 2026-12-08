@@ -139,10 +139,10 @@ mit fremder Lizenz außer den o.g. Python-/Node-Abhängigkeiten).
 
 | Modell | Lizenz | Quelle |
 |---|---|---|
-| `mistral-nemo` (Instruct) | Apache-2.0 | Mistral AI / NVIDIA, geprüft 31.07.2026 gegen die Modellkarte auf Hugging Face. |
 | `bge-m3` (Embeddings) | MIT | BAAI, geprüft 31.07.2026 gegen die Modellkarte auf Hugging Face. |
+| `qwen3-coder:30b` (Chat, nur wenn `LLM_MODEL` gesetzt ist, E-17) | Apache-2.0 | Qwen/Alibaba laut Modellkarte `Qwen/Qwen3-Coder-30B-A3B-Instruct`; vor der ersten Auslieferung im Paket gegen die Modellkarte bestätigen. |
 
-Beide Modelllizenzen sind permissiv und erlauben On-Premise-Redistribution
+Die Modelllizenzen sind permissiv und erlauben On-Premise-Redistribution
 im Offline-Bundle (NF-002) ohne Sonderklausel.
 
 ---

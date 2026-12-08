@@ -47,7 +47,7 @@ def test_token_is_not_stored_as_plaintext_at_the_raw_sql_level(db_session, test_
     db_session.commit()
 
 
-# ── docs/GAPS.md #4: content-at-rest now covers document/chat/compliance content too ──
+# ── content-at-rest also covers document and chat content ──
 
 
 def test_document_chunk_content_round_trips_and_is_not_plaintext_at_rest(db_session, test_project):

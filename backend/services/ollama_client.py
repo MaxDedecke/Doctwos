@@ -1,12 +1,9 @@
 """
 backend/services/ollama_client.py
 ==================================
-Geteilte Ollama-Aufrufe für die AEC-Agenten (compliance, hoai).
-Fasst ein bisher pro Router dupliziertes Muster zusammen: die Embedding-Suche aus
-dem Chat (vormals auch api/link_chat.py, entfernt mit O-115 als toter
-Endpunkt), und den Single-Shot-JSON-LLM-Call im Stil von
-parser/ollama_client.py:get_chat_json (dortiger Parser-Service, hier für den
-Backend-Service nachgebaut, da Container getrennt sind).
+Geteilte Modellaufrufe des Backends: Embeddings und Vektorsuche über Projekt-Chunks
+sowie der Single-Shot-JSON-Aufruf im Stil von parser/ollama_client.py:get_chat_json
+(hier nachgebaut, weil Backend und Parser getrennte Container sind).
 
 Wichtig: Modul-Import wie in api/system.py beschrieben ("import core.config as cfg"),
 damit zur Laufzeit über POST /model-info geänderte Modelle sofort greifen.

@@ -1,5 +1,3 @@
-version: '3.8'
-
 # Hot-reload overlay for local dev — keeps docker-compose.yml self-host-clean
 # (no source bind-mounts, no dev-only commands). Usage:
 #   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
@@ -45,7 +43,6 @@ services:
       OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-8192}
       MASTER_ENCRYPTION_KEY: ${MASTER_ENCRYPTION_KEY}
       LLM_MODEL: ${LLM_MODEL:-disabled}
-      COMPLIANCE_LLM_TIMEOUT: ${COMPLIANCE_LLM_TIMEOUT:-180}
       ALLOW_CLOUD_LLM: ${ALLOW_CLOUD_LLM:-}
     volumes:
       - ./parser:/app

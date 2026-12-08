@@ -11,11 +11,9 @@ die heutige Fachlogik und Architektur sind COBOL-zentriert.
 **Name:** Das Produkt heißt **Codena** (E-21), technische Bezeichner durchgängig `codena` (`codena_models`,
 Container `codena-*`, `CODENA_*`).
 
-**Vor jeder Arbeit lesen:** zuerst `docs/ARBEITSLEITLINIE.md` (zentrale
-Arbeitsleitlinie mit Wochenplan; der frühere Feature-Stopp ist seit 21.11.2026 aufgehoben und
-wird nicht mehr erwähnt; hat Vorrang vor der
-Reihenfolge in der TODO-Liste), dann `docs/TODO.md` (priorisierte Liste
-offener Änderungen) und `docs/ENTSCHEIDUNGEN.md` (festgelegte Streitpunkte).
+**Vor jeder Arbeit lesen:** zuerst `docs/ARBEITSLEITLINIE.md` (dauerhafte Regeln),
+dann `docs/TODO.md` (priorisierte Liste offener Änderungen) und `docs/ENTSCHEIDUNGEN.md`
+(festgelegte Streitpunkte).
 
 ## Architekturprinzipien
 
@@ -96,8 +94,7 @@ Regeln dafür:
 
 - **Expliziter Auftrag 26.10.2026:** Die Parser-Erweiterungen aus
   `docs/JAVA_TEST_PROJECT.md` sind beauftragt; Paket 5 ist ausgenommen.
-- **Expliziter Auftrag 28.10.2026:** Der Feature-Stopp aus `docs/ARBEITSLEITLINIE.md` ist für den
-  COBOL-Parser-Ausbau aufgehoben (On-Prem-Reife bei vorhandenem Git): Kodierungs-Rückfall,
+- **Expliziter Auftrag 28.10.2026:** COBOL-Parser-Ausbau für On-Prem-Reife bei vorhandenem Git: Kodierungs-Rückfall,
   Buildprofil mit Preflight, Copybook-Suchfolge, Grammatik-Masken und BMS. Quellsystem-Flexibilität
   (Endevor, PDS u. ä.) bleibt zurückgestellt.
 - **Expliziter Auftrag 29.10.2026:** Wissensgraph – nicht geladene Verbindungen je Knoten anzeigen („+N“)
@@ -120,8 +117,7 @@ Regeln dafür:
 - **Expliziter Auftrag 06.11.2026 (Benutzerinfo):** Klick auf den Nutzer in der Sidebar öffnet einen kleinen Dialog mit
   Benutzername, E-Mail, Rolle, Anmeldeart, Teams, letzter Anmeldung und Anlagedatum (`/auth/me` liefert die Felder).
 
-- **Expliziter Auftrag 21.11.2026 (Chat langfristig):** Aus dem Chat-Review (Astra) beauftragt und vom Feature-Stopp
-  ausgenommen: Compacting des Gesprächsverlaufs (`services/chat_compaction.py`), Streaming und Kontextgrenze für die
+- **Expliziter Auftrag 21.11.2026 (Chat langfristig):** Aus dem Chat-Review (Astra) beauftragt: Compacting des Gesprächsverlaufs (`services/chat_compaction.py`), Streaming und Kontextgrenze für die
   Responses API (`services/agent_providers_hosted.py`), Fähigkeitsprüfung je KI-Profil als gemeinsamer Vertrag von
   Profil und Chat (`services/profile_capabilities.py`), getrennter Reasoning-Kanal und seitenweises Laden langer
   Chats. Einrichtung und Grenzen: `docs/REMOTE_INFERENCE.md`.
@@ -164,7 +160,7 @@ Regeln dafür:
 
 ## Auftrag 02.11.2026 — interne Pilot-Auslieferung
 
-Explizit beauftragt: Offline-/Remote-Deployment reparieren, selbst gehostetes GitLab konfigurierbar machen und GitLab Issues einschließlich Kommentaren importieren. Dies ist eine genehmigte Ausnahme vom Feature-Stopp. GitLabIssues ist eine eigene Wissensquelle; vertrauliche Issues und interne/vertrauliche Kommentare werden ausgeschlossen. Keine Maven-Plugins ausführen. Standard-Stack ohne lokalen LLM; Profile werden bei expliziten Endpunkten oder Legacy-Ollama angelegt.
+Explizit beauftragt: Offline-/Remote-Deployment reparieren, selbst gehostetes GitLab konfigurierbar machen und GitLab Issues einschließlich Kommentaren importieren. GitLabIssues ist eine eigene Wissensquelle; vertrauliche Issues und interne/vertrauliche Kommentare werden ausgeschlossen. Keine Maven-Plugins ausführen. Standard-Stack ohne lokalen LLM; Profile werden bei expliziten Endpunkten oder Legacy-Ollama angelegt.
 
 ## Auftrag 07.11.2026 — Java-/Maven-Entwicklungsablauf
 

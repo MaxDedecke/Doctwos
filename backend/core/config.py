@@ -244,9 +244,9 @@ def cloud_llm_allowed() -> bool:
     """
     Liest dieselbe config/features.json wie api/config_router.py. Default False
     (deckt sich mit frontend/lib/features.ts::DEFAULT_FEATURES.llm.allowCloudProviders),
-    damit ein Deployment ohne/mit kaputter Config-Datei On-Premise-only bleibt, im
-    Sinne von docs/POSITIONING.md's "keine Cloud-Abhängigkeiten"-Zusage — Cloud-LLM-
-    Profile (OpenAI/Gemini/Anthropic) sind ein expliziter Opt-in pro Kunde.
+    damit ein Deployment ohne/mit kaputter Config-Datei On-Premise-only bleibt
+    (Architekturprinzip 1 in CLAUDE.md) — Cloud-LLM-Profile (OpenAI/Gemini/Anthropic)
+    sind ein expliziter Opt-in pro Kunde.
 
     Pfad wird bei jedem Aufruf frisch aus der Env gelesen (nicht als Modul-Konstante
     gecacht) — Tests setzen FEATURES_CONFIG_PATH per monkeypatch zur Laufzeit.

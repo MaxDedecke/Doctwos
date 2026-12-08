@@ -1,6 +1,6 @@
 """
-Regression coverage for backend/services/chat_service.py::hybrid_chunk_search's section-number match after
-docs/GAPS.md #4: DocumentChunk.content is now Fernet-encrypted at rest, so the exact-match lookup
+Regression coverage for backend/services/chat_service.py::hybrid_chunk_search's section-number match.
+DocumentChunk.content is Fernet-encrypted at rest, so the exact-match lookup
 for a literal section number (e.g. "4.2.1") can no longer be a SQL ILIKE and instead scans
 decrypted candidates in Python (see _SECTION_MATCH_SCAN_LIMIT). This proves it still finds the
 chunk containing the section number without needing a real embedding call -- limit=1 means the

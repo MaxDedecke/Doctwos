@@ -1,6 +1,6 @@
 """
-Regression coverage for tasks/link_builder.py::_pass_keyword after docs/GAPS.md #4:
-DocumentChunk.content is now Fernet-encrypted at rest (EncryptedString), so the keyword pass can
+Regression coverage for tasks/link_builder.py::_pass_keyword.
+DocumentChunk.content is Fernet-encrypted at rest (EncryptedString), so the keyword pass can
 no longer filter with SQL ILIKE and instead scans the project's chunks in Python after
 decryption. This is a real integration test against the shared Postgres DB (same one the backend
 uses) since _pass_keyword's whole job is a DB query + decrypt + score.

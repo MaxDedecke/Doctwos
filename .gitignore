@@ -10,7 +10,6 @@ node_modules/
 data/
 repos/
 .env
-parser/languages/grammars/*.so
 frontend/test-results/
 frontend/playwright-report/
 frontend/tsconfig.tsbuildinfo
