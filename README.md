@@ -119,7 +119,7 @@ ide/        VS-Code-Erweiterung und Language Server
 config/     Feature-Konfiguration
 scripts/    Installation, Offline-Paket, Diagnose, Prüf- und Eval-Skripte
 benchmarks/ Benchmark-Zusammenfassung und Harness (Messgrundlage für E-17)
-docs/       Leitlinie, TODO, Entscheidungen, Betrieb, Architektur, Parser, Erkenntnisse, Handbuch, Pitch
+docs/       Leitlinie, TODO, Entscheidungen, Betrieb, Architektur, Parser, Erkenntnisse, Handbuch
 ```
 
 ## Lizenz
