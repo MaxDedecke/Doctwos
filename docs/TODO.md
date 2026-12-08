@@ -15,8 +15,16 @@ freie O-Nummer. Das Pilotmodell ist `qwen3-coder:30b` (E-17); „am Pilotmodell 
 4. **Braucht Pilotbetrieb oder echte Clients:** O-187/O-259, O-250/O-260 bis O-263, O-251, O-199, O-254, O-258,
    O-312, O-325, Connector-Reste, lokale Deployments, vLLM.
 5. **Braucht Betreiber, Kunde oder Entscheidung:** Mainframe, On-Prem, P3.
-6. **DRV-Abnahmeschritte:** BS2000-Stichprobe aus rvSystem, DiMa-Dokumenttypen als Topics, `.spch`-Probe,
-   fachliche Messung, Vertragsabbildung: [DRV_ABGLEICH.md](DRV_ABGLEICH.md).
+6. **DRV-Abnahmeschritte** (aus dem Evaluationsabgleich vom 04.12.2026; die Werkzeuge sind in Codena vorhanden):
+   - BS2000: anonymisierte Programme aus rvSystem mit Copy-Elementen importieren, Buildprofil und Preflight fahren,
+     Abweichungen als Parser-Arbeit erfassen.
+   - DiMa (S3): die zehn Dokumenttypen als Topics anlegen, Space-Teilbäume zuordnen, Chat mit Topic-Filter prüfen.
+   - `.spch` (S2): echte Datei an eine Testseite hängen und synchronisieren; erwartet wird „Text anzeigen“ in der
+     Webansicht. Ist das Format binär, liefert die DRV die Formatbeschreibung.
+   - Fachliche Messung (M6, M10): Fragen aus dem Abschlusstest (Warnung 235008 und 235220, Bereich „Rente“,
+     Vergleich erkannter Einträge) als Fälle für `scripts/eval_chat.py` anlegen, mit `qwen3-coder:30b` auf dem Pilot
+     fahren, Antworten von den DRV-Testern bewerten lassen.
+   - Vertrag (A2): Vertragspositionen als Tabelle abbilden, sobald der Vertrag vorliegt.
 
 ## P1 – Lizenz und Sicherheit
 
@@ -78,11 +86,11 @@ auf einer GPU (Speicherbudget); (f) Hinweis im Chat, wenn kein Profil aktiv ist.
 | O-338 | Live-Abnahme vLLM mit einem Coder-Modell inklusive Tool-Calling auf einem GPU-Host (Profil, Prüfungen und Fehlermeldungen sind umgesetzt). |
 | O-339 | Prompt-Präfix stabil halten (System-Prompt, Werkzeuge, statischer Kontext vorn), damit Prefix Caching greift. |
 | O-340 | `inference_admission.py`: höhere Nebenläufigkeit für vLLM-Endpunkte, getrennte Kontingente für Chat und Embeddings. |
-| O-341 | Versioniertes Compose-Profil für vLLM (Tensor Parallelism, Quantisierung) und Doku in [REMOTE_INFERENCE.md](REMOTE_INFERENCE.md). |
+| O-341 | Versioniertes Compose-Profil für vLLM (Tensor Parallelism, Quantisierung) und Doku in [DEPLOYMENT.md](DEPLOYMENT.md), Abschnitt 6.6. |
 
 ## P2 – Mainframe und COBOL
 
-Abnahmeregeln: [MAINFRAME_KOMPATIBILITAET.md](MAINFRAME_KOMPATIBILITAET.md).
+Abnahmeregeln: [PARSER.md](PARSER.md), Abschnitt 2.8.
 
 | ID | Offen | Voraussetzung |
 |---|---|---|
@@ -120,7 +128,7 @@ Installation und Betrieb: [DEPLOYMENT.md](DEPLOYMENT.md).
 | O-225 | Lieferpaket optional als ZIP64 mit äußerer SHA-256. | Nur wenn der Transportweg ein Einzelarchiv verlangt. |
 | O-333 | Helm-Charts für Kubernetes/OpenShift (Non-Root, NetworkPolicies, StorageClasses, Air-Gap). | Kundenbedarf. |
 | O-334 | Delta-Offline-Bundles (nur geänderte Layer, Migrationen, Assets). | Kundenbedarf. |
-| O-335 | Quoten je Nutzer/Team für Platz, Repository-Anzahl und Inferenz-Slots ([OPERATIONS_LIMITS.md](OPERATIONS_LIMITS.md)). | Mehrteam-Betrieb. |
+| O-335 | Quoten je Nutzer/Team für Platz, Repository-Anzahl und Inferenz-Slots ([DEPLOYMENT.md](DEPLOYMENT.md), Abschnitt 20). | Mehrteam-Betrieb. |
 
 ## P3 – Entscheidung oder bestätigter Bedarf
 

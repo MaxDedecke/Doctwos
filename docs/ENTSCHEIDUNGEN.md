@@ -812,7 +812,7 @@ serverseitigen Tool-Aufrufen und mindestens 32k Kontext. Referenz und Modell des
 Das dichte `qwen3:32b` ist kein Ersatz: Bei Java war keine seiner Antworten mit MCP brauchbar. Mehr Hardware als
 für die 30B-Klasse steht im Pilot nicht zur Verfügung; ein größeres Modell ist daher nicht vorgesehen.
 
-**Messgrundlage** (Kapitel 9 vom 17.11.2026, `benchmarks/qwen_mcp/`; Rubrik 0–1 / Anteil Antworten mit Rubrik ≥ 0,5):
+**Messgrundlage** (Kapitel 9 vom 17.11.2026, `benchmarks/README.md`; Rubrik 0–1 / Anteil Antworten mit Rubrik ≥ 0,5):
 
 | Modell | Java mit MCP | Java mit Dateizugriff | COBOL mit MCP |
 |---|---|---|---|
@@ -903,7 +903,7 @@ Zielobjekt. Der Ausführungsplan nutzt ihn für dieselbe Abfrage, die zuvor den
 ID-Index vollständig durchlief. Migration 0045 baut nebenläufig und repariert
 einen nach Abbruch verbliebenen ungültigen Index bei Wiederholung. Das gemeinsame
 Modellpaket 1.7.1 enthält dieselbe Indexdefinition. Vorher-/Nachher-Messwerte
-und Grenzen stehen in `docs/JAVA_TEST_PROJECT.md`.
+und Grenzen stehen in `docs/ERKENNTNISSE.md`.
 
 ## Auftrag 07.11.2026 — Versionsbindung und Commit-Prüfansicht
 
@@ -919,7 +919,7 @@ Diff-Vorschauen. Die fachliche Freigabe bleibt ein ausdrücklicher Vorgang für
 den vollständig indizierten Zielstand. Aussagen können über Referenzen auf andere
 Erkenntnisse aufgebaut werden; deren Revisionen sind Teil des Analysekontexts.
 Das bestehende Quellen-, Berechtigungs- und Vier-Augen-Modell wird weiterverwendet.
-Details und Grenzen stehen in `docs/JAVA_TEST_PROJECT.md`.
+Details und Grenzen stehen in `docs/ERKENNTNISSE.md`.
 
 ## Automatische CI-Ergebnisse im Änderungspaket (07.11.2026)
 

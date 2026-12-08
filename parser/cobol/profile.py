@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 
 from .model import ParseDiagnostic, SourceFormat
 
-# MAINFRAME_KOMPATIBILITAET.md nennt diese Namen als Beispiele für die
+# docs/PARSER.md (Abschnitt 2) nennt diese Namen als Beispiele für die
 # Kundenprofil-Aufnahme (O-117) - keine abschließende Liste, nur die
 # Grundlage für eine "kennen wir"/"kennen wir nicht"-Diagnose. Eine
 # unbekannte Familie blockiert nichts (derselbe generische ANTLR-COBOL85-

@@ -17,7 +17,7 @@ bekannte, noch offene Bugs):
 - "teilweise": Verhalten stimmt für den gezeigten Fall, deckt das Merkmal
   aber nicht vollständig ab.
 - "nicht geprüft": synthetisches Fixture ohne Abgleich gegen einen echten
-  Herstellercompiler. GnuCOBOL ist laut MAINFRAME_KOMPATIBILITAET.md KEIN
+  Herstellercompiler. GnuCOBOL ist laut docs/PARSER.md (Abschnitt 2) KEIN
   Ersatz für eine Herstellerverifikation - "nicht geprüft" bleibt daher der
   Status, auch wenn das Fixture gegen GnuCOBOL liefe.
 - "bekannter Fehler": das Golden File pinnt nur das AKTUELLE (falsche)

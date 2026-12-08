@@ -33,7 +33,7 @@ const config = {
 
 /**
  * Die Tabs IDE / MCP, AI-Parameter und System & SSO sollen dieselbe Gestaltung
- * verwenden wie Projekte, Wissensquellen, Teams usw. (docs/DESIGN_GUIDELINES.md,
+ * verwenden wie Projekte, Wissensquellen, Teams usw. (docs/ARCHITEKTUR.md, Abschnitt 8,
  * gemeinsame Bausteine in components/settings/settingsStyles.ts).
  */
 function expectSharedDesign(container: HTMLElement, theme: 'dark' | 'light') {

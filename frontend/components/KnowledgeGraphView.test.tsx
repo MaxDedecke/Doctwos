@@ -1005,7 +1005,7 @@ describe('KnowledgeGraphView overview truncation & neighborhood focus (O-053)', 
 });
 
 /**
- * O-091 (PS-15/PS-16 der Soll-Matrix, docs/PANEL_SYNCHRONISATION.md).
+ * O-091 (PS-15/PS-16 der Soll-Matrix, docs/ARCHITEKTUR.md, Abschnitt 6).
  *
  * Der Dokument-Zweig der Aktion "In passender Ansicht öffnen" feuerte früher
  * zwei voneinander unabhängige Navigationen: onFileSelect entschied den

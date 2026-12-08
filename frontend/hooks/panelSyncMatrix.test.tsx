@@ -3,7 +3,7 @@ import { axiosResponse } from '@/test/http';
 /**
  * O-092 — Regressionstests zur Soll-Matrix der Panel-Synchronisation.
  *
- * Die fachliche Festlegung steht in `docs/PANEL_SYNCHRONISATION.md`; jeder Test
+ * Die fachliche Festlegung steht in `docs/ARCHITEKTUR.md`, Abschnitt 6; jeder Test
  * hier trägt die ID der Matrixzeile (PS-nn), die er absichert. Bewusst NICHT
  * getestet sind die Zeilen, deren Soll noch als offene Entscheidung (D-1 bis
  * D-6) geführt wird — sie stehen als `it.todo` drin, damit sie sichtbar offen

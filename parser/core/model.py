@@ -198,7 +198,7 @@ class ParseResult:
 # COBOL85-Fallback-Token oder eine unbekannte `compiler_family`, siehe
 # O-121s `PROFILE_UNKNOWN_COMPILER_FAMILY`) blieben dabei unberücksichtigt --
 # eine Datei mit ernsten Diagnosen aber leerem `errors` erschien als "ok",
-# genau die in MAINFRAME_KOMPATIBILITAET.md dokumentierte Lücke. Diese vier
+# genau die in docs/PARSER.md (Abschnitt 2) dokumentierte Lücke. Diese vier
 # Werte sind bewusst der komplette Wortschatz aus dem O-120-Katalogeintrag
 # ("vollständig/teilweise/Textfallback/übersprungen") -- "skipped" wird nie
 # von `classify_completeness()` vergeben (eine Datei, die klassifiziert wird,

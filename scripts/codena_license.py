@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lizenzdateien für Codena erzeugen und prüfen (docs/LIZENZ.md).
+"""Lizenzdateien für Codena erzeugen und prüfen (docs/DEPLOYMENT.md, Abschnitt 19).
 
     python3 scripts/codena_license.py keygen
     python3 scripts/codena_license.py issue --customer "Kunde AG" --until 2027-01-31 --out kunde.lic

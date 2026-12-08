@@ -5,7 +5,7 @@
 # Requirement: the host directory in WATCHED_FOLDER must sit on a shared or slave mount (the default for systemd
 # hosts). Without it Docker refuses to start the containers with "is not a shared or slave mount"; then either make
 # the mount shared (`mount --make-rshared /mnt/codena-watched`) or leave this overlay out and restart the stack after
-# adding a share (see docs/FOLDER_WATCH.md).
+# adding a share (see docs/DEPLOYMENT.md, section 18).
 services:
   backend-api:
     volumes:

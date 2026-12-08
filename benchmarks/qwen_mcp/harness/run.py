@@ -7,7 +7,7 @@ Arme (gleicher Prompt, gleiches Modell, gleiche Sampling-Parameter):
 
 Aufruf (im Backend-Image, damit `mcp` und `httpx` vorhanden sind):
   docker run --rm --network host --env-file .env.local -v $PWD:/bench -w /bench \
-      --entrypoint python codena-backend-api:latest harness/run.py --reps 3
+      --entrypoint python codena-backend-api:latest harness/run.py --reps 3 --lock manifest_ch9.json
 """
 
 from __future__ import annotations
@@ -68,11 +68,8 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def manifest(tasks_file: str = "tasks.json") -> dict:
-    return {
-        "tasks_sha256": sha256(ROOT / tasks_file),
-        "protocol_sha256": sha256(ROOT / "PROTOCOL.md"),
-    }
+def manifest(tasks_file: str) -> dict:
+    return {"tasks_sha256": sha256(ROOT / tasks_file)}
 
 
 def environment() -> dict:
@@ -453,12 +450,11 @@ async def main() -> None:
         help="Einzelsitzung TASK:ARM:REP (Wiederholung nach Infrastrukturfehler)",
     )
     ap.add_argument(
-        "--tasks-file", default="tasks.json", help="Aufgabendatei (Standard: tasks.json)"
+        "--tasks-file", default="tasks_team.json", help="Aufgabendatei (Standard: tasks_team.json)"
     )
     ap.add_argument(
-        "--lock", default="", help="JSON-Festlegung (manifest_chN.json) statt des Standard-Locks"
+        "--lock", default="", help="JSON-Festlegung (manifest_*.json); Pflicht ausser bei --pilot"
     )
-    ap.add_argument("--freeze", action="store_true", help="schreibt manifest.lock und beendet")
     ap.add_argument(
         "--pilot",
         action="store_true",
@@ -471,23 +467,12 @@ async def main() -> None:
     )
     args = ap.parse_args()
 
-    if args.freeze:
-        (ROOT / "manifest.lock").write_text(json.dumps(manifest(), indent=2) + "\n")
-        print("manifest.lock geschrieben:", manifest())
-        return
     if args.lock:
         frozen = json.loads((ROOT / args.lock).read_text())
         if frozen.get("tasks_sha256") != sha256(ROOT / args.tasks_file):
             raise SystemExit("Aufgabendatei passt nicht zur Festlegung " + args.lock)
-    lock = ROOT / "manifest.lock"
-    if (
-        not args.lock
-        and not args.pilot
-        and (not lock.exists() or json.loads(lock.read_text()) != manifest(args.tasks_file))
-    ):
-        raise SystemExit(
-            "manifest.lock fehlt oder passt nicht zu tasks.json/PROTOCOL.md -- erst einfrieren (--freeze)."
-        )
+    elif not args.pilot:
+        raise SystemExit("Gewertete Laeufe brauchen --lock manifest_*.json (sonst --pilot).")
 
     spec = json.loads((ROOT / args.tasks_file).read_text())
     tasks = [t for t in spec["tasks"] if not args.tasks or t["id"] in args.tasks.split(",")]

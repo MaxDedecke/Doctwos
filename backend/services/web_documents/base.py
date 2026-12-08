@@ -1,4 +1,4 @@
-"""Das gemeinsame Format der Webansicht und der Vertrag für Adapter (siehe docs/WEB_DOCUMENTS.md).
+"""Das gemeinsame Format der Webansicht und der Vertrag für Adapter (siehe docs/ARCHITEKTUR.md, Abschnitt 5).
 
 Ein Adapter liefert nur Daten; Darstellung, Link-Auflösung, Bilder und der Rückfall auf den Index sind
 für alle Systeme gleich. ``body_html`` und ``Comment.body_html`` gelten als nicht vertrauenswürdig: Das

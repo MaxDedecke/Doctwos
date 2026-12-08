@@ -16,12 +16,13 @@ sowie im Wissensgraphen verfolgen. Schwerpunkt sind COBOL- und Java-Bestände.
 | Arbeitsleitlinie (dauerhafte Regeln) | [docs/ARBEITSLEITLINIE.md](docs/ARBEITSLEITLINIE.md) |
 | Offene Arbeit, priorisiert | [docs/TODO.md](docs/TODO.md) |
 | Festgelegte Entscheidungen | [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md) |
-| Installation und Betrieb | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| Installation und Betrieb (inkl. SSO, CI, Ordner, Lizenz) | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
 | Benutzerhandbuch | [docs/benutzerhandbuch-codena.html](docs/benutzerhandbuch-codena.html) |
-| Rechte und Sichtbarkeit | [docs/ACCESS_CONTROL.md](docs/ACCESS_CONTROL.md) |
-| Datenmodell und Graphen | [docs/DATABASE_AND_GRAPH.md](docs/DATABASE_AND_GRAPH.md) |
-| Neue Sprache anbinden | [docs/ADDING_A_LANGUAGE.md](docs/ADDING_A_LANGUAGE.md) |
-| Gestaltungsregeln | [docs/DESIGN_GUIDELINES.md](docs/DESIGN_GUIDELINES.md) |
+| Architektur: Datenmodell, Rechte, Import, Panels, Gestaltung | [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) |
+| Parser: neue Sprache, Mainframe-COBOL, Java | [docs/PARSER.md](docs/PARSER.md) |
+| Erkenntnisse und Änderungspakete | [docs/ERKENNTNISSE.md](docs/ERKENNTNISSE.md) |
+| Lizenzen und Provenienz | [docs/OSS-CLEARING.md](docs/OSS-CLEARING.md) |
+| Benchmarks (Messgrundlage für E-17) | [benchmarks/README.md](benchmarks/README.md) |
 | Hinweise für KI-Agenten | [CLAUDE.md](CLAUDE.md) |
 
 ## Funktionen
@@ -117,8 +118,8 @@ deployer/   optionaler Dienst für lokale Modellcontainer
 ide/        VS-Code-Erweiterung und Language Server
 config/     Feature-Konfiguration
 scripts/    Installation, Offline-Paket, Diagnose, Prüf- und Eval-Skripte
-benchmarks/ MCP-/Modell-Benchmark (Messgrundlage für E-17)
-docs/       Leitlinie, TODO, Entscheidungen, Betrieb, Handbuch, Pitch
+benchmarks/ Benchmark-Zusammenfassung und Harness (Messgrundlage für E-17)
+docs/       Leitlinie, TODO, Entscheidungen, Betrieb, Architektur, Parser, Erkenntnisse, Handbuch, Pitch
 ```
 
 ## Lizenz

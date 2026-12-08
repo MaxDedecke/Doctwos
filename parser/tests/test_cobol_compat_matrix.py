@@ -7,7 +7,7 @@ test_cobol_golden.py:
 1. Jedes Fixture im Korpus trägt genau einen Matrix-Eintrag
    (cobol_corpus/matrix.py) mit einem Status - das verhindert, dass neue
    Fixtures "unsichtbar" bleiben oder alte Einträge verwaist zurückbleiben.
-2. Die beiden aus docs/MAINFRAME_KOMPATIBILITAET.md übernommenen,
+2. Die beiden aus docs/PARSER.md (Abschnitt 2) übernommenen,
    reproduzierten Direktivenfehler (O-123, O-124) bekommen je einen
    xfail(strict=True)-Test, der das KORREKTE Verhalten festhält - nicht das
    aktuell falsche, das schon per Golden File gepinnt ist

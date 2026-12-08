@@ -340,7 +340,7 @@ export function useWorkspaceLayout({
   /**
    * Like ensurePanelType, but a frozen panel does not count as available:
    * freezing protects a panel from foreign navigation (decision D-1 in
-   * docs/PANEL_SYNCHRONISATION.md), so a selection that has to be *shown*
+   * docs/ARCHITEKTUR.md, section 6), so a selection that has to be *shown*
    * needs a live panel. The chat pin deliberately keeps using
    * ensurePanelType -- a pin reaches a frozen chat panel as well (PS-20).
    */

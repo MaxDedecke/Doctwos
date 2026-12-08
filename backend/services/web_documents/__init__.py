@@ -1,4 +1,4 @@
-"""Webansicht: Einträge fremder Systeme einheitlich darstellen (siehe docs/WEB_DOCUMENTS.md)."""
+"""Webansicht: Einträge fremder Systeme einheitlich darstellen (siehe docs/ARCHITEKTUR.md, Abschnitt 5)."""
 
 from __future__ import annotations
 

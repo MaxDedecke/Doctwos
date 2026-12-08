@@ -18,7 +18,7 @@ export type PanelNavigationResolution = {
  *
  * A frozen panel is never a target: freezing protects a panel from every
  * navigation except a click inside that panel itself (decision D-1 in
- * docs/PANEL_SYNCHRONISATION.md). Callers that clicked inside the panel never
+ * docs/ARCHITEKTUR.md, section 6). Callers that clicked inside the panel never
  * reach this function -- their target type equals their own panel type.
  */
 export function resolvePanelNavigationTarget({

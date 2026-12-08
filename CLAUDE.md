@@ -93,7 +93,7 @@ Regeln dafür:
 ## Arbeitsweise
 
 - **Expliziter Auftrag 26.10.2026:** Die Parser-Erweiterungen aus
-  `docs/JAVA_TEST_PROJECT.md` sind beauftragt; Paket 5 ist ausgenommen.
+  `docs/PARSER.md` (Abschnitt 3) sind beauftragt; Paket 5 ist ausgenommen.
 - **Expliziter Auftrag 28.10.2026:** COBOL-Parser-Ausbau für On-Prem-Reife bei vorhandenem Git: Kodierungs-Rückfall,
   Buildprofil mit Preflight, Copybook-Suchfolge, Grammatik-Masken und BMS. Quellsystem-Flexibilität
   (Endevor, PDS u. ä.) bleibt zurückgestellt.
@@ -102,16 +102,16 @@ Regeln dafür:
   Dateikanten je Datei die 3 gewichtigsten); vorberechnete Dateikanten (`code_file_edges`, am
   Sync-Ende je Projekt neu berechnet); Gruppen-Knoten nach Kopplung (Louvain), Topics gehen vor.
 - **Expliziter Auftrag 01.11.2026:** Webansicht für Tickets und Wikiseiten neu aufgebaut: gemeinsames Format, Adapter je
-  System, Rückfall auf den Index (`docs/WEB_DOCUMENTS.md`). Muss für beliebige weitere Systeme adaptierbar bleiben.
+  System, Rückfall auf den Index (`docs/ARCHITEKTUR.md`, Abschnitt 5). Muss für beliebige weitere Systeme adaptierbar bleiben.
 - **Expliziter Auftrag 02.11.2026:** Im Text genannten Code im Web Viewer zeigen, leere Starts der Abhängigkeiten- und
   Ablauf-View beheben, Testschalter in der Abhängigkeiten-View.
 - **Expliziter Auftrag 06.11.2026:** Link-Manager – Analyse-Arbeitsfläche (bildschirmbreiter Dialog): Menge A gegen
   Menge B aus Filtern (Typ je Sprache, Repository, Wissensquelle) und einzeln gesuchten Objekten, auch leer beginnend;
-  erweiterbar für weitere Sprachen und Quelltypen (`codena_models/link_sets.py`, `docs/LINK_MANAGER_LAYOUT.md`).
+  erweiterbar für weitere Sprachen und Quelltypen (`codena_models/link_sets.py`, `docs/ARCHITEKTUR.md`, Abschnitt 7).
 
 - **Expliziter Auftrag 06.11.2026 (Dialekte):** COBOL-Parser Dialekt für Dialekt erweitern, zuerst Standard-Konstrukte,
   die auch IBM-Bestände betreffen (verschachtelte Programme, `EXIT PERFORM [CYCLE]/PARAGRAPH/SECTION`), danach
-  GnuCOBOL/Micro Focus (Stand: `docs/MAINFRAME_KOMPATIBILITAET.md`). Grammatikänderungen in `parser/cobol/grammar/Cobol85.g4` sind mit `// Codena:` markiert;
+  GnuCOBOL/Micro Focus (Stand: `docs/PARSER.md`, Abschnitt 2). Grammatikänderungen in `parser/cobol/grammar/Cobol85.g4` sind mit `// Codena:` markiert;
   Neuerzeugung mit ANTLR 4.13.2 nur zur Entwicklungszeit (`parser/cobol/grammar/README.md`, E-11).
 
 - **Expliziter Auftrag 06.11.2026 (Benutzerinfo):** Klick auf den Nutzer in der Sidebar öffnet einen kleinen Dialog mit
@@ -120,7 +120,7 @@ Regeln dafür:
 - **Expliziter Auftrag 21.11.2026 (Chat langfristig):** Aus dem Chat-Review (Astra) beauftragt: Compacting des Gesprächsverlaufs (`services/chat_compaction.py`), Streaming und Kontextgrenze für die
   Responses API (`services/agent_providers_hosted.py`), Fähigkeitsprüfung je KI-Profil als gemeinsamer Vertrag von
   Profil und Chat (`services/profile_capabilities.py`), getrennter Reasoning-Kanal und seitenweises Laden langer
-  Chats. Einrichtung und Grenzen: `docs/REMOTE_INFERENCE.md`.
+  Chats. Einrichtung und Grenzen: `docs/DEPLOYMENT.md`, Abschnitt 6.6.
 
 - **Expliziter Auftrag 26.11.2026 (Corporate Branding):** Admins pflegen im Konfigurationsdialog (Tab „Corporate“)
   Kundenbranding an festen Plätzen: Name, Logo hell/dunkel (nur PNG), eine Akzentfarbe mit automatischer
@@ -128,7 +128,7 @@ Regeln dafür:
   Markenverlauf, Schrift und Layout bleiben fest (`services/branding.py`, `frontend/lib/branding*.ts`).
 
 - **Expliziter Auftrag 03.12.2026 (DRV-Abgleich):** Alle Lücken aus dem Evaluationsabgleich gegen den DRV-BB-WDS-PoC
-  schließen und offene Punkte adressieren (`docs/DRV_ABGLEICH.md`). Topics sind hierarchisch und zugleich
+  schließen und offene Punkte adressieren (offene Abnahmeschritte in `docs/TODO.md`). Topics sind hierarchisch und zugleich
   Klassifizierung (Dokumenttyp statt Titelpräfix), Chat-Filter und Paket für Anfragen und gespeicherte Abfragen
   (`services/topic_scope.py`); die Webansicht springt zur zitierten Stelle (`services/web_documents/locate.py`).
 
@@ -136,7 +136,7 @@ Regeln dafür:
   Ablauf selbst sperren (Stufe 1+2): Ed25519-signierte Lizenzdatei mit Enddatum und Nachfrist, Sperre in Backend,
   MCP und Parser-Worker, Schutz gegen zurückgestellte Systemuhr, Upload im Konfigurationsdialog und auf der
   Sperrseite. Pflicht nur in Images mit `CODENA_LICENSE_REQUIRED=1`. Kompilierte Images (Stufe 3) sind nicht
-  Teil des Auftrags (`docs/LIZENZ.md`).
+  Teil des Auftrags (`docs/DEPLOYMENT.md`, Abschnitt 19).
 
 - **Branch:** `develop`. `main` bleibt stabilen Releases vorbehalten.
 - **Lange Läufe** (Klonen, Parsen, Einbetten) gehören in Celery-Tasks im
@@ -169,7 +169,7 @@ Explizit beauftragt sind Erkenntnisse in Änderungspaketen, versionierte
 Maven-/CI-Belege im Änderungspaket. Dieser Auftrag erlaubt die Erweiterung der
 vorhandenen Ansichten und API. Build-Belege kommen aus dem Kunden-Build und werden
 an dessen indizierten Commit gebunden. Maven-Plugins werden beim Import weiterhin
-nicht ausgeführt. Fachlicher Umfang und Grenzen stehen in `docs/JAVA_TEST_PROJECT.md`.
+nicht ausgeführt. Fachlicher Umfang und Grenzen stehen in `docs/ERKENNTNISSE.md`.
 
 ## Auftrag 07.11.2026 — Versionsgebundene Erkenntnisse
 
@@ -179,7 +179,7 @@ Die bestehende Erkenntnisansicht und ihre APIs dürfen dafür erweitert werden.
 Historische Freigaben bleiben ohne belegbare Versionsbindung ungebunden.
 Eine Commit-Prüfung erzeugt einen Vergleich; die fachliche Freigabe erfolgt
 ausdrücklich am vollständig indizierten Zielstand. Stand und Grenzen stehen in
-`docs/JAVA_TEST_PROJECT.md`.
+`docs/ERKENNTNISSE.md`.
 
 ## Auftrag 07.11.2026 — automatische Maven-/CI-Anbindung
 
@@ -188,7 +188,7 @@ aus der CI, ihre dauerhafte Commit-Zuordnung und die automatische Anzeige im
 Änderungspaket. Die Pipeline führt Maven aus und veröffentlicht über einen
 quellengebundenen CI-Zugang. Der Import startet weiterhin keine Maven-Plugins.
 CI-Runner und Helfer gehören zum Offline-Bundle. Einrichtung und Datenvertrag
-stehen in `docs/CI_INTEGRATION.md`.
+stehen in `docs/DEPLOYMENT.md`, Abschnitt 17.
 
 ## Auftrag 08.11.2026 — Erkenntnisse und CI in Web, Chat und MCP
 
@@ -197,7 +197,7 @@ und CI-Ergebnisse. Gemeinsame Auswahl-/Projektionsdienste versorgen Chat,
 MCP-Beweispaket, Wissenssuche und Änderungspaket. Der lesende MCP-Zugang zum
 Änderungspaket ist Teil dieses Auftrags. Freigabe-, Versions- und Quellenrechte
 bleiben wirksam; die Änderung erlaubt weder automatische fachliche Freigaben
-noch Maven-Ausführung im Import. Details: `docs/JAVA_TEST_PROJECT.md`.
+noch Maven-Ausführung im Import. Details: `docs/ERKENNTNISSE.md`.
 
 ## Auftrag 08.11.2026 — Erkenntnisse im Team pflegen
 
@@ -207,4 +207,4 @@ Paginierung sowie bessere Relevanzauswahl. Eine ausdrückliche Sammelfreigabe
 darf die bestehenden Versions-, Revisions- und Vier-Augen-Prüfungen nicht umgehen.
 Embeddings werden auf dem vorhandenen Parser-Worker gepflegt; zusätzliche
 Dienste und externe Benachrichtigungskanäle gehören nicht zu diesem Auftrag.
-Details: `docs/INSIGHT_TEAM_WORKFLOW.md`.
+Details: `docs/ERKENNTNISSE.md`, Abschnitt 6.

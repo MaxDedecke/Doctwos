@@ -243,7 +243,7 @@ describe('PanelContentRenderer', () => {
       // openIfMissing=true -- ein Sprung aus dem Call-Graph darf ein Zielpanel
       // aufmachen. Der frühere Zusatzparameter preserveFrozenTarget ist mit
       // Entscheidung D-1 entfallen: seither zielt kein Pfad mehr auf ein
-      // eingefrorenes Panel (siehe docs/PANEL_SYNCHRONISATION.md).
+      // eingefrorenes Panel (siehe docs/ARCHITEKTUR.md, Abschnitt 6).
       expect(props.handlePanelFileSelect).toHaveBeenCalledWith(2, 'src/UNTER.cbl', 20, 5, true);
     });
 

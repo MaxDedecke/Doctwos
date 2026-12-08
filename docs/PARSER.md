@@ -1,0 +1,714 @@
+# Parser
+
+Wie Quelltext in Codena-Entitäten und -Kanten übersetzt wird: der Vertrag für neue Sprachen, der Stand des COBOL-Parsers für Mainframe-Bestände und die Java-Erweiterungen. Den Parser-Vertrag selbst legt E-15 in `docs/ENTSCHEIDUNGEN.md` fest.
+
+1. Eine neue Sprache anbinden
+2. Mainframe-COBOL: Kompatibilität und Ausbauplan
+3. Java: Maven, Frameworks, SOAP und AsciiDoc
+
+## 1. Eine neue Sprache anbinden
+
+**Zweck (O-081):** "auf andere Sprachen skalierbar, wenn nötig" ist eine
+Behauptung, die überprüfbar sein muss. Diese Anleitung beschreibt die
+gemeinsame Anbindung über Registry und ParseResult. COBOL (`parser/cobol/`)
+und Java (`parser/java/`) sind die Referenzimplementierungen. Stand
+15.09.2026, nach O-077 (Registry statt hartkodierter Weiche), O-078
+(sprachneutrale Parse-Typen), O-079 (registry-deklarierter Vorlauf-Hook) und
+O-080 (sprachneutrale Frontend-Entity-Decorations).
+
+Die Anleitung bleibt bewusst klein und orientiert sich an bereits
+implementierten Verträgen. Sie führt kein `parser/languages/`-Vorratspaket ein
+(CLAUDE.md Prinzip 3; siehe O-077), sondern dokumentiert die konkreten Schritte
+für einen weiteren Registry-Eintrag.
+
+### 1.1 Kurzfassung
+
+1. Dateiendungen der neuen Sprache klassifizieren.
+2. Struktur-Parser schreiben, der ein `ParseResult` liefert.
+3. In `STRUCTURE_PARSERS` registrieren.
+4. Golden-File-Testkorpus anlegen.
+5. Persistenz, Backend-API, Graph, Frontend-Entity-Decorations: **nichts
+   ändern** — die sind bereits sprachneutral.
+6. Optional: CI-Job `parser-golden` erweitern.
+
+### 1.2 Geltungsbereich: nur Git-Quellen
+
+`STRUCTURE_PARSERS` wird ausschließlich von `GitConnector._embed_document`
+(`parser/connectors/git.py`) abgefragt. Die anderen Connectoren (Confluence,
+Jira, WebDAV, FolderWatch, lokaler Upload) laufen immer über das generische
+`CodeParser.chunk_file()` (`parser/code_parser.py`, siehe
+`connectors/base.py`) — unabhängig davon, was in `STRUCTURE_PARSERS` steht.
+Eine neue strukturierte Sprache wirkt sich also nur auf Dateien aus, die über
+eine Git-Wissensquelle eingelesen werden. Das ist bewusst so (Quellcode kommt
+praktisch immer aus Git) und keine Lücke, die diese Anleitung schließen muss
+— falls doch einmal ein anderer Connector strukturiert parsen soll, braucht
+es zuerst eine eigene Entscheidung, kein Nachziehen dieser Anleitung.
+
+### 1.3 Der Vertrag: `ParseResult`
+
+Jeder Struktur-Parser ist eine Funktion, die eine Datei **komplett
+in-memory** (docs/ENTSCHEIDUNGEN.md E-6, kein DB-Zugriff) in ein
+`ParseResult` (`parser/core/model.py`) übersetzt:
+
+```python
+@dataclass
+class ParseResult:
+    program_name: str
+    path: str
+    source_format: SourceFormat        # Literal["fixed", "free"]
+    entities: list[Entity] = ...
+    edges: list[ParsedEdge] = ...
+    chunks: list[Chunk] = ...
+    errors: list[str] = ...
+```
+
+- **`Entity`** (`type`, `name`, `start_line`, `end_line`, `parent_name`,
+  `qualified_name`, `meta`) — `type` muss einer der Werte aus `EntityType`
+  sein (`program`, `copybook`, `section`, `paragraph`, `data_item`,
+  `file_fd`, `sql_table`, `sql_block`) und muss dabei mit
+  `codena_models/database.py::CodeEntity.type` übereinstimmen. Eine echte
+  zweite Sprache braucht fast immer neue Werte hier (z. B. `class`/`method`
+  für Java) — dafür `EntityType` erweitern **und** denselben String in
+  `CodeEntity.type`s Dokumentationskommentar nachtragen (das Modell ist ein
+  gemeinsames Paket für Backend und Parser, `packages/codena-models`).
+  `qualified_name` wird schon beim Parsen gebaut (z. B.
+  `"MAIN.SECTION.PARA"`), nicht erst beim Persistieren.
+- **`ParsedEdge`** (`type`, `src_name`, `dst_name`, `resolution`,
+  `src_start_line`, `src_end_line`, `scope`, `meta`) — `type` aus `EdgeType`
+  (`CALL`, `PERFORM`, `GOTO`, `COPY`, `DEFINES`, `USES`, `READS`, `WRITES`).
+  `scope` ist der Programmname für lokal auflösbare Kanten (PERFORM/GOTO/
+  USES/DEFINES) und `None` für global aufzulösende (CALL/COPY,
+  docs/ENTSCHEIDUNGEN.md E-1) — eine neue Kantenart in dieselbe Kategorie
+  einsortieren, keine dritte Auflösungsart erfinden. **Wichtiger Fallstrick:**
+  `structure_persist.py::persist_parse_result` erzwingt für jede globale Kante
+  `resolution="unresolved"` (außer `"dynamic"`), egal was der Parser meldet
+  — DB-seitig gilt "resolved" erst, wenn Pass 2
+  (`parser/tasks/edge_resolver.py`) tatsächlich eine Ziel-Entity gefunden
+  hat. Der Parser selbst darf/soll trotzdem schon zur Parse-Zeit eine
+  Namensauflösung markieren (reine Konvention, keine DB-Aussage).
+- **`Chunk`** (`content`, `start_line`, `end_line`, `meta`) — landet 1:1 in
+  `DocumentChunk.metadata_json`. Chunk-Grenzen sollten an sinnvollen
+  Struktureinheiten liegen (bei COBOL: Paragraphen,
+  `cobol/chunking.py::chunk()`), nicht willkürlich — das ist, was Struktur-
+  Parsing gegenüber dem generischen zeichenzahl-basierten
+  `CodeParser.chunk_file()` überhaupt gewinnt.
+- **`errors`**: nicht leer heißt nicht zwangsläufig "nichts geparst" — bei
+  COBOL liefert z. B. eine fehlende DATA DIVISION trotzdem Programm-/
+  Paragraph-Entities. `GitConnector` liest daraus nur `parse_status`
+  (`"ok"` vs. `"fallback_text"`) für `SourceScanFile`/den Users-Tab.
+
+**Zeilennummern sind heilig** (CLAUDE.md Prinzip 5): `start_line`/`end_line`
+zeigen immer auf die physische Zeile der Originaldatei. Eine eingebundene
+Datei (COBOLs Copybook, ein Java-`import`, ein Python-`from x import y` —
+was auch immer die neue Sprache an fremdem Quelltext einbindet) wird **nie**
+in den Text expandiert, sonst verschieben sich alle Zeilennummern der
+einbindenden Datei und die Navigation (Klick im Graph → Zeile im Editor)
+bricht. COBOL löst das, indem Copybooks als eigenständige Entities mit
+eigenen Zeilennummern geparst werden (`cobol/parse.py::parse_copybook`) und
+nur eine `COPY`-Kante auf sie zeigt — dasselbe Muster gilt für jede Sprache
+mit einem äquivalenten Einbindungsmechanismus.
+
+### 1.4 Schritt 1: Dateiendungen klassifizieren
+
+`connectors/git.py::_DEFAULT_EXTENSIONS` (bzw. `CODENA_LANGUAGE_EXTENSIONS`-Env
+oder `spaces["language_extensions"]` pro Wissensquelle, siehe
+`_resolve_extension_config()`) ordnet Dateiendungen einem Sprachschlüssel
+zu:
+
+```python
+_DEFAULT_EXTENSIONS: dict[str, set[str]] = {
+    "cobol": {".cbl", ".cob", ".cobol"},
+    "copybook": {".cpy", ".copy"},
+    "jcl": {".jcl", ".proc", ".prc"},
+    "java": set(),  # opt-in per Quelle oder Worker-Konfiguration
+}
+```
+
+`classify_extension()` liefert diesen Schlüssel als `doc["extra_meta"]
+["language"]`; `_embed_document()` schlägt ihn danach in `STRUCTURE_PARSERS`
+nach. **Der Schlüssel muss exakt übereinstimmen** — eine neue Sprache
+braucht hier einen eigenen Eintrag (z. B. `"java": {".java"}`), sonst landet
+sie unter `"text"` und bekommt nie den neuen Struktur-Parser zu sehen, egal
+was Schritt 3 registriert.
+
+### 1.5 Schritt 2: Struktur-Parser schreiben
+
+Eigenes Paket `parser/<sprache>/` analog `parser/cobol/` — reine
+Parse-Logik, komplett DB-frei (E-6), kein Import aus `connectors/`,
+`models/` oder `structure_persist.py`. Einstiegsfunktion mit der Signatur, die
+`StructureParser` in `core/registry.py` verlangt:
+
+```python
+def parse_program(text: str, path: str, *, prepared_source: object = None) -> ParseResult: ...
+```
+
+Der generische Parameter `prepared_source` ist das Ergebnis, das
+`ParserEntry.prepare_source()` (Schritt 3, O-079) für diese Sprache
+geliefert hat; ohne Hook ist es `None`. Der COBOL-Adapter übersetzt diesen
+Namen intern auf das historische `copybook_index`-Argument. Eine
+neue Sprache ohne quellenweite Vorabanalyse ignoriert den Parameter einfach
+(Default `None`); eine Sprache mit einem COBOL-COPY-analogen Bedarf (z. B.
+eine quellenweite Symboltabelle für `#include`) bekommt über denselben
+Mechanismus ihren eigenen Vorlauf, ohne dass `GitConnector` dafür etwas
+wissen muss.
+
+### 1.6 Schritt 3: In der Registry eintragen
+
+`core/registry.py::STRUCTURE_PARSERS` ist die gemeinsame Anschlussstelle:
+
+```python
+@dataclass(frozen=True)
+class ParserEntry:
+    parse: StructureParser
+    prepare_source: PrepareSourceHook | None = None   # optional, O-079
+    root_entity_types: tuple[str, ...] = ()
+    parser_version: str = "1"
+    grammar_fingerprint: Callable[[], str] | None = None
+
+STRUCTURE_PARSERS: dict[str, ParserEntry] = {
+    "cobol": ParserEntry(parse=parse_program, prepare_source=prepare_copybook_index),
+    "java": ParserEntry(
+        parse=java_parse.parse_program,
+        root_entity_types=("compilation_unit",),
+        parser_version="java-structure-1",
+        grammar_fingerprint=java_grammar_fingerprint,
+    ),
+}
+```
+
+Neue Einträge setzen einen stabilen `parser_version`-Wert und, falls sie eine
+Grammatik nutzen, einen Fingerprint-Hook. Die Git-Ingestion verwendet beide
+Werte für Resume- und Reindex-Entscheidungen.
+
+Der Registry-Schlüssel ist derselbe String wie in Schritt 1
+(`_DEFAULT_EXTENSIONS`). `GitConnector` kennt danach automatisch die neue
+Sprache — `_embed_document()`/`_run_prepare_hooks()` fragen generisch über
+`STRUCTURE_PARSERS.get(lang)` ab, ohne dass `connectors/git.py` je wieder
+angefasst werden muss.
+
+`cobol/registry.py` bleibt vorübergehend als Kompatibilitäts-Reexport für
+bestehende Importe bestehen. Neue Parser und Konsumenten verwenden
+`core/registry.py`.
+
+### 1.7 Schritt 4: Golden-File-Testkorpus
+
+Analog `parser/tests/cobol_corpus/` (`fixtures/*.cbl` roh,
+`golden/*.json` die erwartete `ParseResult`-Serialisierung):
+
+- `parser/tests/<sprache>_corpus/fixtures/*.<ext>` — Testquelltexte, die
+  bewusst kuriose/kaputte Fälle abdecken (COBOLs Korpus hat u. a. defekte
+  Dateien, Umlaute, verschachtelte COPYs — siehe die `NN_*.cbl`-Namen dort
+  als Vorbild für Benennung/Abdeckung).
+- `parser/tests/<sprache>_corpus/golden/*.json` — **nie von Hand editieren.**
+  Ein eigenes Gegenstück zu `scripts/regenerate_cobol_golden.py` erzeugt sie
+  aus dem aktuellen Parser (`dataclasses.asdict(parse_fn(text, logical_path))`,
+  `logical_path` reporelativ-konstant, damit die Golden Files zwischen
+  lokalem Lauf und CI portabel bleiben).
+- `parser/tests/test_<sprache>_golden.py` — Gegenstück zu
+  `test_cobol_golden.py`: parametrisierter Vergleich jeder Fixture gegen
+  ihre Golden-Datei, plus ein Test, der sicherstellt, dass jede Fixture
+  tatsächlich eine Golden-Datei hat (verhindert eine neue Fixture, die
+  nie geprüft wird).
+
+**CI:** Der Haupt-Job `parser` (`.github/workflows/ci.yml`) läuft ohnehin
+als `pytest tests/ -v` und deckt die neuen Tests automatisch ab. Der
+zusätzliche, DB-lose `parser-golden`-Job ist mit `-k cobol` bewusst nur auf
+COBOL zugeschnitten (schneller Fast-Fail ohne Postgres/Redis-Service, siehe
+Kommentar dort) — wenn der neue Parser genauso reines In-Memory-Parsing ohne
+DB-Zugriff ist (sollte er laut E-6 ohnehin sein), lohnt sich, den Filter zu
+erweitern (z. B. `-k "cobol or java"`), sonst bleibt die neue Sprache auf
+den langsameren Haupt-Job angewiesen.
+
+### 1.8 Schritt 5: Was NICHT geändert werden muss
+
+Das ist der eigentliche Beleg für "skalierbar" — nicht die Behauptung,
+sondern dass diese Liste tatsächlich leer bleibt:
+
+- **`structure_persist.py::persist_parse_result`** — vollständig
+  sprachneutral: nimmt ein `ParseResult` entgegen und
+  schreibt es generisch nach `code_entities`/`code_edges` (UPSERT über
+  `(source_id, file_path, qualified_name)`). Kein einziges COBOL-spezifisches
+  Verhalten im Code selbst.
+- **Backend-API/Graph/Callgraph** (`backend/api/*.py`,
+  `backend/services/graph_retrieval.py`) — kein einziges Vorkommen des
+  Strings `"cobol"` (geprüft per `grep -rl cobol backend/api backend/services`).
+  Entities/Kanten jeder Sprache landen in denselben Tabellen und werden
+  identisch angezeigt/durchsucht.
+- **Frontend-Entity-Decorations** (`SplitPaneWorkspace.tsx`, Glyph-Margin,
+  Hover, Klick-zu-Referenzen) — laut O-080 bereits rein datengetrieben
+  (`projectEntities.filter(ent => ent.file_path === selectedFile)`, keine
+  Sprachprüfung). Jede Sprache mit `CodeEntity`-Zeilen für eine Datei
+  bekommt automatisch dieselben Decorations.
+
+**Ausnahme, kein Widerspruch:** genuin sprachspezifische UI bleibt genuin
+sprachspezifisch und sollte es auch bleiben. Das COBOL-Spaltenlineal
+(Sequence/Indicator/Area A/Area B/Programm-ID, `SplitPaneWorkspace.tsx`s
+`isCobol`-Zweig im Editor-Lineal) bildet COBOLs physisches ANSI-Fixed-
+Format-Spaltenraster ab — ein Konzept ohne Äquivalent in den meisten anderen
+Sprachen. Eine neue Sprache mit einem vergleichbaren eigenen Bedarf bekommt
+einen eigenen, eigens benannten Fall, keine erzwungene Verallgemeinerung des
+COBOL-Falls (O-080s zentraler Befund: eine Datenabfrage statt der
+Sprachprüfung wäre hier falsch gewesen, nicht generischer).
+
+## 2. Mainframe-COBOL: Kompatibilität und Ausbauplan
+
+### 2.1 Ziel und Grenzen
+
+Codena soll einen Kundenbestand anhand seiner tatsächlichen Compiler-, Build-,
+Bibliotheks- und Betriebsumgebung analysieren können. Eine erfolgreich importierte
+Datei ist noch kein Beleg für vollständige Strukturanalyse. Unterstützung wird
+pro Compilerfamilie, Version, Buildprofil und geprüftem Sprachmerkmal ausgewiesen.
+
+Die Liste ist ein priorisierter Backlog, keine Zusage, alle Mainframes oder Dialekte
+bereits zu unterstützen. Native Zugriffe, proprietäre Werkzeuge und Kundenbestände
+setzen verfügbare Schnittstellen, Rechte und einen konkreten Zielumfang voraus.
+EBCDIC-Verarbeitung und JCL-Strukturanalyse erweitern den bisherigen v1-Umfang
+(F-028/F-026); ihre Aufnahme in den Backlog ändert diese Abgrenzung noch nicht.
+Die Festlegungen in E-1/E-2/E-11 gelten weiter: Originalzeilen bleiben maßgeblich,
+Copybooks werden nicht in den angezeigten Programmtext expandiert, zusätzliche
+Parsertechnik wird nur mit einem tatsächlich genutzten Verbraucher eingeführt.
+
+### 2.2 Gesicherter Ist-Stand
+
+| Befund im Repository | Bedeutung für Kundenbestände |
+|---|---|
+| `parser/cobol/parse.py::parse_program` hat kein Dialekt-/Buildprofil; die Pipeline kombiniert COBOL85-ANTLR-Grammatik und eigene Scanner. | Kein verifizierter Compiler-Kompatibilitätsmodus. Einzelne Erweiterungen können funktionieren, ohne dass eine Compilerfamilie insgesamt unterstützt wäre. |
+| **O-123 erledigt (14.09.2026):** `source_format.py` folgt `>>SOURCE [FORMAT] [IS] FIXED|FREE|VARIABLE|EXTENDED` je Originalzeile, auch bei Einrückung, und kennt profilierte Spaltengrenzen. | Formatwechsel zerstören keine Struktur mehr; bedingte Kompilierung: O-124 (erledigt). |
+| **O-124 erledigt (03.12.2026):** `conditional.py` wertet `>>DEFINE` (auch `AS PARAMETER`, `OFF`), `>>IF`/`>>ELIF`/`>>ELSE`/`>>END-IF` und `>>EVALUATE`/`>>WHEN [THRU]`/`>>WHEN OTHER` aus: Zahlen, Literale, `B'0'/B'1'`, Arithmetik, Vergleiche in Zeichen- und Wortform, `IS [NOT] DEFINED`, `DEFINED(name)`, `NOT`/`AND`/`OR`. Im festen Format erkennt `source_format.py` Direktiven ab Spalte 8 und mit `>` in Spalte 7; vorher verschluckten sie dort beide Zweige ohne Fehlermeldung. | Sicher inaktive Zweige entfallen, Zeilennummern bleiben. Was sich nicht entscheiden lässt (Wert fehlt im Buildprofil), bleibt als bedingte Kante mit Ausdruck (`meta.condition`), nie geraten. Abgleich mit Herstellercompilern steht aus. |
+| Gegenprobe mit eingerücktem `>>SOURCE FORMAT FREE`: als Free erkannt, Programmstruktur vorhanden. | Explizite Formatvorgaben haben Vorrang; ohne sie bleibt die Heuristik sichtbar gekennzeichnet. |
+| **O-120 erledigt (14.09.2026):** `AnalysisStatus` klassifiziert `complete`/`partial`/`text_fallback`/`skipped` anhand von `errors`, strukturierten O-119-Diagnosen und F-029-Fallbacks. `GitConnector` persistiert den Status je Datei und macht auch übersprungene Binär-, Größenlimit- und Nicht-UTF-8-Dateien sichtbar; API, Editor, Graph, Chat-Zitate und Diagnosebericht reichen ihn durch. | Unvollständige Analyse wird nicht mehr als uneingeschränkt vollständig dargestellt. Der Graph weist Status bewusst auf Datei-Ebene aus; belastbare Herkunft und Unsicherheit einzelner Entities/Kanten bleiben O-150. |
+| **O-122 erledigt (14.09.2026):** `GitConnector` speichert pro Datei einen Analyse-Fingerprint aus Git-Blob, effektivem Buildprofil, Parser-/Grammatikstand und Copybook-Bibliotheksstand. Derselbe Commit wird damit nur dann erneut analysiert, wenn eine dieser Eingaben abweicht; unveränderte Chunk-Texte behalten ihren Vektor. | Profil- oder Bibliothekswechsel vermischen keine alten und neuen Strukturergebnisse mehr. Der Bibliotheksstand ist zunächst bewusst konservativ je COBOL-Datei enthalten; eine noch feinere Entity-/Kanten-Herkunft bleibt O-150. |
+| **O-305 teilweise umgesetzt (22.09.2026):** ANTLR-Recovery maskiert `EXEC SQL`/`EXEC CICS`/`EXEC DLI` in DATA DIVISION und eigenständigen Copybooks jetzt mit einem gültigen Datenplatzhalter statt mit dem PROCEDURE-`CONTINUE`. Mehrzeilige `DATE-WRITTEN`-/`DATE-COMPILED`-Metadaten werden lokal verworfen, ohne DATA/PROCEDURE-Strukturen zu verlieren. Regressionen decken beide Fälle ab; reale Stichproben aus CardDemo, Z Open Editor und Bank of Z liefern wieder strukturierte Chunks statt Volltext-Fallbacks. | Drei Reindex-Läufe wurden mit dem aktuellen Worker gestartet. Z Open Editor ist abgeschlossen; CardDemo/Bank of Z müssen nach Behebung des aktiven RunPod-Embedding-Endpunkts (`/api/embed` liefert 404) erneut vollständig abgenommen werden. Nicht unterstützte JCL-/Nicht-COBOL-Dateien bleiben begründeter Text-Fallback. |
+| `GitConnector` klassifiziert primär über Endungen; JCL ist ausdrücklich nur Text. O-074 überspringt Nicht-UTF-8 im regulären Import; der Copybook-Vorlauf verwendet dagegen Textlesen mit `errors="ignore"`. | Member ohne Endung sowie konvertierte oder rekordbasierte Exporte brauchen einen gemeinsamen Importvertrag. Kein stiller Zeichenverlust im Copybook-Vorlauf. |
+| `copybook.py` löst Namen anhand quellenweiter Pfade bzw. Verzeichnisnamen auf; unterstützt bereits COPY/REPLACING und transitive Feldvererbung. | Vorhandene Funktion ausbauen: echte Suchreihenfolge, Versions-/Bibliothekskontext und Compileroptionen fehlen als Eingabe. Nicht als vollständig fehlende COPY-Unterstützung beschreiben. |
+| `embedded.py` maskiert EXEC-Blöcke; `sql.py` analysiert SQL separat, `procedure.py` sucht CALL/PERFORM/GO TO. | Maskierung von CICS ist keine vollständige CICS-Programm-/Ressourcenanalyse. Weitere Subsysteme einzeln nachweisen. |
+
+### 2.3 Stand 28.10.2026: Ausbau für Kundenumgebungen mit Git
+
+Auftrag vom 28.10.2026 für den COBOL-Parser (siehe `CLAUDE.md`). Quellsystem-Flexibilität
+(Endevor, PDS u. ä.) bleibt zurückgestellt.
+
+| Bereich | Stand |
+|---|---|
+| Kodierung | COBOL, Copybook und JCL fallen ohne Profil-`encoding` von UTF-8 auf cp1252 zurück (Diagnose `SOURCE_ENCODING_FALLBACK`, gespeicherte Kodierung). Ergibt der Rückfall überwiegend Nicht-ASCII (EBCDIC), wird die Datei weiter übersprungen. Ein gesetztes Profil-`encoding` bleibt strikt. |
+| Klassifikation | Endungslose Dateien werden am Inhalt als `cobol`/`copybook` erkannt (`core/language_detection.py::sniff_cobol_family`). `spaces.language_paths` ordnet Verzeichnispräfixe zu, deren Endung nichts aussagt. Eine Vorab-Klassifikation je Sync speist Profil, Copybook-Index, Fingerprint und Parser. |
+| Profil und Preflight | `GET/PUT /knowledge-sources/{id}/build-profile` (Schreiben nur Admin) prüft `build_profile` und `language_paths`. `GET /knowledge-sources/{id}/preflight` zeigt Dateien nach Sprache und Status, Kodierungen, die häufigsten Grammatikfehler mit Beispielstelle, offene COPY-Namen (mehrdeutig/fehlend) und Hinweise. Bedienoberfläche: Einstellungen → Quellen, Knopf „Buildprofil und Preflight“ an jeder Git-Quelle (07.11.2026). |
+| COPY-Suchfolge | `copy_search_order` entscheidet gleichnamige Copybooks (erstes Verzeichnis mit genau einem Treffer; kein Raten innerhalb eines Verzeichnisses). Das gewählte Ziel steht als `meta.target_path` an der Kante, damit der globale Resolver die richtige Entity findet. |
+| Fingerprint | Ein nicht auflösbarer COPY-Name (Systemmember wie `DFHAID`) macht den Fingerprint nicht mehr bestandsweit: fehlende und mehrdeutige Namen stehen als `?NAME` in `copybook_dependencies`. Am CardDemo hatten vorher 24 von 106 Dateien einen bestandsweiten Fingerprint, jetzt keine. |
+| Grammatik | SLL scheiterte an jedem Subskript und jeder Referenzmodifikation; das ganze Programm wurde dann in LL(*) wiederholt (`COACTUPC.cbl`, 4.236 Zeilen: 130 s). Die Grammatik-Sicht blendet Klammern direkt hinter Datennamen aus (`antlr_bridge._blank_subscripts`), Länge und Zeilen bleiben gleich: 9 s, bei 76 verglichenen CardDemo-Dateien identische Entities und Kanten (einzige Abweichung: ein kaputtes Makro-Copybook mit weniger Müll-Sections). `JSON`/`XML GENERATE|PARSE` werden maskiert. |
+
+Die Liste vom 28.10. ist abgearbeitet (07.11.2026). Bedienoberfläche: `SourceProfileDialog` an jeder Git-Quelle
+(Einstellungen → Quellen) zeigt den Preflight-Bericht und bearbeitet das quellweite Profil als Formular
+(Compilerfamilie, Quellformat, Codepage, Literal-Begrenzer, Debug-Zeilen, Defines, COPY-Suchreihenfolge,
+Sprache nach Verzeichnis); Abweichungen je Verzeichnis bleiben JSON. Nur Administratoren speichern.
+`CCSID-1141`/`IBM-1141` wird jetzt auch bei der Profilprüfung angenommen (vorher als Beispiel genannt, aber
+abgelehnt).
+
+Erledigt 07.11.2026: Prozeduren, die `XML PARSE … PROCESSING PROCEDURE`, `SORT … INPUT/OUTPUT PROCEDURE` und
+`MERGE … OUTPUT PROCEDURE` ausführen, sind `PERFORM`-Kanten mit `meta.invocation` (samt `THRU`). Das Größenlimit je Git-Datei ist über `GIT_MAX_FILE_MB` einstellbar (Standard 2); nach einer
+Erhöhung prüft der nächste Sync die vorher übersprungenen Dateien erneut.
+
+Vorlagen- und Prozedur-Copybooks (07.11.2026): Platzhalter, die erst `COPY … REPLACING` füllt (`:TAG:` überall,
+`(TAG)` als Wortteil wie `FLG-(TAG)-OK`), werden nur für die Grammatik zu gleich langen Wörtern; Feldnamen behalten
+die Schreibweise der Datei (`:PFX:-ID`), das Programm erbt sie über die vorhandene REPLACING-Anwendung als
+`CUST-ID`. Vorher lieferte eine solche Vorlage gar keine Felder. Ein Prozedur-Copybook darf ohne Schlusspunkt enden
+(es wird mitten in einen Satz kopiert). Grammatik: `STOP RUN RETURNING|GIVING x`, `STOP RUN WITH ERROR STATUS [x]`,
+`GOBACK RETURNING|GIVING x`. CardDemo: `CSSETATY.cpy` jetzt `complete`, die 44 Programme unverändert;
+CobolCraft: 6 Dateien `partial` → `complete`, nichts verloren.
+
+EBCDIC (O-330, 07.11.2026): COBOL, Copybook und JCL ohne Profil-`encoding`, die kein UTF-8 sind, werden auf EBCDIC
+geprüft, bevor der cp1252-Rückfall greift (viele Leerzeichen 0x40, kaum 0x20, dekodiert ≥ 95 % Buchstaben, Ziffern und
+COBOL-Satzzeichen). Die Codepage wählt der Inhalt: Umlaute entscheiden für cp273, sonst gilt `EBCDIC_DEFAULT_CODEPAGE`
+(Standard cp037). Exporte ohne Zeilenende werden in 80-Byte-Sätze geteilt, auch bei konfigurierter Codepage;
+`CCSID-1141` liest wie 273. Die Webansicht dekodiert mit der beim Import gespeicherten Kodierung
+(`codena_models/source_text.py`, gemeinsam für Parser und Backend), damit Zeilen und Umlaute übereinstimmen; das
+behebt auch fehlende Umlaute beim cp1252-Rückfall. Datendateien (gepackte Felder) bleiben übersprungen. Nicht
+abgedeckt: variable Satzlängen (RDW, O-128) und endungslose EBCDIC-Dateien (die Inhaltserkennung liest ASCII).
+
+Parserversion: Der Git-Sync übernahm bisher `cobol-structure-19` aus `core/registry.py`; `COBOL_PARSER_VERSION`
+erreichte den Fingerprint nicht, Scanner-Änderungen lösten keinen Reparse aus. Die Registry leitet die Version jetzt
+aus der Konstante ab (jetzt 20).
+
+BMS (07.11.2026): `parser/bms/parse.py` liest `DFHMSD`/`DFHMDI`/`DFHMDF` mit Assembler-Fortsetzung (Spalte 72,
+weiter in Spalte 16, auch mitten in Literalen) als `bms_mapset` → `bms_map` → `bms_field`. Felder tragen Position,
+Länge, Attribute, Farbe, PICIN/PICOUT und als `label` den festen Text direkt links daneben; die festen Texte einer
+Maske stehen in `meta.texts`. `EXEC CICS SEND/RECEIVE MAP(m) [MAPSET(s)]` erzeugt `USES_MAP`, aufgelöst in
+`tasks/cics_resolver.py` nur bei genau einer Maske mit diesem Namen und Mapset; ein Name aus einer Variablen bleibt
+`dynamic` mit belegten Kandidaten. CardDemo: alle 17 Mapsets mit 451 Feldern, 47 `USES_MAP`-Kanten. Offen: die
+Verbindung von Maskenfeldern zu den Feldern der symbolischen Map im Copybook (`USERIDI`/`USERIDO`).
+
+### 2.4 Stand 06.11.2026: Dialekte, Welle 1 (Standard-COBOL, auch IBM)
+
+Auftrag: Dialekt für Dialekt erweitern (`CLAUDE.md`). Prüfbestände: CardDemo (IBM, 44 Programme) und CobolCraft
+(GnuCOBOL, github.com/meyfa/CobolCraft, 206 Dateien). Gemessen mit `parse_program` je Datei, alter gegen neuen Stand.
+
+| Bereich | Stand |
+|---|---|
+| EXIT-Varianten | Grammatik kennt `EXIT PERFORM [CYCLE]`, `EXIT PARAGRAPH`, `EXIT SECTION` (`// Codena:` in `Cobol85.g4`; `CYCLE`/`PARAGRAPH` bleiben als Namen erlaubt). Der Ablauf-Scanner las `EXIT PERFORM` als neue Schleife (falscher Kontrollpfad bis zum Absatzende) und `EXIT PERFORM CYCLE` als Aufruf eines Paragraphen „CYCLE“. |
+| Mehrere Programme je Datei | Jedes Programm der obersten Ebene wird für sich geparst (`cobol/units.py`); verschachtelte bleiben bei ihrem äußeren. Vorher verschluckte ein Syntaxfehler alle folgenden Programme der Datei (CobolCraft `blocks_loot_table.cob`: 5 statt 24 Programme). |
+| Scheinsections | Die Fehlerkorrektur ergänzte nach unbekannten Anweisungen ein fehlendes `SECTION` und machte Wörter wie `TRIM` oder Feldnamen zu Sections; diese werden verworfen, ihre Paragraphen hängen an der letzten echten Section. |
+| Abdeckung | Section-Kopfzeilen zwischen Paragraphen und der Bereich verschachtelter Programme zählen nicht mehr als „nicht erfasster Code“ (sie machten erkannte Dateien zu `partial`). |
+| COPY in offenen Blöcken | Ein `COPY` in der PROCEDURE DIVISION wurde für die Grammatik zu `CONTINUE.` mit Punkt. Der Punkt gehört aber zur COPY-Anweisung; folgt `END-…`, `WHEN` oder `ELSE`, schloss er den umgebenden IF/EVALUATE/PERFORM vorzeitig (betrifft auch IBM). Dort entfällt der Punkt jetzt. |
+| Ergebnis | CardDemo unverändert: 44/44 vollständig, keine Entität oder Kante anders. CobolCraft: vollständig 41 → 67 Dateien, 55 Programme, 45 Paragraphen und 391 Kanten mehr, nichts verloren, Scheinsections 3.197 → 1.032 Sections insgesamt. |
+
+### 2.5 Stand 06.11.2026: Dialekte, Welle 2 (GnuCOBOL/Micro Focus)
+
+Grammatik (`// Codena` in `Cobol85.g4`), gemessen an CobolCraft:
+
+| Bereich | Erweiterung |
+|---|---|
+| Daten | USAGE ohne PICTURE: `BINARY-CHAR/SHORT/LONG/DOUBLE/LONG-LONG/C-LONG [SIGNED\|UNSIGNED]`, `FLOAT-SHORT/LONG/EXTENDED`, `PROGRAM-POINTER`, `COMP-X`/`COMP-N`; `PIC X ANY LENGTH`; `BASED`; `OCCURS UNBOUNDED`, `OCCURS n TO UNBOUNDED`, `OCCURS konstante TIMES`; `VALUE LENGTH OF feld` |
+| Anweisungen | `ALLOCATE … [CHARACTERS] [INITIALIZED] [RETURNING …]`, `FREE`; `PERFORM UNTIL EXIT`, `PERFORM FOREVER`; `STRING` ohne `DELIMITED BY`; `ROUNDED MODE IS …`; `SORT tabelle` ohne Schlüssel |
+| Bedingungen, Ausdrücke | `IS [NOT] OMITTED`; Teilbedingungen in EVALUATE (`WHEN < 90`, `WHEN = a OR = b`); `B-AND/B-OR/B-XOR/B-NOT/B-SHIFT-L/R/LC/RC`; `H'FF'`, `X"0a"` mit Kleinbuchstaben; `FUNCTION TRIM(x, LEADING)` |
+| COPY | Der Punkt eines `COPY` in der PROCEDURE DIVISION wird nur noch vor Paragraph, Section oder Programmende als Satzende behandelt (Welle 1 deckte nur `END-…`/`WHEN`/`ELSE` danach ab, nicht `IF` o. ä.). |
+
+Die neuen Schlüsselwörter sind in GnuCOBOL reserviert und bewusst nicht als Namen (`cobolWord`) zugelassen: Die
+VALUE-Klausel darf ohne das Wort `VALUE` stehen, ein als Name erlaubtes Wort nach einem Feldnamen würde sonst als
+dessen Wert gelesen (`01 X BASED.`).
+
+Ergebnis: Alle Programme unter `src/` von CobolCraft parsen ohne Syntaxfehler (vorher rund 100 betroffene Programme); vollständig erkannte Dateien 67 → 164, Syntaxfehler 1.234 → 70 (Rest in den Codegen-Vorlagen, keine vollständigen Programme). CardDemo unverändert, nichts verloren.
+
+BS2000-COBOL (Fujitsu COBOL2000) ist zurückgestellt (06.11.2026): Es gibt keinen öffentlichen Bestand als
+Messlatte (GitHub, Fujitsu-Beispiele, openUTM geprüft; Beispielprogramme liegen nur auf BS2000-Systemen). Wieder
+aufnehmen, sobald ein Pilotkunde anonymisierte Programme mit Copy-Elementen bereitstellt.
+
+Reproduzierbare Minimalprobe für O-124 (als Test-Fixture zu übernehmen):
+
+```cobol
+identification division.
+program-id. DIALECTTEST.
+data division.
+working-storage section.
+01 FLAG PIC X.
+procedure division.
+MAIN-PARA.
+>>IF 1 = 1
+    call "ACTIVE".
+>>ELSE
+    call "INACTIVE".
+>>END-IF
+    goback.
+```
+
+Aufruf: `parse_program(text, "dialect-probe.cbl")`. Ergebnis seit 03.12.2026 in freiem und festem Format: nur
+`ACTIVE`. Bei unbekannten Defines bleiben alle möglichen Zweige bestehen und tragen ihren Ausdruck
+(`parser/tests/test_cobol_conditional.py`, Fixture 17).
+
+### 2.6 Kundenprofil aufnehmen
+
+O-117 erfasst mindestens:
+
+- Betriebssystem und Version: z/OS, BS2000 oder konkret benanntes anderes System;
+  Entwicklungs-/Rehosting-Umgebung separat erfassen.
+- Compilerfamilie, Version und Optionen: beispielsweise IBM Enterprise COBOL,
+  Fujitsu COBOL2000, Micro Focus/OpenText; weitere Familien nur bei Bedarf.
+  GnuCOBOL kann eine zusätzliche Testumgebung sein, ersetzt keine Herstellerabnahme.
+- Quellformate, Codeseiten/CCSID, Transfer-Konvertierung und Satzformat;
+  Optionen können je Member, Bibliothek und Buildziel abweichen.
+- Quellenverwaltung und Transport: Git/Bridge, Endevor/ChangeMan, PDS/PDSE/USS,
+  BS2000-Dateien/Bibliothekselemente oder versionierte Offline-Exporte.
+- COPY-/Include-Bibliotheken samt Reihenfolge, Varianten, Präprozessoren,
+  bedingten Defines, Compiler-/Binder-Listings und Modulnamen.
+- Batch-/Online-Verarbeitung: JCL/PROCs bzw. BS2000-Prozeduren, Scheduler,
+  CICS/IMS/openUTM, Datenbanken, Dateien, Messaging und aufgerufene Fremdsprachen.
+- Erlaubte Importwege, Netzwerk-/Authentifizierungsbedingungen, Datenvolumen,
+  Änderungsrate sowie eine kleine repräsentative und freigegebene Teststichprobe.
+
+Diese Beispiele sind Auswahlfelder für die Bestandsaufnahme, keine Behauptung,
+dass der Kunde sie alle einsetzt oder dass Codena sie schon unterstützt.
+
+### 2.7 Reihenfolge
+
+P0 = bekannte Korrektheitslücke oder notwendige Grundlage für belastbare Aussagen.
+P1 = allgemeine Flexibilität für einen bestätigten Zielbestand.
+P2 = bedarfsabhängige Erweiterung; Priorität erst nach Kundenprofil festlegen.
+
+1. O-117/O-118/O-119: Zielumgebung, Testmatrix und Diagnosevertrag festlegen.
+   Die beiden reproduzierten Lücken sofort als Regressionen festhalten.
+2. O-120/O-121/O-150: Qualität, Profile und Evidenz durchgehend transportieren;
+   O-123/O-124 korrigieren Format-/Variantenbehandlung auf dieser Grundlage.
+3. O-122/O-125–O-129/O-134–O-137: Import und Copybooks reproduzierbar machen.
+4. O-130–O-133 und O-138–O-149: nur die benötigten Quellwege und
+   Sprach-/Subsystem-Erweiterungen implementieren. Kein pauschales Plattformframework.
+5. O-151–O-156 begleiten Einführung und Erweiterungen: Einrichtung, Betrieb,
+   Skalierung, Abnahme, Erweiterungsleitfaden und Provenienz.
+
+### 2.8 Gemeinsame Abnahmeregeln
+
+- Jeder unterstützte Fall prüft Entities, Kanten, Originalzeilen und Diagnosen,
+  einschließlich absichtlich nicht unterstützter bzw. mehrdeutiger Gegenfälle.
+- Originalquelle, Codepage-/Rekorddekodierung, aktive Buildvariante und verwendete
+  Bibliotheksversion sind nachvollziehbar. Konvertierung verändert nicht still
+  Bezeichner, Literale oder Zeilenreferenzen.
+- Strukturfehler dürfen Textsuche ermöglichen, aber nicht vollständige Analyse
+  vortäuschen. Chat und Graph unterscheiden Quellbeleg, Konfigurationsbeleg,
+  Compilerlisting-Beleg, Bedingung und bloße Kandidatenauflösung.
+- Unbekannte dynamische Ziele bleiben unbekannt; Compileroptionen und Datenlayout
+  werden nicht ohne Beleg interpretiert. Native Binärdaten werden nicht allein
+  wegen einer konfigurierten EBCDIC-Codepage als Quelltext angenommen.
+- Gleiche Quelle plus gleiches Profil ergibt reproduzierbare Analyse. Profil-,
+  Parser- oder Bibliotheksänderungen invalidieren betroffene Ergebnisse. Alte und
+  neue Varianten dürfen nicht unbemerkt im selben Graphen vermischt werden.
+- Tests mit Herstellercompilern sind optional bereitgestellte Integrationsprüfungen;
+  im Produkt wird dadurch kein Compiler, Java-Service oder proprietäres SDK nötig.
+  Fixtures und Grammatiken erhalten überprüfte Nutzungsrechte/Lizenznachweise.
+
+### 2.9 Abgrenzung zum bestehenden Backlog
+
+| Bestehender Punkt | Verhältnis zu den neuen Aufgaben |
+|---|---|
+| O-001 | Lasttest-/Kundenabnahme bleibt bestehen; O-154 ergänzt die Dialekt-/Variantenmatrix. |
+| O-042 | Führender Punkt für Auswahl einer Mainframe-Anbindung. O-130–O-133 konkretisieren Vertrag und mögliche Zielwege; keinen zweiten identischen Konnektorauftrag eröffnen. |
+| O-074 | Binärfilter bleibt Schutzmechanismus. O-127/O-128 erweitern kontrolliert auf explizit deklarierte Quelltextformate. |
+| O-077–O-081 | Mehrsprachen-Refactoring ist kein Muss für Dialektprofile. O-149/O-155 greifen es erst bei einem echten weiteren Strukturparser auf. |
+| O-063/O-078 | Bestehende Typverträge berücksichtigen, wenn O-119/O-120/O-150 Diagnose-/Graphmetadaten erweitern. |
+| O-064/O-065 | Ruff und aktive Grammatikquellen sind vorhanden. O-156 baut auf deren Provenienz und Regenerierungsanleitung auf. |
+
+### 2.10 Herstellerquellen zur Einordnung
+
+Die folgenden Quellen belegen Umgebungsunterschiede; sie sind kein Nachweis für
+Codena-Unterstützung. Weitere, versionsgenaue Nachweise gehören in O-118.
+
+- [IBM: bedingte Kompilierung](https://www.ibm.com/docs/en/cobol-zos/6.5.0?topic=directives-conditional-compilation)
+  erklärt DEFINE/IF/EVALUATE und die Verarbeitung gegenüber COPY/REPLACE.
+- [Micro Focus: Quellformate](https://www.microfocus.com/documentation/reuze/60d/lhintr.htm)
+  unterscheidet Fixed, Free und Variable; Hersteller-/Versionsregeln deshalb explizit erfassen.
+- [GnuCOBOL-Handbuch](https://gnucobol.sourceforge.io/doc/gnucobol.html)
+  dokumentiert Dialekt-/Konfigurationsoptionen; deren Existenz ist keine Garantie
+  vollständiger Kompatibilität zu einem Herstellercompiler.
+- [Fujitsu: COBOL2000-Referenzhandbuch](https://bs2manuals.ts.fujitsu.com/download/manual/21133)
+  und [BS2IDE Compiler Notes](https://bs2000.ts.fujitsu.com/bs2ide/help/topic/com.fujitsu.ts.bs2000ide.rse.doc.user/html/remoteCompilation/compilerNotes.html)
+  liefern den Ausgangspunkt für eine BS2000-spezifische Bestandsaufnahme.
+- [IBM: z/OSMF Data Set/File REST](https://www.ibm.com/docs/en/zos/3.1.0?topic=services-zos-data-set-file-rest-interface)
+  dokumentiert unter anderem das Auflisten von Dataset-Membern.
+- [IBM: CICS XCTL](https://www.ibm.com/docs/en/cics-ts/5.5.0?topic=summary-xctl)
+  zeigt einen Programmtransfer außerhalb eines normalen COBOL-CALL.
+- [IBM: IMS DL/I aus COBOL](https://www.ibm.com/docs/en/ims/15.6.0?topic=db-establishing-dli-interface-from-cobol-pli)
+  beschreibt die DL/I-Schnittstelle, die nicht bloß als gewöhnliches Anwendungsziel behandelt werden sollte.
+- [IBM: JCL-Prozeduren](https://www.ibm.com/docs/en/zos-basic-skills?topic=do-jcl-exec-statements-what-are-jcl-procedures)
+  und [JCL-Symbole](https://www.ibm.com/docs/en/zos/2.5.0?topic=symbols-defining-nullifying-jcl)
+  begründen separate Aufgaben für Prozedurkontext und symbolische Auflösung.
+- [Fujitsu: openUTM-Dokumentation](https://bs2manuals.ts.fujitsu.com/psOPENUTMV70de/openutm-v7-0-de-3013844.html)
+  führt COBOL/KDCS als eigenen, bei Kundenbedarf zu prüfenden Integrationsbereich.
+
+## 3. Java: Maven, Frameworks, SOAP und AsciiDoc
+
+Auftrag vom 26.10.2026: Java 25, Maven-Multimodulauflösung, DI/Endpunkte,
+SOAP/JAX-WS/JAXB mit WSDL/XSD und AsciiDoc-Zusammensetzung erweitern.
+Das ursprünglich vorgeschlagene Paket 5 (Vereinheitlichung von Tabellen,
+Bildern, Quellcodeverweisen, Markdown und Javadoc) ist ausdrücklich ausgeschlossen.
+
+### 3.1 Java 25 und Maven
+
+- Modulimporte und kompakte Quelldateien werden durch die eingecheckte ANTLR-Grammatik
+  verarbeitet; implizite Klassen besitzen quellzeilengenaue Methoden und Aufrufe.
+- Exporte eingecheckter JPMS-Modulbeschreibungen unterstützen Modulimporte.
+  Nicht vorhandene externe Modulbeschreibungen werden nicht geraten.
+- Der globale Java-Auflöser verwendet ein statisches Maven-Reaktormodell:
+  eingecheckte Parents und BOMs, Properties, Dependency-Management, direkte und
+  transitive interne Dependencies, Scopes und Exclusions.
+- `CODENA_MAVEN_PROFILES=soap,integration` aktiviert benannte Profile.
+  Ohne explizite Auswahl werden `activeByDefault`-Profile verwendet.
+- POM-Änderungen werden auch gegen unveränderte Java-Entities neu ausgewertet;
+  Produktionsquellen dürfen keine Testklassen verwenden, Abhängigkeiten dürfen
+  nicht auf Testquellen eines anderen Moduls zeigen.
+- Maven und seine Plugins werden nicht ausgeführt. Externe Parents/BOMs,
+  umgebungsabhängige Profilaktivierung und unbekannte Koordinaten bleiben
+  als `maven_issues` am Java-Dateiwurzelobjekt sichtbar. Das statische Modell
+  ist kein Ersatz für die vollständige Modellberechnung eines Maven-Builds.
+- Java-Preview-Features sind ohne eigenen Abnahmefall nicht als unterstützt zugesagt.
+
+Regressionen: `parser/tests/test_java25_maven_workspace.py`, vorhandener
+Java-Golden-Korpus und Maven-Persistenztests. Parserstände werden für die
+inkrementelle Neuverarbeitung erhöht.
+
+### 3.2 Frameworks, Endpunkte und Konfiguration
+
+- Annotationen an Parametern bleiben der konkreten Parameterdeklaration zugeordnet.
+- Spring-MVC- und JAX-RS-Endpunkte besitzen Pfad/HTTP-Methode; Spring-WS-Payloads
+  und JAX-WS-Webmethoden besitzen SOAP-Operationsmetadaten. `EXPOSES` verbindet
+  diese Objekte mit der Java-Methode, inklusive Originalzeilen.
+- CDI/EJB/Spring-Injection wird über `INJECTS` modelliert. Namen, Qualifier,
+  Primary, Factory-/Producer-Methoden und einzelne Spring-Konstruktoren werden
+  berücksichtigt. Eindeutig zugewiesene Konstruktor-/Setterparameter können
+  über den vorhandenen Datenfluss ein Feld binden.
+- `DISPATCHES_TO` beschreibt einen statisch belegten Kandidaten einer ausgewählten
+  Bean. Die ursprüngliche `CALLS`-Kante auf die deklarierte Methode bleibt erhalten.
+  Fehlende/mehrdeutige Beans werden nicht durch eine beliebige Implementierung ersetzt.
+- Ohne ausgewählte Bean (z. B. `@Bean`-Fabrikmethoden wie bei Syncope) verbindet `DISPATCHES_TO`
+  einen Interface- oder abstrakten Aufruf mit der **einzigen** Implementierung, die ein konkreter
+  Untertyp des statischen Empfängertyps im Quelltext hat (gleicher Name und Parameterzahl, auch von
+  einer abstrakten Oberklasse geerbt; nur derselbe Quellbereich Haupt-/Testcode;
+  `dispatch_scope: single_source_implementation`, `parser/java/implementation_dispatch.py`).
+  Bei mehreren Implementierungen entsteht keine Kante. Aufrufkette, Verwendungen und Datenherkunft
+  folgen `DISPATCHES_TO` (09.11.2026; vorher endete jede Kette an der Interface-Deklaration, Katalogtest
+  J3). Syncope: 1.263 solcher Kanten, darunter `UserServiceImpl.create → UserLogic.create` und
+  `AbstractUserLogic.doCreate → DefaultUserProvisioningManager.create`.
+- `CODENA_SPRING_PROFILES=prod,soap` bestimmt die expliziten Spring-Profile.
+  Unausgewählte CDI-Alternatives und unbekannte Boot-Conditions werden nicht als
+  aktive Beans behauptet. Laufzeit-Beanregistrierung und komplexe Profil-/SpEL-Ausdrücke
+  erfordern zusätzliche Belege und sind nicht als vollständig aufgelöst zugesagt.
+- Bean-Auswahl verwendet den Maven-Laufzeitkontext; reine Runtime-Abhängigkeiten
+  werden dadurch für DI sichtbar, ohne die Java-Compile-Sichtbarkeit zu erweitern.
+- Spring-XML-Beans und direkte Referenzen werden als `spring_bean`, `CONFIGURES`
+  und `INJECTS` erfasst und bei eindeutiger Zuordnung mit Java verbunden.
+- YAML/JSON/INI-Konfiguration liefert Schlüssel-Entities und physische Zeilen;
+  YAML-Dokumente können explizite Profilangaben tragen. Property-Verweise werden
+  im Modulkontext aufgelöst. Geheimniswerte erscheinen nicht in den zusätzlichen
+  Vorschau-Metadaten; der vorhandene verschlüsselte Quelltext bleibt erhalten.
+- Ableitungen werden bei jedem globalen Auflösungslauf neu berechnet, nach
+  Quelle und Variante getrennt. Endpunkte, DI und Dispatch sind in Graph-Retrieval
+  und Callgraph verfügbar; diese Erweiterung fügt keine UI-Ansicht hinzu.
+
+Abnahme: `test_java_frameworks.py`, `test_enterprise_configuration.py` und
+`test_framework_persistence.py` einschließlich wiederholter Auflösung.
+
+### 3.3 SOAP-Schnittstellen und generierte Quellen
+
+- WSDL 1.1 wird in Services, Ports, Bindings, Port-Types, Operationen, Nachrichten
+  und Parts zerlegt; SOAP-Actions und Endpoint-Adressen bleiben erhalten.
+- XSDs liefern globale/lokale Elemente, Attribute und benannte/anonyme Typen.
+  Typverwendung, Ableitung, Referenzen und lokale Schema-/WSDL-Imports werden
+  über Namespace-QNames verbunden. Eingebaute XSD-Typen sind ausdrücklich extern.
+- JAX-WS-Endpunkte werden mit WSDL-Operationen, Spring-WS-Endpunkte mit ihren
+  Request-Elementen verbunden. JAXB-Annotationen verbinden Java-Typen und Felder
+  mit XSDs; `package-info.java` liefert modulbezogene Namespace-Defaults.
+- `CODENA_INCLUDE_GENERATED_JAVA=true` erlaubt vorhandene Java-Dateien unter
+  `target/generated-sources`. Andere Build-Artefakte bleiben ausgeschlossen.
+  Die Einstellung geht in den Analyse-Fingerprint ein. Codena startet weder
+  Maven-Plugins noch `wsimport`/`xjc`; fehlende generierte Quellen sind eine Lücke.
+- Umbenannte/entfernte Zieltypen löschen die ursprüngliche Quellbeziehung nicht;
+  sie wird neu aufgelöst oder bleibt mit Begründung unaufgelöst.
+- Externe Schemas/URLs werden nicht heruntergeladen. Die Strukturanalyse ersetzt
+  keine vollständige XSD-Validierung und keine JAX-WS-/JAXB-Laufzeit; komplexe
+  Adapter und herstellerspezifische Bindings brauchen eigene Abnahmefälle.
+
+Abnahme: `test_soap_schemas.py` prüft die Kette Java-Endpunkt → WSDL-Operation →
+Nachricht → XSD einschließlich JAXB, Namespaces, Wiederholung und Zieländerung.
+
+### 3.4 AsciiDoc-Zusammensetzung
+
+- Der Git-Parser verarbeitet Dokumentattribute, Attribute aus eingebundenen
+  Dateien, `ifdef`/`ifndef`/`ifeval`, verschachtelte lokale Includes sowie
+  `leveloffset`, `lines` und Tag-Auswahl. Includes in Quellcodeblöcken werden
+  ebenfalls erkannt; deren Inhalt wird nicht als Kapitel interpretiert.
+- `CODENA_ASCIIDOC_ATTRIBUTES='{"lang-de":"","product":"Codena"}'` setzt
+  explizite Buildattribute. Diese haben Vorrang vor Dokumentdefinitionen;
+  Änderungen invalidieren den Analyse-Fingerprint.
+- Das Dateiwurzelobjekt enthält unter `composition_outline` die logische
+  Kapitelreihenfolge mit Quelldatei und physischer Zeile. Die Dateien werden
+  weiterhin einzeln indexiert; eingebundene Dateien werden nicht unter falschen
+  Zeilennummern in den Haupttext kopiert. Kapitel und Text der Hauptdatei erhalten
+  die wirksamen Attribute und Bedingungen, inklusive Herkunftsangaben.
+- Include-Beziehungen tragen Optionen und ausgewählte Originalzeilen. Das
+  Retrieval verfolgt verschachtelte Includes begrenzt und liefert Ausschnitte
+  aus ihren Originaldateien, ohne persistierte Chunks zu verändern.
+- Zyklen, fehlende Dateien und nicht auswertbare Bedingungen erzeugen Diagnosen.
+  Externe URLs werden nur als externe Referenzen geführt. Repository-Grenzen,
+  maximal 32 Include-Ebenen, 4 MiB pro Include und 50000 verarbeitete Zeilen
+  begrenzen die Verarbeitung.
+- Dies ist eine Quellenanalyse mit logischer Buchgliederung, kein Asciidoctor-
+  HTML-Renderer. Ein Fragment kann in mehreren Büchern unterschiedliche
+  Attributkontexte haben; die jeweilige Gliederung steht am Buchwurzelobjekt.
+  Die ausgeschlossenen Erweiterungen aus Paket 5 bleiben ausgeschlossen.
+
+Abnahme: `test_asciidoc_composition.py` und der bestehende AsciiDoc-Korpus.
+
+### 3.5 Gemeinsame Abnahme
+
+`parser/tests/fixtures/java25_enterprise` enthält einen versionierten Korpus mit
+fünf Maven-Modulen, Java 25, zwei Implementierungen, Runtime-DI, Spring-Endpunkt,
+JAX-WS/JAXB, WSDL/XSD, Properties/YAML und einem zusammengesetzten Handbuch.
+`test_java_enterprise_acceptance.py` führt Git-Import, Parser, Datenbank und
+Backend-Graph-Retrieval gemeinsam aus. Lediglich Embeddings werden ersetzt.
+
+Geprüft werden ausgewählte statt beliebiger Implementierungen, eine durchgängige
+SOAP-/XSD-Verbindung, Originalzeilen eingebundener Ausschnitte, Modulgrenzen,
+UTF-8, unveränderter Folgeimport, geänderte Dokumentattribute und eine entfernte
+Runtime-Abhängigkeit. Abhängigkeiten, die erst beim Import entdeckt werden,
+fließen am Laufende in den stabilisierten Fingerprint ein; dadurch verursacht
+der unveränderte zweite Import keine unnötige Neuverarbeitung.
+
+Ausführen (getrennte Parser-/Backend-Umgebungen mit Test-DB und Test-Redis):
+
+```bash
+cd parser
+python -m pytest tests/test_java_enterprise_acceptance.py -q
+python -m pytest tests/ -q
+cd ../backend
+python -m pytest tests/ -q
+```
+
+Die Abnahme misst Parser- und Retrieval-Verhalten. Fachliche Antwortqualität
+und kundenspezifische Framework-/Generatorvarianten müssen am echten Zielprojekt
+mit eigenen erwarteten Ergebnissen gemessen werden.
+
+### 3.6 Ergänzungen aus der Lückenprüfung vom 28.10.2026
+
+Java-Strukturversion 12 erhält die Verzweigungspfade moderner `switch`-Ausdrücke
+und `switch`-Anweisungen mit Pfeilzweigen, ternärer Ausdrücke sowie der bedingten
+Auswertung von `&&` und `||`. Selektoren und Bedingungen selbst werden nicht dem
+ausgewählten Ergebniszweig zugerechnet. Verschachtelte Pfade behalten Originalzeilen
+und das bestehende, sprachneutrale `control_path`-Format der Prozessansicht.
+Abnahme: `parser/tests/test_java_control_paths.py` und vorhandene Java-Golden-Tests.
+
+Strukturversion 13 ergänzt Pattern-Bindungen mit expliziten Sichtbarkeitsbereichen
+für `if`, `switch`/`when`, boolesche Kurzschlussauswertung und negierte Rückkehr-Guards.
+Eine Weitergabe des Testergebnisses an eine beliebige Funktion erweitert den
+Bindungsbereich nicht. Die lokale Grammatikkorrektur verhindert, dass `Service s`
+als ein Typ statt als Pattern gelesen wird. Für `var` aus Factory-Aufrufen wird
+der Rückgabetyp des an der Initialisierungsstelle tatsächlich aufgelösten Aufrufs
+im Importkontext der Factory verwendet. Mehrdeutige Initialisierer bleiben offen.
+Abnahme: `parser/tests/test_java_pattern_inference.py`; Java-Golden-Dateien aktualisiert.
+
+Strukturversion 14 modelliert implizite Record-Accessor als ausdrücklich synthetische
+Methoden an der Zeile ihrer Komponente; explizite Accessor haben Vorrang. Receiver
+aus vollständig indizierten Arrays erhalten ihren Elementtyp. Direkte generische
+Receiver wie `Box<Service>` spezialisieren den Rückgabetyp `T` von `get()`; generische
+Methodenparameter werden nicht mit Klassenparametern verwechselt. Nicht belegbare
+Dimensionen und Wildcards bleiben offen. Abnahme: `test_java_receiver_types.py`.
+
+Strukturversion 15 verbindet Aufrufe eindeutig initialisierter lokaler Lambdas über
+`DISPATCHES_TO` mit ihrem Körper; die ursprüngliche Interface-Aufrufkante bleibt
+erhalten. Wiederzuweisungen, unvollständige Datenflusstabellen und unvollständig
+aufgelöste geerbte SAM-Verträge erzeugen keine behauptete Bindung. Die Ableitung
+wird beim globalen Auflösen neu berechnet, sodass Wiederholung und Reparse keine
+doppelten oder veralteten Verbindungen hinterlassen.
+
+Strukturversion 18 (18.11.2026) erlaubt `var` und das Auffangmuster `_` in
+Record-Patterns (`case Line(var start, _) ->`, `instanceof Rect(var w, var h)`,
+verschachtelt und in der Doppelpunktform). Vorher brach die Grammatik dort ab;
+im `switch` gingen dabei alle folgenden Member der Klasse verloren. Eine
+`var`-Bindung trägt `record_pattern_type` und `record_component_index`. Aufrufe
+auf ihr werden über den Komponententyp im Importkontext der Record-Datei aufgelöst
+(`resolution_reason = record_component_type`). Komponenten, deren Typ ein
+Typparameter des Records ist, bleiben offen statt geraten. Abnahme:
+`parser/tests/test_java_pattern_inference.py`, neuer Golden
+`java25_record_patterns`; bestehende Goldens unverändert.
+
+Das Datenflusslimit bleibt bei 80 Anweisungen. Überschreitungen tragen jetzt
+`data_flow_truncated`, `data_flow_omitted` und eine explizite Warnungsdiagnose.
+MCP-Methodenmetadaten und Herkunftsbeweise geben die Einschränkung weiter, auch
+wenn die gesuchte Zuweisung hinter dem Limit liegt. Abnahme: Java-Lambda-Tests,
+`test_lambda_dispatch_persistence.py` und `backend/tests/test_data_flow_limit.py`.
+
+Die bestehende Codeansicht bietet einen aufklappbaren Bereich „Objektdetails“ mit
+Objektwahl innerhalb der Datei. Erst beim Öffnen werden die Metadaten des Objekts
+und der Dateiwurzel mit dem aktuellen Projektkontext geladen. Verspätete Antworten
+eines vorherigen Fokus werden verworfen. Rückgabetypen/-ausdrücke, Annotationen,
+deklarierte Ausnahmen, Exception-Bereiche und Zuweisungsherkunft sind an ihren
+Originalzeilen navigierbar. Die Ansicht zeigt die Datenflusskürzung ausdrücklich.
+
+Die Dateiwurzel ergänzt aktive Maven-Profile, Compile-/Laufzeitsichtbarkeit und
+konkrete Auflösungshindernisse. Endpunkte zeigen HTTP-/SOAP- und Parameterdetails;
+Beans zeigen Namen, bereitgestellte Typen, Profile und ihren statisch ermittelten
+Aktivierungszustand. Unbekannte Aktivierung wird nicht als aktiv dargestellt.
+Belegte `INJECTS`-/`DISPATCHES_TO`-/`EXPOSES`-Verbindungen öffnen die Zielquelle;
+weitere Seiten bleiben über das vorhandene Referenzen-Menü erreichbar.
+Abnahme: `frontend/components/EntityAnalysisDetails.test.tsx`.
+
+Gesamtprüfung dieses Stands: 751 Parser-, 749 Backend- und 966 Frontend-Tests
+bestanden (5 Parser- und 2 Backend-Tests umgebungsbedingt übersprungen), außerdem
+TypeScript, Lint/Format, Modellabgleich und Design-Token-Prüfung. Neue Struktur-
+und Ableitungsdaten werden über den regulären Quellen-Sync im Worker erneuert;
+die angehobene Java-Parserversion invalidiert dabei die bisherigen Analyse-Fingerprints.
