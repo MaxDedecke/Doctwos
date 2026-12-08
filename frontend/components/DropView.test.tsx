@@ -128,6 +128,8 @@ describe('DropView', () => {
     // Die Verbindungen zwischen den Ebenen liegen als SVG-Ebene hinter den Knoten.
     expect(screen.getByTestId('drop-connectors').tagName.toLowerCase()).toBe('svg');
     expect(screen.getByText(/3 nicht aufgelöst/)).toBeTruthy();
+    // Die Ebenenbeschriftung deckt die Kanten ab, statt von ihnen durchkreuzt zu werden.
+    expect(screen.getByTestId('drop-layer-label-1').className).toContain('bg-ds-zinc-900');
     fireEvent.click(screen.getByRole('button', { name: /Quellcode von doCreate/ }));
     expect(onFileSelect).toHaveBeenCalledWith('src/doCreate.java', 10, 8);
   });

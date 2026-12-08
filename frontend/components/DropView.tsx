@@ -432,7 +432,8 @@ export function DropView({ theme, focusedEntity, projectId, onFileSelect, onOpen
         {result.layers.map(layer => (
           <div key={layer.layer} data-testid={`drop-layer-${layer.layer}`} className="relative z-10 flex shrink-0 flex-col items-center gap-1" style={horizontal ? undefined : { width: `${layerWidthPercent(layer.layer, Math.max(lastLayer, 1))}%` }}>
             {layer.layer > 0 && (
-              <div className="flex items-center gap-2 text-[0.625rem] text-ds-zinc-500">
+              <div data-testid={`drop-layer-label-${layer.layer}`}
+                className={cn('flex items-center gap-2 rounded px-1.5 py-0.5 text-[0.625rem] text-ds-zinc-500', isDark ? 'bg-ds-zinc-900' : 'bg-ds-white')}>
                 <span>{t('dropView.layerLabel', { layer: layer.layer, count: layer.count })}</span>
                 {layer.unresolved > (layer.unresolved_external ?? 0) && <span title={t('dropView.unresolvedHint')}>{t('dropView.unresolved', { count: layer.unresolved - (layer.unresolved_external ?? 0) })}</span>}
                 {(layer.unresolved_external ?? 0) > 0 && <span title={t('dropView.externalHint')}>{t('dropView.external', { count: layer.unresolved_external ?? 0 })}</span>}
