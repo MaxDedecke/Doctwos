@@ -178,6 +178,7 @@
       .part { min-height: 250mm; padding: 70mm 0 0; border: 0; break-before: page; break-after: page; background: #fff; }
       .toc-page { break-before: page; padding: 0; border: 0; }
       .toc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pair { grid-template-columns: 1fr 1fr; }
       figure.shot, .card, tr, .steps li, .callout, .faq details { break-inside: avoid; }
       h2, h3, h4 { break-after: avoid; }
       a { color: inherit; text-decoration: none; }
@@ -232,7 +233,8 @@
       <li><a href="#evaluation"><span>28</span>Evaluation</a></li>
       <li><a href="#layout"><span>29</span>Layout &amp; Design</a></li>
       <li><a href="#corporate"><span>30</span>Corporate Branding</a></li>
-      <li><a href="#betrieb"><span>31</span>Betrieb</a></li>
+      <li><a href="#lizenz"><span>31</span>Lizenz</a></li>
+      <li><a href="#betrieb"><span>32</span>Betrieb</a></li>
     </ol>
     <h4>Anhang</h4>
     <ol>
@@ -300,7 +302,8 @@
           <li><a href="#evaluation"><span>28</span>Evaluation</a></li>
           <li><a href="#layout"><span>29</span>Layout &amp; Design</a></li>
           <li><a href="#corporate"><span>30</span>Corporate Branding</a></li>
-          <li><a href="#betrieb"><span>31</span>Betrieb</a></li>
+          <li><a href="#lizenz"><span>31</span>Lizenz</a></li>
+      <li><a href="#betrieb"><span>32</span>Betrieb</a></li>
         </ol>
         <b style="margin-top:1.2rem">Anhang</b><ol>
           <li><a href="#sicherheit"><span>A</span>Datenschutz und Sicherheit</a></li>
@@ -323,7 +326,7 @@
         <div class="card"><span class="n">Teil I</span><b class="t">Grundlagen</b><p>Für alle: Begriffe, Anmeldung, Aufbau der Oberfläche.</p></div>
         <div class="card"><span class="n">Teil II</span><b class="t">Arbeiten</b><p>Für alle: Chat, Suche, Ansichten, Erkenntnisse, Änderungspakete, IDE.</p></div>
         <div class="card"><span class="n">Teil III</span><b class="t">Projekte und Quellen</b><p>Für Projekt-Admins: Projekte, Mitglieder, Wissensquellen, Buildprofil, CI.</p></div>
-        <div class="card"><span class="n">Teil IV</span><b class="t">Administration</b><p>Für Administration und IT-Betrieb: Nutzer, SSO, KI-Modelle, Betrieb.</p></div>
+        <div class="card"><span class="n">Teil IV</span><b class="t">Administration</b><p>Für Administration und IT-Betrieb: Nutzer, SSO, KI-Modelle, Lizenz, Betrieb.</p></div>
       </div>
       <h3>Kennzeichnung der Zielgruppe</h3>
       <p>Am Anfang jedes Kapitels steht, wer die beschriebenen Funktionen nutzen kann:</p>
@@ -389,7 +392,7 @@
           <p>Mit dem Pfeilsymbol daneben melden Sie sich ab.</p>
           <p>Hell- und Dunkelmodus schalten Sie über das Mond- bzw. Sonnensymbol in der Kopfleiste um. Die Einstellung gilt für Ihren Browser.</p>
         </div>
-        <figure class="shot"><img src="assets/benutzerhandbuch/benutzerinfo.webp" width="620" height="540" alt="Dialog Benutzerinfo" loading="lazy"><figcaption>Benutzerinfo mit Rolle, Anmeldeart und Teams.</figcaption></figure>
+        <figure class="shot" style="max-width:460px"><img src="assets/benutzerhandbuch/benutzerinfo.webp" width="620" height="540" alt="Dialog Benutzerinfo" loading="lazy"><figcaption>Benutzerinfo mit Rolle, Anmeldeart und Teams.</figcaption></figure>
       </div>
     </section>
 
@@ -418,15 +421,17 @@
       <h3>Seitenleiste</h3>
       <ul>
         <li><span class="ui">Neuer Chat</span> beginnt ein neues Gespräch im aktuellen Projekt.</li>
-        <li><span class="ui">Verlauf</span> listet Ihre bisherigen Chats im Projekt. Mit der Lupe durchsuchen Sie den Verlauf; über <span class="ui">Optionen</span> eines Eintrags benennen Sie ihn um, heften ihn oben an oder exportieren ihn als Markdown.</li>
+        <li><span class="ui">Verlauf</span> listet Ihre bisherigen Chats im Projekt. Mit der Lupe durchsuchen Sie den Verlauf; über <span class="ui">Optionen</span> eines Eintrags benennen Sie ihn um, heften ihn oben an, exportieren ihn als Markdown oder ordnen ihn einem <b>Paket</b> zu.</li>
+        <li><b>Pakete</b> bündeln zusammengehörige Anfragen. Ein Paket ist ein Topic des Projekts (Kapitel 13) und kann Unterpakete haben. Über <span class="ui">Nach Paket filtern</span> oberhalb des Verlaufs sehen Sie nur die Chats eines Pakets samt seiner Unterpakete; das Paket steht als farbiges Etikett neben dem Chattitel.</li>
         <li><span class="ui">Wissensquellen</span> zeigt bis zu vier angepinnte Quellen mit ihrem Dateibaum. Angepinnt wird im Konfigurationsdialog unter Wissensquellen.</li>
         <li>Unten stehen Ihr Name (öffnet die Benutzerinfo) und die Abmeldung. Die Seitenleiste lässt sich ein- und ausblenden.</li>
       </ul>
+      <figure class="shot" style="max-width:400px"><img src="assets/benutzerhandbuch/verlauf-pakete.webp" width="608" height="716" alt="Verlauf mit Paketfilter und Optionen eines Chats" loading="lazy"><figcaption>Verlauf, gefiltert auf das Paket „Zahlungsverkehr“; die Optionen eines Chats mit <span class="ui">Paket zuordnen</span>.</figcaption></figure>
       <h3>Ansichten anordnen</h3>
       <p>Der Arbeitsbereich zeigt bis zu <b>vier Ansichten</b> nebeneinander. Über <span class="ui">Ansicht</span> in der Kopfleiste fügen Sie eine hinzu, über das Auswahlmenü im Kopf einer Ansicht wechseln Sie deren Inhalt.</p>
       <div class="pair">
-        <figure class="shot"><img src="assets/benutzerhandbuch/ansicht-menue.webp" width="720" height="420" alt="Menü Ansicht auswählen" loading="lazy"><figcaption>Menü <span class="ui">Ansicht</span>: eine weitere Ansicht hinzufügen.</figcaption></figure>
-        <figure class="shot"><img src="assets/benutzerhandbuch/panel-ansicht.webp" width="700" height="450" alt="Ansichtswahl im Kopf eines Panels" loading="lazy"><figcaption>Auswahl im Kopf einer Ansicht: Inhalt dieser Ansicht wechseln.</figcaption></figure>
+        <figure class="shot" style="max-width:340px"><img src="assets/benutzerhandbuch/ansicht-menue.webp" width="520" height="736" alt="Menü Ansicht auswählen" loading="lazy"><figcaption>Menü <span class="ui">Ansicht</span>: eine weitere Ansicht hinzufügen.</figcaption></figure>
+        <figure class="shot" style="max-width:290px"><img src="assets/benutzerhandbuch/panel-ansicht.webp" width="442" height="654" alt="Ansichtswahl im Kopf eines Panels" loading="lazy"><figcaption>Auswahl im Kopf einer Ansicht: Inhalt dieser Ansicht wechseln.</figcaption></figure>
       </div>
       <table>
         <thead><tr><th>Ansicht</th><th>Wofür</th><th>Kapitel</th></tr></thead>
@@ -460,11 +465,11 @@
       <div class="roles"><span class="role all">Alle</span></div>
       <h3>Projekt wählen</h3>
       <p>Klicken Sie oben links auf den Projektnamen und wählen Sie ein Projekt. Codena bestätigt den Wechsel kurz unten rechts. Chat, Suche und alle Ansichten beziehen sich ab dann auf dieses Projekt; Ihr Chatverlauf ist je Projekt getrennt.</p>
-      <figure class="shot"><img src="assets/benutzerhandbuch/projektwahl.webp" width="1920" height="1080" alt="Projektauswahl" loading="lazy"><figcaption>Projektauswahl. „Allgemein“ steht für Fragen ohne Projektbezug.</figcaption></figure>
+      <figure class="shot" style="max-width:420px"><img src="assets/benutzerhandbuch/projektwahl.webp" width="644" height="444" alt="Projektauswahl" loading="lazy"><figcaption>Projektauswahl. „Allgemein“ steht für Fragen ohne Projektbezug.</figcaption></figure>
       <p>Fehlt ein Projekt, sind Sie dafür nicht freigeschaltet. Wenden Sie sich an den Projekt-Admin oder die Administration (siehe Kapitel 19, Zugriffsanfragen).</p>
       <h3>Globale Suche</h3>
       <p>Die Suche in der Kopfleiste (<kbd>Strg</kbd> + <kbd>K</kbd>) findet Codeobjekte, Dokumente, Projekte und Wissensquellen bereits während der Eingabe. Die Treffer sind nach <span class="ui">Code</span>, <span class="ui">Dokumente</span>, <span class="ui">Projekte</span> und <span class="ui">Wissensquellen</span> gruppiert und zeigen jeweils den Pfad.</p>
-      <figure class="shot"><img src="assets/benutzerhandbuch/suche.webp" width="1920" height="1080" alt="Globale Suche mit Treffern" loading="lazy"><figcaption>Suche nach „TRANSACT“: Programme und Datenfelder mit Dateipfad.</figcaption></figure>
+      <figure class="shot" style="max-width:680px"><img src="assets/benutzerhandbuch/suche.webp" width="1128" height="1078" alt="Globale Suche mit Treffern" loading="lazy"><figcaption>Suche nach „TRANSACT“: Programme und Datenfelder mit Dateipfad.</figcaption></figure>
       <ul>
         <li>Mit dem Trichter neben dem Suchfeld (<span class="ui">Suchbereich filtern</span>) wählen Sie <span class="ui">Nur dieses Projekt</span> oder <span class="ui">Alle Projekte</span>, auf die Sie Zugriff haben.</li>
         <li>Ein Klick auf einen Codetreffer öffnet ihn im Code-Viewer, ein Dokumenttreffer öffnet den Doku Viewer bzw. für Tickets und Wikiseiten den Web Viewer.</li>
@@ -495,12 +500,12 @@
       <h3>Die Frage gezielt eingrenzen</h3>
       <h4>@-Erwähnung</h4>
       <p>Tippen Sie <kbd>@</kbd> und den Anfang eines Namens. Codena schlägt passende Programme, Copybooks, Klassen, Datenfelder und JCL-Steps mit Typ und Pfad vor. Die gewählte Erwähnung wird in die Frage übernommen und gezielt ausgewertet.</p>
-      <figure class="shot narrow"><img src="assets/benutzerhandbuch/chat-erwaehnung.webp" width="980" height="400" alt="Vorschläge zur @-Erwähnung" loading="lazy"><figcaption>@-Erwähnung: Vorschläge mit Objekttyp und Pfad.</figcaption></figure>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/chat-erwaehnung.webp" width="1920" height="737" alt="Vorschläge zur @-Erwähnung" loading="lazy"><figcaption>@-Erwähnung: Vorschläge mit Objekttyp und Pfad.</figcaption></figure>
       <h4>Projekt- und Quellenfokus</h4>
       <p>Das <span class="ui">+</span> im Eingabefeld öffnet den <span class="ui">Projekt- und Quellenfokus</span>. Wählen Sie dort eine Wissensquelle, beantwortet der Chat die nächsten Fragen nur aus dieser Quelle. Der Fokus erscheint als Chip über dem Eingabefeld und lässt sich dort wieder aufheben.</p>
       <h4>Filter je Wissensquelle</h4>
       <p>Ist eine Ticket- oder Wiki-Quelle fokussiert, erscheint neben dem <span class="ui">+</span> ein Filtersymbol. Damit grenzen Sie die Einträge weiter ein. Je Filter sind mehrere Werte wählbar.</p>
-      <figure class="shot narrow"><img src="assets/benutzerhandbuch/chat-filter.webp" width="1140" height="440" alt="Filter für eine Jira-Quelle" loading="lazy"><figcaption>Filter für eine fokussierte Jira-Quelle.</figcaption></figure>
+      <figure class="shot narrow" style="max-width:470px"><img src="assets/benutzerhandbuch/chat-filter.webp" width="720" height="506" alt="Filter für eine Jira-Quelle" loading="lazy"><figcaption>Filter für eine fokussierte Jira-Quelle.</figcaption></figure>
       <table>
         <thead><tr><th>Quelltyp</th><th>Verfügbare Filter</th></tr></thead>
         <tbody>
@@ -510,6 +515,23 @@
         </tbody>
       </table>
       <p>Der Status „offen“ umfasst auch Einträge in Bearbeitung und wiedereröffnete Einträge.</p>
+      <h4>Auf Topics eingrenzen</h4>
+      <p>Das Etikett-Symbol neben dem <span class="ui">+</span> öffnet <span class="ui">Auf Topics eingrenzen</span>. Wählen Sie ein oder mehrere Topics (Kapitel 13), berücksichtigt die Suche des Chats nur Inhalte dieser Topics <b>samt ihrer Unterthemen</b>. Enthält ein Topic nur Dokumente, bleibt die Suche im Code frei. Gewählte Topics erscheinen als Chip <span class="ui">Topic: …</span> über dem Eingabefeld und lassen sich dort einzeln entfernen.</p>
+      <p>Weil Topics zugleich die <b>Klassifizierung</b> von Dokumenten sind (etwa „Arbeitshilfe“, „Norm“ oder „Testfall“), bringt jeder gefundene Abschnitt seinen Dokumenttyp mit. Der Assistent kann so zwischen einer verbindlichen Regel und einer Arbeitshilfe unterscheiden, ohne dass der Typ im Seitentitel stehen muss.</p>
+      <div class="pair">
+        <figure class="shot" style="max-width:470px"><img src="assets/benutzerhandbuch/topic-filter.webp" width="720" height="722" alt="Auswahl Auf Topics eingrenzen" loading="lazy"><figcaption>Topics mit Unterthemen als Filter für die nächsten Fragen.</figcaption></figure>
+        <figure class="shot" style="max-width:420px"><img src="assets/benutzerhandbuch/chat-fokus.webp" width="640" height="226" alt="Menü Projekt- und Quellenfokus" loading="lazy"><figcaption>Projekt- und Quellenfokus: die Antwort auf eine Wissensquelle beschränken.</figcaption></figure>
+      </div>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/composer-chips.webp" width="1920" height="326" alt="Eingabefeld mit Topic-Chip" loading="lazy"><figcaption>Aktive Eingrenzung als Chip über dem Eingabefeld; die Zahl am Etikett-Symbol nennt die gewählten Topics.</figcaption></figure>
+      <h4>Gespeicherte Abfragen</h4>
+      <p>Fragen, die Sie immer wieder stellen, speichern Sie als <b>Abfrage</b>. Das Lesezeichen-Symbol im Eingabefeld öffnet <span class="ui">Gespeicherte Abfragen</span>:</p>
+      <ul>
+        <li><span class="ui">Neue Abfrage</span> übernimmt die Frage aus dem Eingabefeld. Sie vergeben einen <span class="ui">Titel</span>, ordnen die Abfrage einem <span class="ui">Paket (Topic)</span> zu und legen fest, auf welche Topics sie beim Ausführen eingrenzt.</li>
+        <li><span class="ui">Für alle Projektmitglieder sichtbar</span> teilt die Abfrage im Projekt; sonst bleibt sie privat. Ändern und löschen dürfen nur die Person, die sie angelegt hat, und die Administration.</li>
+        <li>Die Liste ist nach Paketen gruppiert. <span class="ui">Ausführen</span> stellt die Frage sofort neu – mit denselben Filtern und auf dem aktuellen Stand des Index.</li>
+      </ul>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/abfragen.webp" width="1680" height="1012" alt="Dialog Gespeicherte Abfragen" loading="lazy"><figcaption>Gespeicherte Abfragen, nach Paketen gruppiert, mit Ausführen, Bearbeiten und Löschen.</figcaption></figure>
+      <div class="callout"><b class="k">Pakete statt Abfragesprache</b><p>Gespeicherte Abfragen ersetzen handgeschriebene Graph-Abfragen: Sie formulieren die Frage in natürlicher Sprache und bündeln sie in Paketen. Wiederkehrende Prüfungen – etwa „Wer schreibt in TRANSACT?“ vor jedem Release – sind so mit einem Klick wiederholbar.</p></div>
       <h4>Pin aus dem Code-Viewer</h4>
       <p>Ein im Code-Viewer markiertes Objekt oder eine Zeile kann als <b>Pin</b> an den Chat übergeben werden (z. B. <code>Pin: COBIL00C.cbl:512</code>). Die nächste Frage bezieht sich dann auf diese Stelle.</p>
       <h4>Dateien anhängen</h4>
@@ -518,7 +540,7 @@
       <p>Hat die Administration mehrere KI-Profile eingerichtet, wählen Sie im Eingabefeld das Modell für die nächste Antwort. Modelle ohne Werkzeugnutzung sind gekennzeichnet; sie können nicht selbst im Index recherchieren.</p>
 
       <h3>Eine Antwort lesen</h3>
-      <figure class="shot"><img src="assets/benutzerhandbuch/chat-antwort.webp" width="1920" height="1080" alt="Chat-Antwort mit Quellenchips" loading="lazy"><figcaption>Antwort im Modus Evidenz: jede Aussage mit Quellenchip (Datei und Zeile).</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/chat-antwort.webp" width="1920" height="877" alt="Chat-Antwort mit Quellenchips" loading="lazy"><figcaption>Antwort im Modus Evidenz: jede Aussage mit Quellenchip (Datei und Zeile).</figcaption></figure>
       <ul>
         <li><b>Quellenchips</b> wie <code>COBIL00C.cbl:512</code> öffnen die Stelle im Code-Viewer bzw. im Doku Viewer.</li>
         <li><b>Hervorgehobene Begriffe</b> sind erkannte Codeobjekte; ein Klick fokussiert sie.</li>
@@ -529,8 +551,8 @@
         <li>Mit <kbd>Esc</kbd> stoppen Sie eine laufende Antwort; <kbd>↑</kbd> im leeren Eingabefeld bearbeitet Ihre letzte Frage.</li>
       </ul>
       <div class="pair">
-        <figure class="shot"><img src="assets/benutzerhandbuch/arbeitsschritte.webp" width="1580" height="640" alt="Aufgeklappte Arbeitsschritte" loading="lazy"><figcaption>Arbeitsschritte: Werkzeugaufrufe und Zwischenergebnisse.</figcaption></figure>
-        <figure class="shot"><img src="assets/benutzerhandbuch/herkunft.webp" width="680" height="400" alt="Dialog Herkunft einer Quelle" loading="lazy"><figcaption>Herkunft einer Quelle mit Aussagetyp und Prüfstatus.</figcaption></figure>
+        <figure class="shot"><img src="assets/benutzerhandbuch/arbeitsschritte.webp" width="1920" height="864" alt="Aufgeklappte Arbeitsschritte" loading="lazy"><figcaption>Arbeitsschritte: Werkzeugaufrufe und Zwischenergebnisse.</figcaption></figure>
+        <figure class="shot" style="max-width:700px"><img src="assets/benutzerhandbuch/herkunft.webp" width="1280" height="736" alt="Dialog Herkunft einer Quelle" loading="lazy"><figcaption>Herkunft einer Quelle mit Aussagetyp und Prüfstatus.</figcaption></figure>
       </div>
       <h4>Herkunft und Prüfstatus</h4>
       <p>Das kleine Symbol an einer Quelle öffnet ihre <b>Herkunft</b>: Quelle, Quellenstand (Commit), letzter Sync, Fundstelle sowie <span class="ui">Aussagetyp</span> und <span class="ui">Prüfstatus</span>.</p>
@@ -572,10 +594,10 @@
         <li>Der Balken oberhalb des Codes zeigt bei COBOL die Spaltenbereiche (z. B. <span class="ui">SEQUENCE (1–6)</span>), damit Sie Festformat-Spalten erkennen.</li>
         <li>Die Minimap am rechten Rand gibt einen Überblick über lange Dateien; sie lässt sich unter Layout &amp; Design ausschalten.</li>
       </ul>
-      <figure class="shot narrow"><img src="assets/benutzerhandbuch/objektdetails.webp" width="960" height="620" alt="Objektdetails im Code-Viewer" loading="lazy"><figcaption>Objektdetails mit Objektauswahl und Sprung zur Originalstelle.</figcaption></figure>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/objektdetails.webp" width="1670" height="1120" alt="Objektdetails im Code-Viewer" loading="lazy"><figcaption>Objektdetails mit Objektauswahl und Sprung zur Originalstelle.</figcaption></figure>
       <h3>Kontextmenü</h3>
       <p>Ein Rechtsklick auf ein Codeobjekt bietet <span class="ui">Etwas zu … fragen</span> (übergibt das Objekt an den Chat) und <span class="ui">Referenzen öffnen</span>.</p>
-      <figure class="shot narrow"><img src="assets/benutzerhandbuch/kontextmenue.webp" width="900" height="300" alt="Kontextmenü im Code-Viewer" loading="lazy"><figcaption>Kontextmenü auf einem Paragraphen.</figcaption></figure>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/kontextmenue.webp" width="1670" height="724" alt="Kontextmenü im Code-Viewer" loading="lazy"><figcaption>Kontextmenü auf einem Paragraphen.</figcaption></figure>
       <h3>Werkzeuge in der Kopfzeile des Code-Viewers</h3>
       <table>
         <thead><tr><th>Symbol</th><th>Funktion</th></tr></thead>
@@ -586,7 +608,7 @@
           <tr><td>Änderung untersuchen</td><td class="wrap">Erstellt ein begrenztes, belegtes Änderungspaket für das Objekt (Kapitel 16).</td></tr>
         </tbody>
       </table>
-      <figure class="shot narrow"><img src="assets/benutzerhandbuch/referenzen.webp" width="960" height="995" alt="Referenzen und verknüpfte Dokumente" loading="lazy"><figcaption>Referenzen eines Programms: verwendete Copybooks mit Zeile der COPY-Anweisung.</figcaption></figure>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/referenzen.webp" width="1670" height="1970" alt="Referenzen und verknüpfte Dokumente" loading="lazy"><figcaption>Referenzen eines Programms: verwendete Copybooks mit Zeile der COPY-Anweisung.</figcaption></figure>
     </section>
 
     <section class="chapter" id="doku-viewer">
@@ -598,6 +620,8 @@
         <li>Klicken Sie im Chat auf eine Dokumentquelle, öffnet der Doku Viewer die zitierte Stelle.</li>
         <li>Ein Inhaltsverzeichnis führt durch längere Dokumente; verknüpfte Codeobjekte sind anklickbar.</li>
         <li>Neben dem Code-Viewer geöffnet, prüfen Sie fachliche Aussagen direkt an ihrer technischen Umsetzung.</li>
+        <li><b>Mermaid-Diagramme</b> in Markdown-Dateien (Ablauf-, Sequenz- oder Klassendiagramme im Codeblock <code>mermaid</code>) werden als Grafik dargestellt.</li>
+        <li>Formate, die der Browser nicht selbst anzeigen kann – ältere Word-Dateien (<code>.doc</code>), RTF, Excel- und PowerPoint-Dateien –, zeigt der Doku Viewer als erschlossenen Text aus dem Index, mit denselben Abschnitten, die der Chat zitiert.</li>
       </ul>
       <p>Tickets und Wikiseiten aus Jira, GitLab Issues und Confluence öffnen sich im <span class="ui">Web Viewer</span> (Kapitel 9).</p>
     </section>
@@ -615,6 +639,17 @@
         <li><span class="ui">Im Browser öffnen</span> führt zum Original im Quellsystem.</li>
         <li>Ist das Quellsystem nicht erreichbar, zeigt der Web Viewer den zuletzt erschlossenen Stand aus dem Index.</li>
       </ul>
+      <h3>Zur zitierten Stelle springen und im Eintrag suchen</h3>
+      <p>Öffnen Sie einen Eintrag über eine Quelle im Chat, springt der Web Viewer zu dem Abschnitt, auf den sich die Antwort stützt, und hebt ihn hervor – auch in langen Wikiseiten und Kommentarverläufen. Mit <span class="ui">Im Dokument suchen</span> (Lupe oder <kbd>Strg</kbd> + <kbd>F</kbd>) durchsuchen Sie den Eintrag selbst: Codena markiert alle Treffer, zeigt die Position („2 von 3“) und blättert mit den Pfeilen oder <kbd>Enter</kbd> zum nächsten Treffer.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/web-suche.webp" width="1920" height="696" alt="Suche im Web Viewer mit markierten Treffern" loading="lazy"><figcaption>Suche im Eintrag: alle Treffer markiert, der aktuelle hervorgehoben, mit Position und Blättern.</figcaption></figure>
+      <h3>Topics am Eintrag</h3>
+      <p>Die Zeile <span class="ui">Topics</span> zeigt, welchen Topics (Kapitel 13) der Eintrag angehört – etwa einem Fachthema oder einem Dokumenttyp. Über <span class="ui">Topic zuordnen</span> ordnen Sie ihn direkt hier zu, ohne den Link Manager zu öffnen. Bei Wikiseiten nimmt <span class="ui">+ Unterseiten</span> den ganzen Seitenbaum darunter mit. Das ersetzt Themenpräfixe im Seitentitel wie „[Arbeitshilfe] …“: Die Einordnung steht am Eintrag und wirkt in Suche, Chat-Filter und Paketen.</p>
+      <figure class="shot" style="max-width:470px"><img src="assets/benutzerhandbuch/topic-zuordnen.webp" width="720" height="426" alt="Auswahl Topic zuordnen" loading="lazy"><figcaption><span class="ui">Topic zuordnen</span> am Eintrag (in Abb. oben die Zeile <span class="ui">Topics</span>): Untertopics eingerückt, <span class="ui">+ Unterseiten</span> für Seitenbäume.</figcaption></figure>
+      <h3>Verknüpfte Einträge und Anhänge</h3>
+      <ul>
+        <li><span class="ui">Verknüpft</span> listet übergeordnete Einträge, Unteraufgaben und verlinkte Tickets aus dem Quellsystem sowie im Link Manager bestätigte Verknüpfungen zu anderen Dokumenten. Ein Klick öffnet den Eintrag im selben Viewer; <span class="ui">Zurück</span> führt wieder zurück.</li>
+        <li>Bei <span class="ui">Anhänge</span> öffnet <span class="ui">Text anzeigen</span> den erschlossenen Text eines Anhangs, etwa eines PDFs an einer Confluence-Seite.</li>
+      </ul>
       <p>Bei GitLab Issues werden vertrauliche Issues und interne Kommentare nicht übernommen.</p>
     </section>
 
@@ -623,7 +658,7 @@
       <h2>Zusammenhänge über Quellgrenzen hinweg erkunden</h2>
       <div class="roles"><span class="role all">Alle</span></div>
       <p class="lede">Der Wissensgraph zeigt Codeobjekte, Dateien, Dokumente und bestätigte Verknüpfungen als Netz.</p>
-      <figure class="shot"><img src="assets/benutzerhandbuch/wissensgraph.webp" width="1920" height="1080" alt="Wissensgraph neben dem Chat" loading="lazy"><figcaption>Wissensgraph mit Filter, Fokus und Details.</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/wissensgraph.webp" width="1920" height="1080" alt="Wissensgraph neben dem Chat" loading="lazy"><figcaption>Übersicht des Wissensgraphen: Gruppen nach Topics und Kopplung, Knoten mit „+N“ und Details zum ausgewählten Knoten.</figcaption></figure>
       <ul>
         <li><b>Fokus</b>: Das fokussierte Objekt wird mit seinen Verbindungen hervorgehoben. Ein ausgewählter Knoten zeigt seine Details und lässt sich als neuer Fokus in den Arbeitsraum übernehmen.</li>
         <li><b>„+N“ an einem Knoten</b>: So viele Verbindungen sind noch nicht geladen. Ein Klick lädt sie an Ort und Stelle nach.</li>
@@ -655,7 +690,7 @@
       <h2>Ebenen um einen Startpunkt aufspannen</h2>
       <div class="roles"><span class="role all">Alle</span></div>
       <p class="lede">Die Abhängigkeiten-View ordnet alles, was ein Startpunkt nutzt – oder was ihn nutzt – in Ebenen an.</p>
-      <figure class="shot"><img src="assets/benutzerhandbuch/abhaengigkeiten.webp" width="1920" height="1080" alt="Abhängigkeiten-View" loading="lazy"><figcaption>Abhängigkeiten-View mit Schaltern für Kontrollfluss, Daten, Einbindungen und Tests.</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/abhaengigkeiten.webp" width="1920" height="1080" alt="Abhängigkeiten-View" loading="lazy"><figcaption>Abhängigkeiten-View ab einem Programm: eingebundene Copybooks und Datenzugriffe in Ebenen, mit Schaltern für Kontrollfluss, Daten, Einbindungen und Tests.</figcaption></figure>
       <ul>
         <li><b>Richtung</b>: abwärts (was nutzt der Startpunkt?) oder aufwärts (wer nutzt ihn?); Anordnung untereinander oder nebeneinander.</li>
         <li><b>Beziehungsarten</b>: Kontrollfluss, Daten, Einbindungen (z. B. Copybooks) und Tests lassen sich getrennt zu- und abschalten.</li>
@@ -681,8 +716,17 @@
       <h3>Analyse-Arbeitsfläche: Menge A gegen Menge B</h3>
       <p>Über <span class="ui">Analyse einrichten</span> (Start-Symbol im Kopf des Link Managers) öffnet sich eine bildschirmbreite Arbeitsfläche. Sie stellen zwei Mengen gegeneinander, die Sie aus Filtern zusammensetzen – Objekttyp je Sprache, Repository, Wissensquelle – oder aus einzeln gesuchten Objekten. Beide Mengen dürfen auch leer beginnen. Ein Budget (1 bis 5.000 Elemente) begrenzt den Umfang eines Laufs. Codena prüft dann gezielt, welche Elemente der einen Menge zu denen der anderen gehören, und legt die Treffer als Vorschläge ab.</p>
       <p>Typische Fragen: „Welche Programme gehören zu diesem Fachkonzept?“, „Welche Confluence-Seiten beschreiben diese Klassen?“.</p>
+      <h3>Dem Arbeitsraum folgen</h3>
+      <p>Ist im Arbeitsraum ein Objekt ausgewählt, zeigt der Link Manager <span class="ui">Nur Verknüpfungen von …</span> diesem Objekt. Mit <span class="ui">Abkoppeln</span> sehen Sie wieder alle Verknüpfungen des Projekts, mit <span class="ui">An Auswahl koppeln</span> folgt die Liste erneut dem jeweils fokussierten Objekt.</p>
       <h3>Topics</h3>
-      <p>Im Reiter <span class="ui">Topics</span> fassen Sie zusammengehörige Projekte, Codeobjekte, Dokumente und Wissensquellen unter einem fachlichen Thema zusammen, etwa „Rechnungslauf“ oder „Benutzerverwaltung“. Ein Topic hat einen Namen, eine optionale Beschreibung und beliebig viele Knoten, die Sie über <span class="ui">Node hinzufügen</span> suchen und zuordnen. Topics strukturieren den Wissensgraphen und haben dort Vorrang vor der automatischen Gruppierung.</p>
+      <p>Im Reiter <span class="ui">Topics</span> fassen Sie zusammengehörige Projekte, Codeobjekte, Dokumente und Wissensquellen unter einem fachlichen Thema zusammen, etwa „Rechnungslauf“ oder „Benutzerverwaltung“. Ein Topic hat einen Namen, eine optionale Beschreibung und beliebig viele Knoten.</p>
+      <ul>
+        <li><b>Hierarchie</b>: Über <span class="ui">Übergeordnetes Topic</span> ordnen Sie ein Topic unter, etwa „Zahlungsverkehr › Transaktionsbuchung“. Die Liste links zeigt die Hierarchie eingerückt mit der Zahl der Knoten. Wer nach einem Topic filtert, erhält immer auch seine Untertopics.</li>
+        <li><b>Knoten hinzufügen</b>: <span class="ui">Node hinzufügen</span> sucht über alle Arten zugleich – Programm, Paragraph, Klasse, Datei, Wikiseite oder Quelle – und zeigt Typ, Datei und Zeile. Die Reiter <span class="ui">Projekt</span>, <span class="ui">Code-Entity</span>, <span class="ui">Dokument</span> und <span class="ui">Wissensquelle</span> grenzen die Suche ein. Bei sehr vielen Treffern nennt Codena, wie viele weitere es gibt; fassen Sie die Suche dann genauer.</li>
+        <li><b>Klassifizierung</b>: Topics dienen zugleich als Dokumenttyp. Legen Sie etwa „Dokumenttyp › Arbeitshilfe“ und „Dokumenttyp › Norm“ an und ordnen Sie Seiten oder ganze Seitenbäume zu. Der Chat sieht den Typ an jedem gefundenen Abschnitt.</li>
+        <li><b>Wirkung</b>: Topics strukturieren den Wissensgraphen und haben dort Vorrang vor der automatischen Gruppierung. Sie grenzen Fragen im Chat ein (Kapitel 6), dienen als <b>Pakete</b> für Chats und gespeicherte Abfragen und erscheinen am Eintrag im Web Viewer (Kapitel 9).</li>
+      </ul>
+      <figure class="shot" style="max-width:540px"><img src="assets/benutzerhandbuch/topic-node.webp" width="1710" height="1860" alt="Topics im Link Manager mit Node hinzufügen" loading="lazy"><figcaption>Topic-Hierarchie links; rechts das Topic „Transaktionsbuchung“ mit drei Programmen und darunter <span class="ui">Node hinzufügen</span> mit Suche über alle Arten, Typ, Datei und Zeile.</figcaption></figure>
     </section>
 
     <section class="chapter" id="erkenntnisse">
@@ -730,7 +774,7 @@
           </ul>
           <p>Für eigene Aktionen erhalten Sie keinen Hinweis. Das Öffnen eines Hinweises markiert ihn als gelesen; <span class="ui">Hinweise als gelesen markieren</span> bestätigt alle. Codena aktualisiert die Liste jede Minute, solange die Anwendung sichtbar ist. Hinweise werden nur in Codena angezeigt, nicht per E-Mail verschickt.</p>
         </div>
-        <figure class="shot"><img src="assets/benutzerhandbuch/hinweise.webp" width="820" height="400" alt="Meine Hinweise" loading="lazy"><figcaption>Meine Hinweise (hier ohne offene Einträge).</figcaption></figure>
+        <figure class="shot" style="max-width:620px"><img src="assets/benutzerhandbuch/hinweise.webp" width="960" height="316" alt="Meine Hinweise" loading="lazy"><figcaption>Meine Hinweise (hier ohne offene Einträge).</figcaption></figure>
       </div>
     </section>
 
@@ -739,7 +783,7 @@
       <h2>Eine Änderung untersuchen, bevor sie gemacht wird</h2>
       <div class="roles"><span class="role all">Alle</span></div>
       <p class="lede">Das Änderungspaket fasst für ein geplantes Vorhaben zusammen, welche Codeobjekte, Dokumente, Erkenntnisse und Testergebnisse betroffen sind – begrenzt und mit Belegen.</p>
-      <figure class="shot narrow"><img src="assets/benutzerhandbuch/aenderungspaket.webp" width="1120" height="607" alt="Dialog Änderung untersuchen" loading="lazy"><figcaption>Dialog „Änderung untersuchen“ für ein Programm.</figcaption></figure>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/aenderungspaket.webp" width="1920" height="1702" alt="Dialog Änderung untersuchen" loading="lazy"><figcaption>Dialog „Änderung untersuchen“ mit Ergebnis: Umfangshinweis, beschriebenes Vorhaben, CI-Ergebnisse zum Commit und betroffene Code-Elemente mit Fundstelle und Prüfstatus.</figcaption></figure>
       <ol class="steps">
         <li>Öffnen Sie im Code-Viewer ein Programm, eine Klasse oder Datei und wählen Sie <span class="ui">Änderung untersuchen</span>.</li>
         <li>Beschreiben Sie unter <span class="ui">Was soll geändert werden?</span> die geplante Verhaltens- oder Datenänderung und den erwarteten Effekt. Die Beschreibung hält den Anlass fest; Beziehungen und Belege stammen aus dem Index.</li>
@@ -767,7 +811,7 @@
             <li>Mit dem × entfernen Sie einen Eintrag aus dem Job-Center.</li>
           </ul>
         </div>
-        <figure class="shot"><img src="assets/benutzerhandbuch/job-center.webp" width="820" height="720" alt="Job-Center" loading="lazy"><figcaption>Job-Center mit abgeschlossenen Verknüpfungs- und Sync-Läufen.</figcaption></figure>
+        <figure class="shot" style="max-width:600px"><img src="assets/benutzerhandbuch/job-center.webp" width="1040" height="1272" alt="Job-Center" loading="lazy"><figcaption>Job-Center mit abgeschlossenen Verknüpfungs- und Sync-Läufen.</figcaption></figure>
       </div>
     </section>
 
@@ -776,7 +820,7 @@
       <h2>Code- und Wissenssuche aus der Entwicklungsumgebung</h2>
       <div class="roles"><span class="role all">Alle</span></div>
       <p class="lede">Codena stellt einen lesenden MCP-Zugang bereit (Model Context Protocol). KI-Assistenten in IDEs wie VS Code, Continue oder Cursor können damit Codena-Wissen abfragen – mit Ihren aktuellen Projektberechtigungen.</p>
-      <figure class="shot"><img src="assets/benutzerhandbuch/ide-mcp.webp" width="1592" height="320" alt="Persönliches MCP-Token erstellen" loading="lazy"><figcaption>Konfigurationsdialog unter IDE / MCP: Server-Adresse und persönliches Token.</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/ide-mcp.webp" width="1920" height="578" alt="Persönliches MCP-Token erstellen" loading="lazy"><figcaption>Konfigurationsdialog unter IDE / MCP: Server-Adresse und persönliches Token.</figcaption></figure>
       <ol class="steps">
         <li>Öffnen Sie den Konfigurationsdialog unter <span class="ui">IDE / MCP</span>. Dort steht die <span class="ui">Server-Adresse</span> Ihrer Instanz (Form: <code>https://&lt;codena-adresse&gt;/mcp</code>).</li>
         <li>Geben Sie dem Token einen Namen (z. B. „Meine IDE“), wählen Sie die Gültigkeit (7, 30 oder 90 Tage) und klicken Sie <span class="ui">Token erstellen</span>.</li>
@@ -798,7 +842,7 @@
       <h2>Projekte anlegen, Mitglieder und Rollen</h2>
       <div class="roles"><span class="role padmin">Projekt-Admin</span><span class="role admin">Administrator</span></div>
       <p class="lede">Projekte verwalten Sie im Konfigurationsdialog unter <span class="ui">Projekte</span>. Jedes Projekt zeigt seine Mitglieder mit Rolle und die verknüpften Wissensquellen.</p>
-      <figure class="shot"><img src="assets/benutzerhandbuch/projekte.webp" width="1920" height="1080" alt="Projektliste im Konfigurationsdialog" loading="lazy"><figcaption>Aktive Projekte mit verknüpften Wissensquellen und Aktionen.</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/projekte.webp" width="1920" height="804" alt="Projektliste im Konfigurationsdialog" loading="lazy"><figcaption>Aktive Projekte mit verknüpften Wissensquellen und Aktionen.</figcaption></figure>
       <h3>Projekt anlegen</h3>
       <div class="pair">
         <ol class="steps">
@@ -836,24 +880,24 @@
       <h2>Code, Tickets, Wikis und Dokumente verbinden</h2>
       <div class="roles"><span class="role padmin">Projekt-Admin</span><span class="role admin">Administrator</span></div>
       <p class="lede">Wissensquellen verwalten Sie im Konfigurationsdialog unter <span class="ui">Wissensquellen</span>. Oben zeigt das Quellen-Netzwerk, welche Quellen mit dem Projekt verbunden sind; darunter stehen die verbundenen Datenquellen mit Status und Kennzahlen.</p>
-      <figure class="shot"><img src="assets/benutzerhandbuch/wissensquellen.webp" width="1920" height="1080" alt="Wissensquellen im Konfigurationsdialog" loading="lazy"><figcaption>Konfigurationsdialog unter Wissensquellen: Quellen-Netzwerk und eine verbundene Git-Quelle mit Kennzahlen.</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/wissensquellen.webp" width="1920" height="1341" alt="Wissensquellen im Konfigurationsdialog" loading="lazy"><figcaption>Konfigurationsdialog unter Wissensquellen: Quellen-Netzwerk und eine verbundene Git-Quelle mit Kennzahlen.</figcaption></figure>
       <h3>Neue Wissensquelle anbinden</h3>
       <p>Unter <span class="ui">Neue Wissensquelle anbinden</span> wählen Sie den Quelltyp. Ein Dialog fragt die nötigen Angaben ab und prüft die Verbindung, bevor der erste Sync startet.</p>
-      <figure class="shot"><img src="assets/benutzerhandbuch/quelle-neu.webp" width="1592" height="400" alt="Kacheln der Quelltypen" loading="lazy"><figcaption>Verfügbare Quelltypen.</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/quelle-neu.webp" width="1920" height="636" alt="Kacheln der Quelltypen" loading="lazy"><figcaption>Verfügbare Quelltypen.</figcaption></figure>
       <table>
         <thead><tr><th>Quelltyp</th><th>Was wird eingelesen</th><th>Angaben</th></tr></thead>
         <tbody>
           <tr><td>Git</td><td class="wrap">Code-Repositories aus GitHub, GitLab (auch selbst gehostet), Bitbucket oder anderen Git-Servern; Code, Copybooks, JCL, Java, Maven-POMs, Markdown und weitere Dateien.</td><td class="wrap">Repository-URL, Branch, Zugangstoken (bei privaten Repositories). Ein Setup-Assistent führt durch die Angaben.</td></tr>
           <tr><td>GitLab Issues</td><td class="wrap">Issues eines GitLab-Projekts samt Kommentaren. Vertrauliche Issues sowie interne und vertrauliche Kommentare werden ausgeschlossen.</td><td class="wrap">GitLab-Adresse (auch selbst gehostet), Projekt, Token.</td></tr>
           <tr><td>Confluence</td><td class="wrap">Seiten und Anhänge (bis 20 MiB je Anhang) eines oder mehrerer Bereiche mit Seitenbaum.</td><td class="wrap">Confluence-Adresse, Zugangsdaten, optional Bereiche (Spaces, kommagetrennt).</td></tr>
-          <tr><td>Jira Software</td><td class="wrap">Tickets, Epics und Kommentare eines Projekts.</td><td class="wrap">Jira-Adresse, Zugangsdaten, optional Projekt-Keys (kommagetrennt).</td></tr>
+          <tr><td>Jira Software</td><td class="wrap">Tickets, Epics und Kommentare eines oder mehrerer Projekte.</td><td class="wrap">Jira-Adresse, Zugangsdaten, Projekt-Keys (kommagetrennt). Mit <code>ALL</code> liest Codena projektübergreifend nur Tickets, die in den letzten 30 Tagen angelegt wurden – für vollständige Bestände bitte die Keys angeben.</td></tr>
           <tr><td>Lokale Dokumente</td><td class="wrap">Hochgeladene Dateien: PDF, Word, Excel, PowerPoint, OpenDocument, HTML, CSV, Text und Markdown.</td><td class="wrap">Dateien per Upload (bis 100 MB je Datei, Voreinstellung).</td></tr>
           <tr><td>Ordner verbinden</td><td class="wrap">Ein Netzlaufwerk oder Ordner wird stündlich auf neue, geänderte und gelöschte Dateien geprüft. Formate wie bei lokalen Dokumenten, zusätzlich ältere Word-Dateien (<code>.doc</code>) und RTF; gescannte PDFs per Texterkennung.</td><td class="wrap">Anzeigename und Ordner. <span class="ui">Ordner durchsuchen</span> listet die freigegebenen Unterordner. Die IT stellt den Ordner nur lesend bereit.</td></tr>
         </tbody>
       </table>
-      <p>Interne Zertifizierungsstellen für Confluence, Jira oder Git-Server richtet der IT-Betrieb zentral ein (Kapitel 31). Für Tests lässt sich die Zertifikatsprüfung im Quellendialog abschalten – im Produktivbetrieb bitte nicht.</p>
+      <p>Interne Zertifizierungsstellen für Confluence, Jira oder Git-Server richtet der IT-Betrieb zentral ein (Kapitel 32). Für Tests lässt sich die Zertifikatsprüfung im Quellendialog abschalten – im Produktivbetrieb bitte nicht.</p>
       <h3>Eine verbundene Quelle pflegen</h3>
-      <figure class="shot narrow"><img src="assets/benutzerhandbuch/preflight.webp" width="1120" height="972" alt="Preflight einer Git-Quelle" loading="lazy"><figcaption>Preflight einer Quelle: wie vollständig sie gelesen wurde und wo die Analyse hakt (Kapitel 21).</figcaption></figure>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/preflight.webp" width="1920" height="1579" alt="Preflight einer Git-Quelle" loading="lazy"><figcaption>Preflight einer Quelle: wie vollständig sie gelesen wurde und wo die Analyse hakt (Kapitel 21).</figcaption></figure>
       <table>
         <thead><tr><th>Element</th><th>Bedeutung</th></tr></thead>
         <tbody>
@@ -863,7 +907,7 @@
           <tr><td>Intervall</td><td class="wrap"><i>Stündlich</i>, <i>Alle 6 Std</i>, <i>Täglich</i> oder <i>Nur manuell</i>.</td></tr>
           <tr><td>Buildprofil und Preflight</td><td class="wrap">Prüfbericht und Einstellungen für die Code-Analyse (Kapitel 21).</td></tr>
           <tr><td>Synchronisieren</td><td class="wrap"><span class="ui">Delta Sync</span>: liest nur Änderungen seit dem letzten Lauf ein.</td></tr>
-          <tr><td>Neu indizieren</td><td class="wrap">Nur Administration: liest die Quelle mit dem aktiven Embedding-Modell vollständig neu ein. Der bisherige Stand bleibt bis zum Ende des Laufs nutzbar.</td></tr>
+          <tr><td>Neu indizieren</td><td class="wrap">Nur Administration: liest die Quelle mit dem aktiven Embedding-Modell vollständig neu ein – für jeden Quelltyp, auch Tickets, Wikis und Ordner. Der bisherige Stand bleibt bis zum Ende des Laufs nutzbar. Nötig etwa, wenn nach einem Update neue Filterwerte (Kapitel 6) erst nach einem vollständigen Lauf erscheinen.</td></tr>
           <tr><td>Anpinnen</td><td class="wrap">Zeigt die Quelle mit Dateibaum in Ihrer Seitenleiste (bis zu vier).</td></tr>
           <tr><td>Löschen</td><td class="wrap">Entfernt die Quelle und ihren Index nach Bestätigung.</td></tr>
         </tbody>
@@ -885,7 +929,7 @@
       </ul>
       <p>Dateien, die nicht vollständig analysiert werden können, landen nicht im Nichts: Sie bleiben als Text durchsuchbar und werden als <i>teilweise</i> ausgewiesen.</p>
       <h3>Buildprofil</h3>
-      <figure class="shot narrow"><img src="assets/benutzerhandbuch/buildprofil.webp" width="1120" height="972" alt="Buildprofil einer Git-Quelle" loading="lazy"><figcaption>Buildprofil: Compiler, Quelltext, Copybooks und bedingte Kompilierung.</figcaption></figure>
+      <figure class="shot narrow"><img src="assets/benutzerhandbuch/buildprofil.webp" width="1920" height="1579" alt="Buildprofil einer Git-Quelle" loading="lazy"><figcaption>Buildprofil: Compiler, Quelltext, Copybooks und bedingte Kompilierung.</figcaption></figure>
       <table>
         <thead><tr><th>Feld</th><th>Bedeutung</th></tr></thead>
         <tbody>
@@ -954,7 +998,7 @@
         </tbody>
       </table>
       <h3>Nutzer verwalten</h3>
-      <figure class="shot"><img src="assets/benutzerhandbuch/nutzer.webp" width="1592" height="200" alt="Nutzerliste" loading="lazy"><figcaption>Konfigurationsdialog unter Nutzer.</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/nutzer.webp" width="1920" height="1111" alt="Nutzerliste" loading="lazy"><figcaption>Konfigurationsdialog unter Nutzer.</figcaption></figure>
       <ul>
         <li><span class="ui">Nutzer hinzufügen</span> legt ein lokales Konto mit Benutzername, E-Mail, Rolle und Startpasswort an.</li>
         <li>Die Rolle ändern Sie direkt in der Liste (Administrator oder Nutzer).</li>
@@ -963,7 +1007,7 @@
         <li>Der erste Administrator wird bei der Installation angelegt.</li>
       </ul>
       <h3>Teams</h3>
-      <figure class="shot"><img src="assets/benutzerhandbuch/teams.webp" width="1592" height="240" alt="Teamliste" loading="lazy"><figcaption>Konfigurationsdialog unter Teams.</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/teams.webp" width="1920" height="685" alt="Teamliste" loading="lazy"><figcaption>Konfigurationsdialog unter Teams.</figcaption></figure>
       <p>Unter <span class="ui">Teams</span> legen Sie Teams an, benennen sie um, verwalten ihre Mitglieder und löschen sie. Projekte gehören zu einem Team; Teammitglieder können Zugriff auf dessen Projekte beantragen.</p>
     </section>
 
@@ -972,7 +1016,7 @@
       <h2>Anmeldung über den Identity Provider des Unternehmens</h2>
       <div class="roles"><span class="role admin">Administrator</span><span class="role it">IT-Betrieb</span></div>
       <p class="lede">Codena unterstützt Single Sign-On per OpenID Connect (OIDC), etwa mit Keycloak, Microsoft Entra ID, Okta oder Authentik. SSO ist ein zweiter Anmeldeweg neben dem lokalen Passwort-Login.</p>
-      <figure class="shot"><img src="assets/benutzerhandbuch/sso.webp" width="1920" height="1080" alt="System und SSO" loading="lazy"><figcaption>Konfigurationsdialog unter System &amp; SSO: Status, OIDC-Konfiguration, Rollen- und Team-Zuordnung.</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/sso.webp" width="1920" height="1325" alt="System und SSO" loading="lazy"><figcaption>Konfigurationsdialog unter System &amp; SSO: Status, OIDC-Konfiguration, Rollen- und Team-Zuordnung.</figcaption></figure>
       <h3>Einrichten</h3>
       <ol class="steps">
         <li>Im Identity Provider einen Client für Codena registrieren. Als erlaubte Redirect-URI genau <code>&lt;API_URL&gt;/auth/oidc/callback</code> eintragen. Die Adresse zeigt der Konfigurationsdialog unter System &amp; SSO zum Kopieren an.</li>
@@ -988,13 +1032,15 @@
       <h2>Sprachmodelle und Embeddings verwalten</h2>
       <div class="roles"><span class="role admin">Administrator</span></div>
       <p class="lede">Codena trennt das Sprachmodell für Chat und Analyse vom Embedding-Modell für Suche und Import. Beide verwalten Sie im Konfigurationsdialog unter <span class="ui">AI-Parameter</span>.</p>
-      <figure class="shot"><img src="assets/benutzerhandbuch/ki-profile.webp" width="1920" height="1080" alt="KI-Modellprofile" loading="lazy"><figcaption>KI-Modellprofile mit geprüften Fähigkeiten und das aktive Embedding-Profil.</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/ki-profile.webp" width="1920" height="1218" alt="KI-Modellprofile" loading="lazy"><figcaption>KI-Modellprofile mit geprüften Fähigkeiten und das aktive Embedding-Profil.</figcaption></figure>
       <h3>KI-Modellprofile</h3>
       <ul>
         <li><span class="ui">Profil hinzufügen</span> legt ein Profil an: Name, Art des Endpunkts (lokales Ollama oder interner OpenAI-kompatibler Modellserver, z. B. vLLM), Adresse, Modell und Kontextgröße.</li>
         <li>Mehrere Profile können parallel bestehen; Nutzer wählen im Chat per Auswahlliste. Ein Profil ist aktiv (Haken) und gilt als Standard.</li>
         <li><span class="ui">Fähigkeiten prüfen</span> testet, ob das Modell <i>Werkzeuge</i> aufruft, <i>Argumente</i> korrekt übergibt, <i>Ergebnisse nutzt</i>, <i>Streaming</i> beherrscht und sein <i>Denken getrennt</i> ausgibt bzw. eine <i>Denkzusammenfassung</i> liefert. Chat und Profil nutzen dieses Ergebnis als gemeinsamen Vertrag.</li>
         <li>Das Stecker-Symbol testet die Verbindung, der Stift bearbeitet das Profil.</li>
+        <li><b>Kontextgröße</b>: Sie bestimmt, wie viel Gespräch, Belege und Werkzeugergebnisse das Modell auf einmal sieht. Lange Gespräche fasst Codena automatisch zusammen; passt ein Werkzeugergebnis nicht mehr hinein, wird es gekürzt und die Antwort zeigt „gekürzt (Kontextfenster)“ mit Details in den Arbeitsschritten.</li>
+        <li><b>Parallele Anfragen</b> (2 bis 256): wie viele Anfragen Codena gleichzeitig an diesen Modellserver schickt. Leer gilt der Standard der Installation (<code>INFERENCE_MAX_CONCURRENCY</code>, voreingestellt 4). Den Wert an die Kapazität des Servers anpassen – etwa 3 für einen GPU-Server mit Qwen3-Coder 30B und 64k Kontext.</li>
       </ul>
       <table>
         <thead><tr><th>Empfehlung</th><th>Modell</th><th>Hinweis</th></tr></thead>
@@ -1013,7 +1059,7 @@
       <div class="eyebrow">27 · Logs, Status und Diagnose</div>
       <h2>Zustand des Systems prüfen</h2>
       <div class="roles"><span class="role admin">Administrator</span></div>
-      <figure class="shot"><img src="assets/benutzerhandbuch/status.webp" width="1592" height="95" alt="Systemstatus" loading="lazy"><figcaption>Systemumgebung &amp; Status und Diagnose-Bundle.</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/status.webp" width="1920" height="1355" alt="Systemstatus" loading="lazy"><figcaption>Systemumgebung &amp; Status und Diagnose-Bundle.</figcaption></figure>
       <ul>
         <li><b>Systemumgebung &amp; Status</b> zeigt, ob Backend-API, PostgreSQL, Redis/Valkey und der Modellserver erreichbar sind.</li>
         <li><b>Indizierungs-Logs der Wissensquellen</b>: Für jede Quelle sehen Sie Status und letzten Sync sowie das vollständige Protokoll des Laufs mit Hinweisen zu übersprungenen Dateien. Das Log lässt sich kopieren und aktualisieren.</li>
@@ -1027,7 +1073,7 @@
       <div class="eyebrow">28 · Evaluation</div>
       <h2>Qualität der Antworten verbessern</h2>
       <div class="roles"><span class="role admin">Administrator</span></div>
-      <figure class="shot"><img src="assets/benutzerhandbuch/evaluation.webp" width="1920" height="1080" alt="Evaluation" loading="lazy"><figcaption>Konfigurationsdialog unter Evaluation.</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/evaluation.webp" width="1920" height="1001" alt="Evaluation" loading="lazy"><figcaption>Konfigurationsdialog unter Evaluation.</figcaption></figure>
       <ul>
         <li><b>Negativ bewertete Chat-Antworten</b>: Alle Antworten mit Daumen runter, jeweils mit Frage, Antwort, Grund, Kommentar, zitierten Quellen und Modell. Suche und Filter helfen, wiederkehrende Probleme zu erkennen – etwa fehlende Wissensquellen oder unklare Kontext-Notizen.</li>
         <li><b>Feedback-Diagnosedaten für den Support</b>: Standardmäßig deaktiviert. Eingeschaltet erfasst Codena bei künftigen negativen Bewertungen lokal Frage, Antwort, zitierte Quellen und Modellinformationen – keine vollständigen Verläufe. Ein zweiter Schalter erlaubt Administratoren einen manuellen Support-Export als Download; automatisch übertragen wird nichts. Aufbewahrungsdauer (Tage) und <span class="ui">Alle Diagnosedaten löschen</span> sind einstellbar.</li>
@@ -1038,7 +1084,7 @@
       <div class="eyebrow">29 · Layout &amp; Design</div>
       <h2>Darstellung und Arbeitsbereich einstellen</h2>
       <div class="roles"><span class="role all">Alle</span></div>
-      <figure class="shot"><img src="assets/benutzerhandbuch/layout.webp" width="1920" height="1080" alt="Layout und Design" loading="lazy"><figcaption>Konfigurationsdialog unter Layout &amp; Design.</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/layout.webp" width="1920" height="1355" alt="Layout und Design" loading="lazy"><figcaption>Konfigurationsdialog unter Layout &amp; Design.</figcaption></figure>
       <ul>
         <li><b>Farbschema</b>: Dunkel oder Hell.</li>
         <li><b>Sprache</b> der Oberfläche: Deutsch oder Englisch.</li>
@@ -1051,7 +1097,7 @@
       <div class="eyebrow">30 · Corporate Branding</div>
       <h2>Codena im Erscheinungsbild Ihres Unternehmens</h2>
       <div class="roles"><span class="role admin">Administrator</span></div>
-      <figure class="shot"><img src="assets/benutzerhandbuch/corporate.webp" width="1920" height="1080" alt="Corporate Branding" loading="lazy"><figcaption>Konfigurationsdialog unter Corporate mit Vorschau der Anmeldeseite.</figcaption></figure>
+      <figure class="shot"><img src="assets/benutzerhandbuch/corporate.webp" width="1920" height="1355" alt="Corporate Branding" loading="lazy"><figcaption>Konfigurationsdialog unter Corporate mit Vorschau der Anmeldeseite.</figcaption></figure>
       <p>Unter <span class="ui">Corporate</span> pflegen Administratoren das Kundenbranding an festen Plätzen:</p>
       <ul>
         <li><b>Unternehmensname</b> – erscheint in der Seitenleiste und auf der Anmeldeseite.</li>
@@ -1062,8 +1108,33 @@
       <p>Codena-Zeichen, Markenverlauf, Schrift und Layout bleiben fest, damit Bedienung und Lesbarkeit unverändert bleiben.</p>
     </section>
 
+    <section class="chapter" id="lizenz">
+      <div class="eyebrow">31 · Lizenz</div>
+      <h2>Lizenzstatus prüfen und Lizenzdatei einspielen</h2>
+      <div class="roles"><span class="role admin">Administrator</span></div>
+      <p class="lede">Test- und Pilotinstallationen laufen mit einer zeitlich begrenzten Lizenz. Den Stand sehen Administratoren im Konfigurationsdialog unter <span class="ui">Lizenz</span>; dort wird auch eine neue Lizenzdatei eingespielt.</p>
+      <figure class="shot"><img src="assets/benutzerhandbuch/lizenz.webp" width="1920" height="795" alt="Lizenz im Konfigurationsdialog" loading="lazy"><figcaption>Konfigurationsdialog unter Lizenz: Status mit Kunde, Art und Laufzeit, darunter das Einspielen einer Lizenzdatei. Hier eine Installation ohne Lizenzpflicht.</figcaption></figure>
+      <h3>Status</h3>
+      <p>Der Status nennt <span class="ui">Kunde</span>, <span class="ui">Art</span> (Testlizenz oder Volllizenz), <span class="ui">Gültig ab</span> und <span class="ui">Gültig bis</span>, die <span class="ui">Nachfrist (Tage)</span>, wann die Datei eingespielt wurde, und die <span class="ui">Lizenz-ID</span>, die Sie bei Rückfragen angeben.</p>
+      <table>
+        <thead><tr><th>Status</th><th>Bedeutung</th></tr></thead>
+        <tbody>
+          <tr><td>Gültig</td><td class="wrap">Normaler Betrieb.</td></tr>
+          <tr><td>Läuft bald ab</td><td class="wrap">In den letzten 14 Tagen erscheint unten ein Hinweis „noch N Tage“, der sich je Sitzung ausblenden lässt.</td></tr>
+          <tr><td>Abgelaufen – Nachfrist</td><td class="wrap">Nach dem letzten gültigen Tag läuft Codena für die Nachfrist (üblich 7 Tage) mit vollem Umfang weiter; ein roter Hinweis bleibt sichtbar.</td></tr>
+          <tr><td>Abgelaufen, Keine Lizenz, Ungültig, Noch nicht gültig</td><td class="wrap">Codena ist gesperrt (siehe unten).</td></tr>
+          <tr><td>Systemuhr zurückgestellt</td><td class="wrap">Die Uhr des Servers liegt deutlich vor einem bereits erreichten Zeitpunkt. Codena sperrt, bis die Uhr stimmt.</td></tr>
+          <tr><td>Ohne Lizenz</td><td class="wrap">Installation ohne Lizenzpflicht; es gilt keine Laufzeit.</td></tr>
+        </tbody>
+      </table>
+      <h3>Lizenzdatei einspielen</h3>
+      <p>Die Lizenzdatei (<code>.lic</code>) erhalten Sie von Codena. Wählen Sie unter <span class="ui">Lizenzdatei einspielen</span> die Schaltfläche <span class="ui">Lizenzdatei wählen</span>. Die neue Datei ersetzt die bisherige sofort; eine Verlängerung braucht weder Neuinstallation noch Neustart.</p>
+      <h3>Wenn Codena gesperrt ist</h3>
+      <p>Statt des Arbeitsraums erscheint die Seite <span class="ui">Codena ist gesperrt</span>. Administratoren spielen dort direkt eine gültige Lizenzdatei ein; alle anderen sehen den Hinweis, sich an die Administration zu wenden. Während der Sperre beantwortet Codena auch über IDE-Zugang und CI-Schnittstelle keine Anfragen, und es laufen keine Syncs. <b>Daten werden nie gelöscht</b>: Nach dem Einspielen einer gültigen Lizenz ist alles wieder da.</p>
+    </section>
+
     <section class="chapter" id="betrieb">
-      <div class="eyebrow">31 · Betrieb</div>
+      <div class="eyebrow">32 · Betrieb</div>
       <h2>Installation, Konfiguration, Sicherung, Updates</h2>
       <div class="roles"><span class="role it">IT-Betrieb</span></div>
       <p class="lede">Codena wird im eigenen Rechenzentrum betrieben und als Docker-Compose-Stack ausgeliefert. Dieses Kapitel gibt den Überblick; die genauen Befehle liefert die Installationsanleitung, die Ihrer Auslieferung beiliegt.</p>
@@ -1224,6 +1295,8 @@ cp .env codena-env-$(date +%F).bak</code></pre>
         <details open><summary>Der Chat meldet, dass kein Sprachmodell verfügbar ist.</summary><p>Es ist kein KI-Profil aktiv oder der Modellserver ist nicht erreichbar. Die Administration prüft unter AI-Parameter das aktive Profil und testet die Verbindung; der Status steht unter Logs &amp; Status. Suche und Ansichten funktionieren auch ohne Sprachmodell.</p></details>
         <details open><summary>Mein IDE-Assistent bekommt keine Verbindung.</summary><p>Prüfen Sie Server-Adresse, den Header <code>Authorization: Bearer …</code> und ob das Token abgelaufen oder widerrufen ist. Läuft Codena hinter einem Reverse Proxy, muss dessen Hostname erlaubt sein (<code>MCP_ALLOWED_HOSTS</code>).</p></details>
         <details open><summary>Ich habe eine Änderung in <code>.env</code> gemacht, aber nichts passiert.</summary><p>Übernehmen Sie Änderungen mit <code>docker compose up -d</code>. Ein <code>docker compose restart</code> liest die Datei nicht neu ein.</p></details>
+        <details open><summary>Statt des Arbeitsraums erscheint „Codena ist gesperrt“.</summary><p>Die Lizenz ist abgelaufen, fehlt oder ist ungültig, oder die Systemuhr des Servers wurde zurückgestellt. Administratoren spielen auf der Sperrseite oder im Konfigurationsdialog unter Lizenz eine gültige Lizenzdatei ein (Kapitel 31); Ihre Daten bleiben in jedem Fall erhalten.</p></details>
+        <details open><summary>Ein Filterwert für Tickets fehlt im Chat.</summary><p>Filterwerte stammen aus dem Index. Quellen, die vor einem Update indiziert wurden, zeigen neue Filter erst nach <span class="ui">Neu indizieren</span> (Kapitel 20). Bei Jira mit <code>ALL</code> sind außerdem nur Tickets der letzten 30 Tage enthalten.</p></details>
         <details open><summary>Wie bekomme ich Hilfe vom Support?</summary><p>Erzeugen Sie zuerst das Diagnose-Bundle (Logs &amp; Status oder auf dem Server) und beschreiben Sie, was Sie getan haben, was Sie erwartet haben und was passiert ist. Starten Sie Dienste erst danach neu.</p></details>
       </div>
     </section>
@@ -1242,13 +1315,16 @@ cp .env codena-env-$(date +%F).bak</code></pre>
         <dt>Embedding</dt><dd>Zahlenvektor, der die Bedeutung eines Textabschnitts für die semantische Suche abbildet.</dd>
         <dt>Evidenz-Modus</dt><dd>Chat-Modus, der Projektinhalte recherchiert und Aussagen streng mit Belegen versieht.</dd>
         <dt>Fixiert / Live</dt><dd>Ob eine Ansicht dem fokussierten Objekt folgt (Live) oder ihren Inhalt behält (Fixiert).</dd>
+        <dt>Gespeicherte Abfrage</dt><dd>Unter einem Titel gespeicherte Chatfrage mit Paket und Topic-Filter, privat oder für das Projekt geteilt und jederzeit neu ausführbar.</dd>
         <dt>Index</dt><dd>Die von Codena aufbereitete, durchsuchbare Fassung aller Wissensquellen.</dd>
+        <dt>Lizenz</dt><dd>Signierte Datei mit Kunde, Laufzeit und Nachfrist; ohne gültige Lizenz sperrt sich eine lizenzpflichtige Installation, ohne Daten zu löschen.</dd>
         <dt>MCP</dt><dd>Model Context Protocol – Schnittstelle, über die KI-Assistenten in IDEs Codena abfragen.</dd>
+        <dt>Paket</dt><dd>Ein Topic, in dem Chats und gespeicherte Abfragen gebündelt werden; der Verlauf lässt sich danach filtern.</dd>
         <dt>Pin</dt><dd>An den Chat übergebene Code-Stelle, auf die sich die nächste Frage bezieht.</dd>
         <dt>Preflight</dt><dd>Prüfbericht, wie vollständig eine Quelle gelesen wurde.</dd>
         <dt>Prüfstatus</dt><dd>Angabe, ob eine Aussage nur indiziert, fachlich geprüft, widersprüchlich oder unvollständig ist.</dd>
         <dt>Quellenstand</dt><dd>Der Commit bzw. Stand einer Quelle, auf den sich ein Beleg bezieht.</dd>
-        <dt>Topic</dt><dd>Fachliches Thema, das Projekte, Codeobjekte, Dokumente und Quellen bündelt.</dd>
+        <dt>Topic</dt><dd>Fachliches Thema oder Dokumenttyp, der Projekte, Codeobjekte, Dokumente und Quellen bündelt; hierarchisch mit Untertopics und als Filter für Chat und Pakete nutzbar.</dd>
         <dt>Vier-Augen-Prinzip</dt><dd>Eine Erkenntnis wird von einer anderen Person freigegeben als der, die sie verfasst oder zuletzt geändert hat.</dd>
       </dl>
     </section>
