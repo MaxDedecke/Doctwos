@@ -1,364 +1,174 @@
-# Codena – priorisierte TODO-Liste
+# Codena – offene Arbeit
 
-Stand: 06.10.2026
+Stand: 08.12.2026
 
-Diese Datei ist die kanonische Liste der noch offenen Arbeit. Die Reihenfolge
-innerhalb einer Priorität ist zugleich die empfohlene Ausführungsreihenfolge.
-`teilweise` bedeutet, dass der verbleibende Abnahmepunkt weiterhin offen ist.
-Erledigte Punkte stehen nicht mehr im aktiven Backlog; ihr Nachweis bleibt in der
-Git-Historie und in den verlinkten Fachunterlagen erhalten.
+Je Punkt steht nur, was noch offen ist. Erledigtes wird gelöscht; der Verlauf liegt in der Git-Historie,
+dauerhafte Entscheidungen stehen in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md). Neue Punkte bekommen die nächste
+freie O-Nummer. Das Pilotmodell ist `qwen3-coder:30b` (E-17); „am Pilotmodell messen“ heißt mit
+`scripts/eval_chat.py` bzw. `scripts/eval_search.py` gegen diesen Stand, mit mehreren Läufen.
 
-**MCP-Sicherheitsprüfung vom 24.09.2026:** Die zwei reproduzierten Befunde zu
-Projektisolation der Wissenssuche und unbeschränkter Call-Flow-Abfrage wurden
-behoben; 27 isolierte Sicherheitsprüfungen sowie 9 MCP-Regressionen bestanden.
+## Reihenfolge
 
-## Reihenfolge der offenen Arbeit (Stand 06.10.2026)
+1. **Lizenz und Sicherheit:** O-390, O-393, O-391, O-392.
+2. **Messung am Pilotmodell:** O-304, O-346/O-347, O-318/O-320/O-322, O-354, O-358, O-279/O-280, O-387.
+3. **Ohne Dritte abschließbar:** O-369, O-349 bis O-351, O-353, O-356, O-186, O-299/O-272/O-302/O-303.
+4. **Braucht Pilotbetrieb oder echte Clients:** O-187/O-259, O-250/O-260 bis O-263, O-251, O-199, O-254, O-258,
+   O-312, O-325, Connector-Reste, lokale Deployments, vLLM.
+5. **Braucht Betreiber, Kunde oder Entscheidung:** Mainframe, On-Prem, P3.
+6. **DRV-Abnahmeschritte:** BS2000-Stichprobe aus rvSystem, DiMa-Dokumenttypen als Topics, `.spch`-Probe,
+   fachliche Messung, Vertragsabbildung: [DRV_ABGLEICH.md](DRV_ABGLEICH.md).
 
-Abgeschlossene Punkte stehen nicht mehr in dieser Datei (siehe „Pflege“); ihr Nachweis liegt in der Git-Historie
-(Commit „docs(todo): abgeschlossene Punkte entfernt, Stand bereinigt“). Verbleibende Punkte sind teilweise
-umgesetzt oder haben einen offenen Abnahmeschritt.
+## P1 – Lizenz und Sicherheit
 
-0. **Als Erstes (ab 07.10.2026) – Lizenz-/Sicherheitsabschluss aus dem SBOM-Scan:** O-388 bis O-392.
-1. **Messung mit einem stärkeren Chatmodell (der lokale `qwen3:8b` liefert nur eine Untergrenze):** O-304, O-346/O-347, O-318/O-322, O-320, O-354, O-358, O-356, O-353 (Rest), O-279/O-280.
-2. **Kleine Abschlüsse ohne Dritte:** O-369, O-349 bis O-351, O-272/O-302, O-303, O-299 (Rest), O-194, O-186 (Benchmark versionieren).
-3. **Braucht den Remote-Endpunkt oder echte Clients:** O-187/O-259, O-250/O-260 bis O-263, O-251, O-199 (Streaming am Ziel-Qwen), O-254 (Betreibergrenzwerte), O-258, O-325 (VS Code im Editor, JetBrains, Eclipse).
-4. **Braucht Betreiber, Kunde oder Entscheidung:** O-117, O-130, O-185, O-274, O-275, O-278, O-289, O-246, O-157, alle Mainframe-Punkte (O-129 bis O-156, O-313, O-329, O-337), On-Prem (O-200–O-215, O-240, O-241, O-226, O-234/O-235), O-333 bis O-335, O-338 bis O-341 (vLLM) und alle P3-Punkte.
-5. **DRV-Abnahmeschritte (03.12.2026):** BS2000-Stichprobe aus rvSystem, DiMa-Dokumenttypen als Topics, `.spch`-Probe, fachliche Messung mit `scripts/eval_chat.py`, Vertragsabbildung: [DRV_ABGLEICH.md](DRV_ABGLEICH.md).
+| ID | Offen | Abnahme |
+|---|---|---|
+| O-390 | Python-Basisimage auf ≥ 3.11.17 (heute 3.11.15) in Backend-, Parser- und Deployer-Dockerfile, `setuptools` aktualisieren (vendored `wheel`, `jaraco.context`, `autocommand` LGPL-3.0). | Rebuild; `scripts/sbom-scan.sh` ohne diese Funde. |
+| O-393 | `mcp-atlassian` so anheben, dass `fastmcp` ≥ 3.2.0 kommt. fastmcp 3 bringt MPL-2.0-Pakete (`orjson`, `pathspec`); vorher Lizenzausnahme in `scripts/license_exceptions_python.json` und [OSS-CLEARING.md](OSS-CLEARING.md) freigeben. | Lizenz-Job und Backend-Tests grün, `grype` ohne fastmcp-Funde. |
+| O-391 | Quellcode-Angebot in `THIRD-PARTY-NOTICES.txt` (`scripts/gen-third-party-notices.sh`) auf alle GPL-/LGPL-Pakete der Basisimages ausweiten, Kontaktadresse eintragen. | Lizenzverantwortlicher. |
+| O-392 | Optional: CI-Job für `scripts/sbom-scan.sh` mit SBOMs als Artefakt. | Entscheidung, ob Funde den Build blockieren. |
 
-## P0 – abgeschlossen (Entwicklung abgeschlossen, Abnahmen laufen begleitend)
+## P1 – Antwortqualität und MCP
 
-| Rang | ID | Ergebnis | Status / Abnahme |
-|---:|---|---|---|
-| 1 | O-272, O-302 | Erkenntnisstatus und Provenienz durchgängig anzeigen; Quellenänderungen erzeugen eine Review-Aufgabe. | **Live im Browser geprüft 03.10.2026 (Entwurf, Status, Freigabe durch zweiten Admin; „outdated“-Übergang nur per Test).** **Umgesetzt, E2E-Abnahme offen.** `draft`, `verified` und `outdated`, Provenienz-Snapshot sowie Hochstufung belegter Erkenntnisse bei Quellenänderung sind implementiert. Widerspruch/Zurückweisung bleiben Bestandteil der fachlichen Abnahme und der Prüflisten-Weiterentwicklung. |
-| 2 | O-303 | Priorisierte Prüfliste für neue Links, widersprüchliche, abgelehnte und veraltete Erkenntnisse bereitstellen. | **Live abgenommen 03.10.2026 (Browser).** **Umgesetzt für Erkenntnisse, E2E-Abnahme offen.** Die Prüfansicht priorisiert „erneut prüfen“, Entwürfe und freigegebene Erkenntnisse; sie nutzt den bestehenden Link-Review-Kontext. Fachlich mit einem Quellenwechsel und zwei Rollen abnehmen. |
-| 3 | O-299 | Workflow „Was macht dieses Element?“ von Frage bis Originalbeleg verbinden. | **Live abgenommen 03.10.2026 (Browser: Chat-Zitate, geführter Prozessschritt, Java-Referenzorte).** **Umgesetzt, fachliche E2E-Abnahme offen.** Chat-Zitate, geführte Code-/Prozessschritte sowie Java-/COBOL-Referenz-Locators öffnen die Originalquelle an der belegten Stelle. Je eine reale Java- und COBOL-Frage vollständig abnehmen. |
-| 4 | O-304 | Produktschnitt mit versionierten Java-/COBOL-Szenarien und Ground Truth messen. | **Messbasis umgesetzt und live gemessen 04.10.2026 (Produktschnitt über REST).** `backend/tests/fixtures/eval_product_scenarios.json` enthält 10 Szenarien: je Arbeitsansicht (Structure, Process, Impact, Knowledge Graph) ein Java- und ein COBOL-Fall plus ein Negativfall je Projekt, mit Quell-Revision (CardDemo `59cc6c2`, Syncope `c550d2f`). Die Ground Truth ist unabhängig aus den Kanten der Datenbank abgeleitet (z. B. 25 bzw. 5 betroffene Objekte im Änderungspaket, gleiche Menge wie die Rückwärts-Suche). `scripts/eval_product_slice.py` (Login per `CODENA_USER`/`CODENA_PASSWORD`) ruft `/entities/{id}/neighbors`, `/process/focus`, `/projects/{id}/change-package` und `/graph/neighborhood` auf und prüft zusätzlich die Ehrlichkeit (Tests/Verantwortung `unknown` ohne Belege, Belegslücken vorhanden) und eine Latenzgrenze von 5 s: 10/10 bestanden, langsamster Fall 309 ms. Mit absichtlich verfälschten Erwartungen schlägt der Lauf fehl (3 von 3 erkannt). `test_eval_product_scenarios.py` sichert die Katalogstruktur. Voraussetzung O-299 bis O-303 ist erfüllt (O-300 am 04.10.2026 fachlich abgenommen). **Offen:** Antwortqualität der Chat-Ansicht je Szenario (braucht ein Chatmodell, siehe O-346/O-347) und die Wiederholung bei Revisionswechsel. **Chat-Seite gemessen 04.10.2026 (6 Fragen, Profil `gpt-6-luna` nur über `llm_profile_id` je Anfrage, aktives Profil unverändert):** `backend/tests/fixtures/eval_chat_cases.json` + `scripts/eval_chat.py` (Checkliste je Frage: erwartete Begriffe, Zitat auf Datei und Zeilen, keine falsche Behauptung). Ergebnis nach den unten genannten Korrekturen 5 von 6: Q2 (J2 REST→Logik: löst `logic.create` auf die Interface-Deklaration `AnyCRUDLogicOp#create` auf und nennt den offenen Rest), Q3 (C1 Kontrollfluss, 7/7), Q4 (C2: 8 aufgelöste und 6 nicht aufgelöste MQ-Copybooks korrekt getrennt), Q5 (C3 SQL) und Q6 (C4 Betragsherkunft über `UNSTRING` → `NUMVAL` → `MOVE`, Zeilen 364/376/885, offene Herkunft der Nachricht benannt) bestehen; Q1 (J1) ist richtig, nennt aber nur die generischen Typen und lässt die Feldtypen `UserDAO`/`UserLogicOp` aus (2 Werkzeugaufrufe, 6 s). Laufzeit 6 bis 35 s, 2 bis 27 Werkzeugaufrufe. **Fund:** Q2 und Q4 endeten zuerst ohne Antwort („Maximale Anzahl von Durchläufen überschritten“, 8 Runden), obwohl Belege vorlagen. Jetzt bekommt der Agent in der letzten Runde keine Werkzeuge mehr und muss aus den abgerufenen Belegen antworten und Offenes benennen (Responses- und Chat-Completions-Pfad; `test_openai_responses_agent_forces_an_answer_when_the_research_budget_is_used_up`). Prüfer-Korrekturen: Zitate werden aus dem Antworttext gelesen statt aus der Quellenliste, die Formulierung „nicht … aufgelöst“ zählt als Lückenhinweis. Offen: Streuung zwischen Läufen (Q4 bestand einmal 6/6, einmal mit anderer Formulierung), lokales Modell und größere Fragenzahl. **Chat-Antwortqualität mit lokalem `qwen3:8b` gemessen 05.10.2026 (`scripts/eval_chat.py --profile 2`, Evidenzmodus, 6 Fragen):** Q2 besteht (4/4), Q1 4/5 (inhaltlich richtig, `UserDAO\|UserLogicOp` nicht genannt), Q3 0/7 (leere Antwort), Q4 3/6, Q5 3/4, Q6 2/5; 12 bis 34 s je Frage, 1 bis 2 Werkzeugaufrufe. Das ist eine Untergrenze eines 8-Milliarden-Modells und nicht mit den OpenAI-Messungen vergleichbar. Befunde: (1) **Q3: leere Antwort** nach zwei Werkzeugaufrufen, ohne erste Token und ohne Hinweis an den Nutzer. (2) **Q4: erfundene Copybooks** (`CICS-UTILITIES.cbl`, `DB2-CONNECT.cbl`, `MQCNV20.cbl`, `MQSERV20.cbl`), obwohl `COPAUA0C` echte `COPY CMQV`, `CMQODV`, `CCPAURQY`, `CCPAURLY`, `CIPAUSMY` enthält. (3) **Q6: falsche Kette** (`PA-RQ-AUTH-DATE` und `5000-PROCESS-AUTH` statt `UNSTRING … INTO WS-TRANSACTION-AMT-AN` und `COMPUTE PA-RQ-TRANSACTION-AMT`), mit echten, aber falsch zugeordneten Zeilen als Zitat. Der Index trägt die richtigen Belege (A-C7a–d, A-C4a), sie kommen nicht in der Antwort an. **Stand 05.10.2026 nach COPY-Liste und Fundstellen im Beweispaket (zwei Läufe, `qwen3:8b`):** 22 und 24 von 31 Prüfpunkte (Ausgangslauf 16, vor diesem Schritt 18 und 20). **Q4 (COPY-Grenzen) 6/6 in beiden Läufen** (vorher 3/6): Alle 8 aufgelösten und alle 8 externen MQ-Copybooks stehen mit Zeile und Datei in der Antwort. **Q6 (Betragsherkunft) 5/5 in beiden Läufen** (vorher 4/5): Kette `UNSTRING` 364, `COMPUTE` 376, `MOVE` 885 mit `Datei:Zeile`. Unverändert schwach: Q3 (Kontrollfluss, 2/7: das Modell ruft `get_repo_entities` und `trace_call_flow` und antwortet nicht), Q5 (schwankt zwischen 1/4 und 4/4) und Q1 (4/5: `UserDAO\|UserLogicOp` fehlt in der Antwort). |
-| 5 | O-312 | Remote-Ollama während langer Imports stabil betreiben: Modellresidenz, Admission und Verbindungsabbrüche beobachten. | **Teilabnahme 28.09.2026:** BGE-M3 ist vollständig im RunPod-VRAM resident; `:latest`-Aliasfehler in der GPU-Erkennung korrigiert und `is_gpu_accelerated('bge-m3')` im Worker mit `True` geprüft. Syncope-BGE-Reindex lief seit 09:34 UTC; letzter bekannter Stand vor der Lesesperre: 3.318/4.648 Dateien. Der Importabschluss und der endgültige Chunk-Stand wurden danach nicht abgefragt. Das 20-Minuten-Ziel war bereits beim bekannten Zwischenstand 2.180/4.648 Dateien und 16.897 Chunks verfehlt. Vier CardDemo-Chats liefen parallel, der Import blieb aktiv. Direkte GPU-Rechenauslastung und Abschlussdurchsatz bleiben offen. CardDemo unverändert. |
-| 6 | O-318 | Quellenkonsistenz vor Chat-Antwort validieren. | **Umgesetzt, Bestandsabnahme offen.** Vor dem finalen SSE-Answer werden Dateizitate und Zeilen gegen den gelieferten Recherchekontext geprüft; explizite Aufrufbehauptungen benötigen eine aufgelöste `trace_call_flow`-Kante. Bei fehlendem Beleg wird eine Index-/Parserlücke statt einer plausiblen Ersatzquelle/-kante ausgegeben. **Messung 04.10.2026:** Die Validierung hielt in 6 Läufen alle Zitate ein (keine Ersatzdatei); eine nicht abgerufene Fundstelle in Q2 wurde als „nicht belegt“ gekennzeichnet statt verlinkt. |
-| 7 | O-320 | COBOL-Dateisuche quellenweit statt verzeichnislokal machen. | **Umgesetzt; offen ist nur die Messung C6 am Zielbestand (braucht ein Chatmodell).** Rekursive Repo-Suche und Listing verwenden dieselben gefilterten, stabil sortierten Pfade. Nach einem Import ist das Scan-Journal maßgeblich für den Projekt-Dateibaum, sodass auch übersprungene/partielle Dateien sichtbar bleiben; vor dem ersten Journal-Eintrag dient der vollständige Worktree als Fallback. C6 am Zielbestand erneut messen. |
-| 8 | O-322 | Eval-Fragen mit Ground-Truth-Datei regressionssichern. | **Umgesetzt; Messung am echten Zielbestand wartet auf ein Chatmodell.** Offline-Ground-Truth-Suite deckt J1–J5 und C1–C6 mit Primärdatei, Zeile, Kante und Ersatzdatei ab. Sie verhindert insbesondere, dass ein fremder Pfad mit gleichem Basename als Quelle durchgeht; die Messung am echten Zielbestand bleibt offen. |
-| 9 | O-346 | Chat-Antworten bei expliziten Codepfaden und Aufrufkanten strikt an tatsächlich gelesene Zeilen und Indexkanten binden. | **Bug erneut bestätigt, Java-Fälle ergänzt (28.09.2026).** Frühere C1/C3/C6-Funde bleiben reproduziert: C1 liefert interne erfundene Kanten nach bloßer Entity-Auflösung; C3 liest weiter `PAUDBUNL.CBL` und beantwortet mit erfundenem SQL aus `COTRTUPC.CBL`, ohne Quellen. Neu: J1 beantwortet Felder aus gelesenen Zeilen, Quellenobjekt zeigt aber nur Zeile 37; J2 hat ein passendes `trace_call_flow`-Resultat, verwirft es final mit `sources=[]`; J4 findet XSLT-Templates, behauptet intern Calls, verwirft die Antwort final ebenfalls mit `sources=[]`. C6 öffnet weiterhin keinen Dateitext. Vor finaler Antwort Originalzeilen/Indexkanten abrufen und belegte Toolresultate zitieren oder präzise als Lücke kennzeichnen. **Update 03.10.2026:** Verworfene Antworten (unbelegte Datei-/Zeilenangabe oder Kante) enden nicht mehr mit `sources=[]`: die von Tools tatsächlich gelesenen Stellen werden als „Tatsächlich gelesene und belegte Code-Stellen“ angehängt und als Quellen aufgelöst (`api/chat.py`, Test in `test_citation_source_resolution.py`). **Live-Fund 03.10.2026 (GPT-Profil, CardDemo, Frage zu `COBSWAIT`):** Die Antwort wurde komplett verworfen, weil neben der belegten Zitation `COBSWAIT.cbl:36` eine nie abgerufene Nebenstelle `WAITSTEP.jcl:26` stand. Dazu: Punkte in Code-Spans (`COBSWAIT.cbl:36`) sind keine Satzgrenze mehr. **Live bestätigt 03.10.2026** (GPT-Profil `gpt-6-luna`, Evidenzmodus, dieselbe Frage): korrekte Antwort mit verlinkten Belegen `COBSWAIT.cbl:38`, `MVSWAIT.asm:20`, `WAITSTEP.jcl:20`. Hinweis zur Testumgebung: Das Profil trug als Embedding-Modell `qwen3-embedding:4b`, das lokal nicht existiert (Index: `bge-m3`, 1024d); auf `bge-m3:latest` korrigiert, danach Profil „Lokales Ollama“ wieder aktiviert. Zitierte Quelltext-Statements (`CALL 'X' USING …`, Code in Backticks) und das bloße Substantiv „Aufruf“ gelten nicht mehr als Kantenbehauptung; die verwerfende Warnung nennt jetzt den auslösenden Satz. Der zweite Live-Lauf scheiterte an der Kantenprüfung: Kanten aus dem Evidenzpaket `answer_context` (`callees`, `callers`, `callee_chain`) und dessen Aufrufer-/Call-Site-Zeilen zählten nicht als Beleg; beides wird jetzt übernommen, und die Kantenprüfung vergleicht ganze Namen statt Teilstrings (`wait` passte in `cobswait`). Jetzt gilt: gibt es mindestens eine belegte Zitation, bleibt der Text erhalten, die unbelegte Stelle wird als „(nicht belegt)“ markiert und nicht verlinkt; sind alle Zitationen unbelegt (Ersatzdatei-Fall), wird weiter verworfen (`_validate_answer_sources`, zwei neue Tests). Offen: erfundene Kanten/SQL im Modelltext (Live-Messung mit Modell nötig) und C6 ohne Dateitext. **Mermaid-Fehler in alten Chats (Meldung 04.10.2026, Chat `2f6f34d5…`):** Vor dem Fix `eb0e79b` (03.10.2026, 20:54) hatte die Antwortprüfung Kantenzeilen des Diagramms als Behauptungen markiert und `(Beziehung nicht im Index belegt)` hinter sie geschrieben; das ist keine Mermaid-Syntax („Das Ablaufdiagramm konnte nicht gerendert werden“). Der aktuelle Code lässt den umzäunten Block unverändert (an der gespeicherten Antwort nachgestellt). Damit auch bereits gespeicherte Chats wieder rendern, entfernt `MermaidDiagram.tsx::repairMermaidSource` den Zusatz vor dem Rendern; der Rohtext aus dem gemeldeten Chat scheitert am Mermaid-Parser, nach der Bereinigung wird er geparst (Test in `MermaidDiagram.test.tsx`). **Messung 04.10.2026 (Luna, 6 Fragen):** In keiner Antwort eine erfundene Kante oder Fundstelle; nicht abgerufene Beziehungsaussagen wurden korrekt als „nicht im Index belegt“ markiert (z. B. `PERFORM`-Aussagen in Q6, die der Agent nicht über den Call-Flow geholt hatte, im Index aber vorhanden sind: hier ist die Markierung zu streng, nicht zu lasch). Details und Zahlen bei O-304. **Erneut gemessen 05.10.2026 (`qwen3:8b`):** Die Quellenvalidierung prüft nur Zitate der Form `Datei:Zeile` in Backticks und Aufrufbehauptungen. Ein Dateiname ohne Zeile (`CICS-UTILITIES.cbl`) wird nicht gegen die abgerufenen Quellen geprüft; leere Antworten werden nicht abgefangen. **Umgesetzt und live bestätigt 05.10.2026 (`chat.py::_validate_answer_sources`, Tests in `test_citation_source_resolution.py`):** Eine leere Antwort wird durch „Das Modell hat nach der Recherche keine Antwort geliefert …“ ersetzt (Q3). Backtick-Dateinamen mit Quelltext-Endung ohne Zeile, die weder in der Frage noch in einem Werkzeugergebnis vorkommen, werden als „(nicht belegt)“ gekennzeichnet und im Hinweis genannt (Q4: `WS-DEFINITIONS.cbl`, `MQCNV32.CBL`). **Bleibt offen:** (a) Negativbehauptungen gegen den Index (Q4 behauptet, `COPAUA0C.cbl` habe keine `COPY`-Anweisungen, obwohl der Index acht kennt) und (b) falsch zugeordnete, aber echte Zeilen (Q6) lassen sich mechanisch nicht erkennen; für Betragsfragen liefert `answer_context` die Kette jetzt selbst mit (siehe unten). **Herkunftskette im Beweispaket (05.10.2026, `mcp_server.py::_data_origin_chain`):** Für ein genanntes Datenfeld folgt der Server den indizierten Schreibzugriffen rückwärts über die Operanden derselben Anweisung (bis 4 Stufen, 10 Schritte, je Schritt Feld, Absatz, `Datei:Zeile` als `cite`, Operation, Quellzeile, gelesene Felder). Q6 im Paket: `PA-TRANSACTION-AMT` ← `MOVE` (885) ← `PA-RQ-TRANSACTION-AMT` ← `COMPUTE` (376) ← `WS-TRANSACTION-AMT-AN` ← `UNSTRING` (364) ← Puffer. Messung mit `qwen3:8b`: Q6 vorher falsche Kette (2/5), jetzt richtige Kette (4/5; offen nur das Zitat in der Form `Datei:Zeile`). Gesamt über 6 Fragen 16/31 → 17/31 Prüfpunkte, aber mit starkem Lauf-zu-Lauf-Rauschen (Q5 3/4 → 1/4 durch eine leere Antwort, jetzt als Meldung ausgewiesen; Q2 4/4 → 3/4 nur wegen der Zitatform). Aussagekräftige Vergleiche brauchen mehrere Läufe oder ein stärkeres Modell. **Umgesetzt 05.10.2026 (Beweispaket):** `answer_context` liefert bei COPY-Fragen die Kanten eines Programms gruppiert (aufgelöst mit Datei, extern mit Kategorie, unaufgelöst) samt `cite`; Herkunftskette und COPY-Liste werden als klickbare Quellen eingetragen (`chat.py::_extract_tool_sources`); der Hinweis im Werkzeugergebnis verlangt `Datei:Zeile` in Backticks. Damit entfällt die Negativbehauptung zu Q4. **Offen:** Q3 (Kontrollfluss, falsche Werkzeugwahl des Modells) und die Messung mit einem stärkeren Modell. **Stand 05.10.2026 (lokal `qwen3:8b`):** Validator kennt Kanten aus `control_flow`, `includes`, `data_origin`; Aufrufziel-Datei heißt jetzt `defined_in` (Modell zitierte sie als Fundstelle). Q7–Q9 bestehen meist, Q1 (Zitat `AbstractAnyService.java:35`) und Q5 schwanken weiter. |
-| 10 | O-347 | Explizite COBOL-Programm-ID vor dem ersten Agenten-Tool-Aufruf als Dateifokus verwenden. | **Teilweise live bestätigt; Regression offen.** C1, C2 und C4 starteten mit `COPAUA0C.cbl` im Dateifokus. C2 las die Datei vollständig und erreichte 4/6 mit korrekten Copybook-Beispielen, aber unvollständiger Gruppenabdeckung. C4 brach nach einer generischen `COPY`/`USES`-Entity-Suche ab; C5 verwendete weiter den allgemeinen Bootstrap ohne zielgerichtete Datei. Exakte Call-/Copybook-Kanten und C5-Dateifokus bleiben offen. **Live-Wiederholung 03.10.2026 (GPT-Profil, C4):** Kette für `PA-RQ-CARD-NUM` vollständig und gegen den Quelltext geprüft: Definition `CCPAURQY.cpy:21`, aufgelöste COPY-Kante `COPAUA0C.cbl:178`, USES-Fundstelle `COPAUA0C.cbl:358` (`UNSTRING … INTO`), zusätzlich READS `:475`; Quellenobjekte verlinkt. C4 gilt damit als bestanden; **C5 live (03.10.2026, GPT-Profil):** erste Läufe wurden verworfen, weil eine Verneinung („keine nachgewiesene Kante“) und eine zusätzliche JCL-Aussage als Kantenbehauptung zählten; jetzt werden Verneinungen ausgenommen und eine unbelegte Kantenaussage in sonst belegter Antwort als „nicht im Index belegt“ markiert (nur unbelegte Kanten führen weiter zum Verwerfen). Die Antwort trennt danach COBOL (`CBPAUP0C.cbl:144`, IMS-`EXEC DLI` ohne aufgelöstes Ziel) und JCL sauber. Dabei fiel ein Parserfehler auf: Der JCL-Parser las feste Spalten (`//STEP15 EXEC PGM=…` mit einem Leerzeichen ergab keinen Step, keine `EXECUTES`-Kante); JCL-Felder sind aber durch Leerzeichen getrennt. Behoben (`jcl-structure-2`, `test_jcl_parse.py`): in CardDemo haben jetzt alle 38 JCL-Dateien `EXECUTES`-Kanten (101 statt 17). **Live bestätigt (CardDemo-Sync 03.10.2026):** 119 JCL-`EXECUTES`-Kanten in 47 Dateien (vorher 24 in 13), `POSTTRAN → CBTRN02C` aufgelöst; die unaufgelösten Ziele sind jetzt bis auf zwei kundeneigene PROCs (`REPROC`, `BLDCIDB2`) als extern gekennzeichnet (IBM-Utilities, `DFSRRC00` als IMS, `DFHCSDUP`/`DFHECP1$` als CICS; `core/external_targets.py`). **Messung 04.10.2026:** C1, C2 und C4 (Q3, Q4, Q6) starten mit der Datei im Fokus und nennen aufgelöste und offene Kanten getrennt; C4 liefert die Kette vollständig (siehe O-353/O-304). |
-| 11 | O-387 | **Drop-Ansicht (Tropfen)** in UI und als MCP-Werkzeug `drop`: Startpunkt (Programm, Klasse, Methode, Feld) oben, darunter pyramidenförmig verbreiternde Hop-Ebenen. | **Umgesetzt 05.10.2026, Abnahme offen:** `services/drop.py`, MCP-Werkzeug `drop`, `GET /entities/{id}/drop`, Tab „Tropfen“ im Prozess-Panel (`DropView.tsx`); Unit-Tests COBOL/Java (Backend, Frontend), live per REST und MCP geprüft (Syncope `UserLogic#create`, CardDemo). Offen: Sicht im Browser prüfen (Frontend-Image neu bauen), Eval-Fall für `drop`, ggf. Aufnahme in Chat-Werkzeuge. **Entscheidungen:** (1) Standard abwärts, per Icon auf aufwärts umschaltbar, die Gegenrichtung wird nachgeladen; (2) Kantenarten wählbar (Kontrollfluss, Daten, Einbindungen); (3) Standard 3 Ebenen, Ebenen über 40 Knoten werden eingeklappt. Sprachneutral über `LanguageProfile`-Rollen, jeder Knoten trägt `cite`. |
+| ID | Offen | Voraussetzung / Abnahme |
+|---|---|---|
+| O-304 | Chat-Antwortqualität je Szenario aus `eval_product_scenarios.json` und `eval_chat_cases.json` am Pilotmodell messen, Streuung über mehrere Läufe ausweisen; Wiederholung nach Revisionswechsel der Referenzbestände. Produktschnitt über REST besteht 10/10. | Pilotmodell. |
+| O-346 | Negativbehauptungen gegen den Index („hat keine `COPY`“) und echte, aber falsch zugeordnete Zeilen sind mechanisch nicht erkennbar; Kontrollflussfrage Q3 scheitert an der Werkzeugwahl. Ansatz: strukturelle Belegpflicht (ARBEITSLEITLINIE). | Am Pilotmodell 0 erfundene Kanten in 3 Läufen. |
+| O-347 | Regressionstest für den Dateifokus bei expliziter COBOL-Programm-ID vor dem ersten Werkzeugaufruf. | — |
+| O-318, O-320, O-322 | Quellenvalidierung, quellenweite Dateisuche (Fall C6) und Ground-Truth-Suite sind umgesetzt; Messung am Pilotmodell und Zielbestand steht aus. | Pilotmodell. |
+| O-354 | Fairer A/B-Vergleich MCP gegen reinen Dateizugriff: fachliche Richtigkeit, Quellenqualität und Zitierform getrennt bewerten, Rubriken mit Hash einfrieren, Bewertung verblindet. Java-Vorsprung bisher 11 statt 15 Prozentpunkte (E-17). | Hold-out-Satz außerhalb des Repos. |
+| O-358 | Modellzeit, lokale Leseaufrufe, Antworttokens sowie leere und doppelte Werkzeugaufrufe getrennt messen und reduzieren (Mehrzeit mit MCP zuletzt bei CREATE-Fragen). Toolaudits erfassen Dauer und Payloadgröße bereits. | Kein Cache ohne Rechte-, Varianten- und Revisionsbindung. |
+| O-279, O-280 | Entitätstypen ohne Dokumentationswert (z. B. `maven_*`) vom Link-Lauf ausnehmen; Linkprüfung mit größerem Budget am Pilotmodell messen. | — |
+| O-387 | Eval-Fälle COBOL und Java für das MCP-Werkzeug `drop`; entscheiden, ob `drop` als Chat-Werkzeug kommt. | — |
+| O-349 | End-to-End-Abnahme von `get_call_flow` mit `execution`/`dependencies`/`all` am Syncope-Bestand. | — |
+| O-350, O-351, O-356 | Fortsetzung von Flow und Quellen in echter Agentennutzung abnehmen: Auswahl nach Fragefokus statt nur nach Kantenart, Belegdeckung, ACL und Gesamtbudget; `trace_data_access` kürzt nach 1.200 Zeichen. | Agentenlauf mit tatsächlicher Nutzung der Folgeaktionen. |
+| O-353 | Datenfluss: pfadsensitive Werte- und Kontrollflussanalyse, Paragraphenübergänge, weitere EXEC-Parameterrollen; Abnahme an CardDemo (Betragsherkunft, Ablaufdatumsregel, Batch-Nachwirkung). Fehlende Schreibzugriffe nie als Beweis werten. | — |
+| O-369 | Java-Ausnahmefluss: dynamisch geworfene Typen, Ressourcen-Close-Wege, verschachtelte Semantik und Impact-Abnahme. | — |
+| O-186 | Benchmark für Import, Delta-Sync, Linking, Suche und Speicher als versioniertes Skript. Basiszahlen Linking liegen vor. | — |
+| O-299, O-272, O-302, O-303 | Fachliche E2E-Abnahme: je eine reale Java- und COBOL-Frage bis zur Originalstelle; Erkenntnisstatus inklusive Widerspruch und Zurückweisung mit Quellenwechsel und zwei Rollen. | Pilotteam. |
 
-## P1 – danach umsetzen
+## P1 – Abnahme im Pilotbetrieb
 
-### Lizenz- und Sicherheitsabschluss aus dem SBOM-Scan vom 06.10.2026 (zuerst, ab 07.10.2026)
+| ID | Offen | Voraussetzung |
+|---|---|---|
+| O-187, O-259 | Werkzeugaufrufe und belastbare Zitation am Pilotmodell abnehmen; Profilprüfung ist lokal bestätigt. | Pilotmodell. |
+| O-250, O-260 bis O-263 | Mischsprachen-, Shell-, HTML-, Ablauf- und Intent-Fixes am Pilotmodell abnehmen (lokal ausgerollt und reindiziert). | Pilotmodell. |
+| O-251 | Embedding-Vertrag am Pilot-Endpunkt abnehmen, einmal mit funktionierendem, einmal mit abgeschaltetem Profil (lexikalischer Rückfall); keine fremden Projektinhalte. | Pilot. |
+| O-199 | Streaming am Pilotmodell abnehmen; Rechte und Panelregeln sind abgenommen. | Pilotmodell. |
+| O-254 | Betreibergrenzwerte und parallele Lastprobe (Import und Chat) am Mischbestand. | Betreiber. |
+| O-258 | Import und Chat parallel gegen das Pilotmodell, First-Token-SLO abnehmen. | Betreiber. |
+| O-312 | Modellresidenz und Embedding-Durchsatz während langer Imports am Pilot-GPU-Host messen. | Pilot. |
+| O-289 | Shell-Funktionen (`DECLARES`) an einem Bestand mit Shell-Funktionen abnehmen. | Kundenbestand. |
+| O-325 | VS-Code-Extension im Editor, JetBrains und Eclipse mit realen Clients abnehmen (`ide/README.md`). | Echte Clients. |
 
-Grundlage: `scripts/sbom-scan.sh`, Bericht `~/codena-berichte/codena_sbom_scan_2026-10-06.html`, Befund in
-[OSS-CLEARING.md](OSS-CLEARING.md) („Nicht automatisch geprüft“). Nach jedem Punkt Images neu bauen, Tests laufen lassen,
-`scripts/sbom-scan.sh` erneut ausführen und den Bericht nachziehen.
+**Wissensquellen-Connectoren:** (a) `scripts/check_confluence.py` und den Sync gegen ein echtes Confluence
+Server/Data Center und eine echte Ordnerfreigabe laufen lassen; (b) `docker-compose.watch-live.yml` (`rslave`) auf
+einem systemd-Host verifizieren; (c) neue Confluence-Kommentare erscheinen erst mit der nächsten Seitenänderung;
+(d) `.doc`/`.rtf` mit einem Korpus aus Word gespeicherter Dateien testen; (e) `DOC_CONCURRENCY` an einer großen
+Instanz messen.
 
-| Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
-|---:|---|---|---|
-| 1 | O-388 | Anwendungspakete mit verfügbarem Fix anheben: `next` 16.3.3 → ≥ 16.3.6 (kritisch), `axios` 1.18.1 → ≥ 1.20.0, `pypdf` 6.16.1 → ≥ 6.19.0, `fastmcp` 2.14.7 → 3.2.0 (transitiv über `mcp-atlassian`, Kompatibilität prüfen). | Backend-/Parser-/Frontend-Tests, E2E-Smoke; erneuter `grype`-Lauf ohne diese Funde. |
-| 1a | O-393 | `fastmcp` 2.14.7 → ≥ 3.2.0 über `mcp-atlassian` 0.23.1: Tests laufen grün, aber fastmcp 3 bringt MPL-2.0-Pakete (`orjson`, `pathspec`) mit; Lizenzausnahme in `scripts/license_exceptions_python.json` und `docs/OSS-CLEARING.md` klären, dann `mcp-atlassian` anheben. | Lizenz-Job grün, Backend-Tests, `grype` ohne fastmcp-Funde. |
-| 2 | O-389 | Frontend-Runner ohne `devDependencies` bauen (`npm prune --omit=dev` im Builder vor dem Kopieren); aktuell liegen 510 Pakete inkl. Playwright und `axe-core` (MPL-2.0) im Image. | Frontend startet (`next start`), Lizenzaussage in OSS-CLEARING Abschnitt 3 wieder wahr. |
-| 3 | O-390 | Python-Basisimage-Digest (3.11.15 → ≥ 3.11.17) in Backend-, Parser- und Deployer-Dockerfile erneuern; `setuptools` aktualisieren (vendored `wheel`, `jaraco.context`, `autocommand` LGPL-3.0). | Image-Rebuild, `grype` ohne die Python-/setuptools-Funde. |
-| 4 | O-391 | Quellcode-Angebot in `THIRD-PARTY-NOTICES.txt` (`scripts/gen-third-party-notices.sh`) auf alle GPL-/LGPL-Pakete der Debian-/Alpine-Basis ausweiten; Kontaktadresse für das Angebot eintragen. | Bestätigung durch den Lizenzverantwortlichen (auch: `git` als eigener Prozess). |
-| 5 | O-392 | Optional: CI-Job, der `scripts/sbom-scan.sh` ausführt und die SBOMs als Artefakt ablegt. | Entscheidung, ob Funde den Build blockieren sollen. |
+**Lokale LLM-Deployments (E-16):** (a) vLLM und Ollama als Deployment auf einem GPU-Host live abnehmen;
+(b) Deployer, Engine-Images und Modelle ins Offline-Bundle; (c) Engine-Images per Digest festschreiben;
+(d) Modellverwaltung (Liste, Löschen, Download-Fortschritt für vLLM/llama.cpp); (e) mehrere Embedding-Deployments
+auf einer GPU (Speicherbudget); (f) Hinweis im Chat, wenn kein Profil aktiv ist.
 
-### MCP-Erkenntnisqualität aus dem Codex-Benchmark vom 28.09.2026
+**vLLM neben Ollama** (optional für Mehrbenutzerlast auf großen GPUs):
 
-Priorisierte Ergänzungen zu O-342 bis O-345; die Rangfolge in dieser Tabelle
-bestimmt die Umsetzung innerhalb dieses Pakets. Grundlage sind die archivierten
-Artefakte `codex_benchmark.html` und `codena_ab_probe/official_luna_benchmark/`
-(insbesondere `raw/`, `scores.json` und die eingefrorenen Rubriken; aktuell unter
-`/root`, nicht Bestandteil des Repositorys). 30 Paare: 64,7 % Rubrikpunkte ohne
-gegenüber 65,1 % mit MCP, medianer gepaarter Mehraufwand 22,2 Sekunden.
-Die folgenden Maßnahmen sind offen; ihr Nutzen muss erneut gemessen werden.
+| ID | Offen |
+|---|---|
+| O-338 | Live-Abnahme vLLM mit einem Coder-Modell inklusive Tool-Calling auf einem GPU-Host (Profil, Prüfungen und Fehlermeldungen sind umgesetzt). |
+| O-339 | Prompt-Präfix stabil halten (System-Prompt, Werkzeuge, statischer Kontext vorn), damit Prefix Caching greift. |
+| O-340 | `inference_admission.py`: höhere Nebenläufigkeit für vLLM-Endpunkte, getrennte Kontingente für Chat und Embeddings. |
+| O-341 | Versioniertes Compose-Profil für vLLM (Tensor Parallelism, Quantisierung) und Doku in [REMOTE_INFERENCE.md](REMOTE_INFERENCE.md). |
 
-| Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
-|---:|---|---|---|
-| 1 | O-349 | MCP-Ausführungsfluss von Struktur-, Ressourcen- und Datenabhängigkeiten trennen. | **Umgesetzt, End-to-End-Abnahme offen.** `get_call_flow` trennt `execution`, `dependencies` und `all`; `research_project` nutzt execution. `CARD-INCIDENT-02_r1_with_mcp` liefert bei `get_call_flow(direction=both)` 64 reine `COPY`-Kanten. Explizite Ansichten für Ausführungsfluss und Abhängigkeiten anbieten; vorhandene Prozessprojektion aus O-292–O-295 auf Wiederverwendung prüfen. Ausführungsansicht verfolgt belegte Methoden-/Paragraphenaufrufe; gemeinsame Copybooks erzeugen keinen scheinbaren Aufrufpfad. Abnahme mit CardDemo-Incident und Syncope-Pull einschließlich Richtung, Einstieg und Unsicherheit. **Live-Teilabnahme 04.10.2026 (CardDemo, MCP):** `get_call_flow` auf `COSGN00C`: `scope=execution` löst den Einstieg auf `MAIN-PARA` auf (6 Knoten/8 Kanten, nur Aufrufkanten), `scope=dependencies`/`all` liefert nur `COPY`-Kanten (10, mit Fortsetzungscursor); die Trennung gilt. Der Syncope-Pull steht aus. **Fund:** Mit `direction=both` blieb ein Programm/eine Klasse ohne Einstiegsauflösung (1 Knoten, keine Kanten); der Hinweis nennt jetzt `direction=outgoing`. **Entschieden und umgesetzt 04.10.2026:** `direction=both` löst den Einstieg wie `outgoing` auf (Programm → Einstiegsabsatz, Klasse → eindeutige Methode) und behält das angefragte Programm bzw. die Klasse als Startpunkt der eingehenden Richtung; es liefert also ausgehende Aufrufe ab dem Einstieg plus die Aufrufer des Programms (`test_direction_both_resolves_the_entry_and_keeps_callers_of_the_program`). Der Hinweistext zu `outgoing` gilt nur noch für `incoming`. |
-| 2 | O-350 | Relevante MCP-Graphpfade unter Antwortlimits erhalten und redundante Zugriffe bündeln. | **Live abgenommen 03.10.2026.** **Teilweise umgesetzt; semantischer Fragefokus und End-to-End-Abnahme offen.** `get_call_flow` paginiert sichtbare Kanten jetzt mit einem an Anfrageparameter gebundenen Cursor; Folgeseiten erhöhen bei Bedarf die Traversierungsgrenzen bis maximal 1.000 Knoten/3.000 Kanten. Seiten bewahren BFS-Kantenreihenfolge, ACL-gefilterte Mengen werden getrennt von Antwort-/Traversierungslimits ausgewiesen. Die Auswahl priorisiert noch nicht nach Fragefokus innerhalb der fachlichen Kanten. Getter, Logging und wiederholte Feldzugriffe bei Bedarf kompakt gruppieren. Abnahme prüft Connector-Aufruf, Token-Persistenz und Fehlerbehandlung sowie deterministische Seiten, sichtbare Auslassungen und Fortsetzung innerhalb fester Budgets. |
-| 3 | O-351 | MCP-Suche und Call-Flow mit direkt nutzbaren Originalbelegen ausstatten. | **Live abgenommen 03.10.2026.** **Quellbelege umgesetzt; Kontext-/End-to-End-Abnahme offen.** `search_code` gibt Chunk-ID und gelieferte Zeilen aus; `get_code_entity` liefert mehrere Originalchunks unter Budget und paginiert mit `next_chunk_id`/`next_char_offset`. `get_call_flow` liefert optional pro Kante einen kleinen, zeilenzentrierten Originalauszug mit Chunk-ID, tatsächlichem Zeilenbereich und `get_code_entity`-Folgeaktion; ACL wird vor der Quellabfrage geprüft und Flow-Seitenbudget begrenzt die Belegmenge. Bedingungs- und Fehlerpfade über mehrere Kanten hinweg sowie `trace_data_access`-Kürzung sind nicht vollständig abgedeckt. End-to-End-Abnahme muss Belegdeckung, ACL, Gesamtbudget und lokale Ersatzlesevorgänge prüfen. |
-| 4 | O-353 | Begrenzte Datenflussanalyse mit Reihenfolge und Bedingungen für Incident-Fragen liefern. | **Teilweise umgesetzt.** `trace_data_access` listet begrenzte, indexierte `READS`/`WRITES` mit Zeilen und ACL-geprüftem Quellabschnitt in Quellreihenfolge. COBOL-XREF ordnet Referenzen in `MOVE`, `ADD`, `SUBTRACT`, `COMPUTE`, `SET`, `READ`, `WRITE`/`REWRITE`, `DISPLAY` und Kontrollbedingungen jetzt Operandrollen und Richtungen zu; IF-/EVALUATE-Kontexte werden an den Kanten erhalten. EXEC CICS `READ INTO`/`RESP` werden als Schreibzugriffe und IMS `ISRT FROM` als Lesezugriff an Datenentitäten projiziert. Pfadsensitive Werte-/Kontrollflussanalyse, Paragraphenübergänge, weitere EXEC-Parameterrollen und CardDemo-Abnahme bleiben offen. Die CardDemo-Rubrik verlangt unter anderem Befüllung/Verwendung von `PA-TRANSACTION-AMT`, XREF-Bedingung des Schreibpfads und fehlende Balancekorrektur im Batch. Fehlende Indexkante darf nicht als Beweis eines fehlenden Schreibzugriffs gelten; Aussagen über ausbleibende Korrekturen benötigen vollständig untersuchten, ausgewiesenen Quellumfang. |
-| 5 | O-354 | MCP-Nutzen mit fairer Bewertung und nachvollziehbarer Fehlerzuordnung erneut messen. | **Offen; nach Auslieferung der Änderungen erneut messen.** Fachliche Richtigkeit, Quellenqualität und MCP-spezifische Indexaussagen separat bewerten; nicht verfügbare Indexinformationen nicht als fachlichen Fehler der Kontrollgruppe zählen. Inhaltliche Vollständigkeit von Zitierformat unterscheiden, neue Rubrik vor Wiederholung einfrieren und Originalauswertung erhalten. Verblindete unabhängige Zweitbewertung soweit möglich; verbleibende erkennbare Toolhinweise dokumentieren. Gepaarte Wiederholung plus bisher ungenutzte Aufgaben; Modell, Prompts, Repo-/Indexrevision und Last festhalten. Wandzeit, Toolzeit/-anzahl, Antwortumfang, lokale Leseaufrufe und Tokenverbrauch soweit verfügbar ausweisen. Fehler je Fall Parser/Resolver, Index, Retrieval, MCP-Projektion oder Antwortbildung zuordnen; Qualitäts- und Zeitvorteile erst aus den neuen Messdaten ableiten. **Messbasis 04.10.2026:** `scripts/eval_chat.py` mit Checkliste je Frage liegt vor (6 Fragen, 5 bestanden); ein fairer A/B-Vergleich MCP gegen normalen Chat steht noch aus. |
+## P2 – Mainframe und COBOL
 
-### MCP-Folgearbeiten aus Kapitel 2 des Codex-Benchmarks (28.09.2026)
+Abnahmeregeln: [MAINFRAME_KOMPATIBILITAET.md](MAINFRAME_KOMPATIBILITAET.md).
 
-Grundlage: `/root/codex_benchmark.html` und ausschließlich der saubere Lauf
-`/root/codena_ab_probe/official_luna_benchmark_chapter2/` mit 60 Sitzungen / 30 Paaren;
-`results.json`, `scores.json`, `raw/*_with_mcp.jsonl` und die aktuellen Implementierungen
-in `backend/mcp_server.py`, `backend/services/search.py` und
-`backend/services/call_flow.py`. Der archivierte vermischte Lauf ist ausgeschlossen.
-Die Prioritäten unten beruhen auf beobachteten Fehlern; eine kausale Wirkung der
-vorgeschlagenen Änderungen ist noch nicht gemessen.
+| ID | Offen | Voraussetzung |
+|---|---|---|
+| O-117 | Zielumgebung erfassen: Compiler, Format, CCSID, Bibliotheken, SCM, Subsysteme. | Kundenangaben; Vorlage sofort möglich. |
+| O-129, O-134 | Versioniertes Mainframe-Manifest und belastbare Dateiklassifikation. | Vor nativen Importadaptern. |
+| O-130 | Gemeinsamer Vertrag für lesende Mainframe-Exporte. | O-042, O-117. |
+| O-135, O-137 | Compilergetreue Copybook-Suchfolge und variantenabhängige transitive Invalidierung abschließen. | Buildprofil und Manifest. |
+| O-139, O-140 | COBOL-Sprachmerkmale, Programm-/Entry-/Aliasauflösung und dynamische Calls an Kundenfixtures absichern. | Kundenbestand. |
+| O-141 bis O-143 | SQL-, CICS- und IMS/DL-I-Varianten samt Metadaten prüfen. | Kundenbestand. |
+| O-145 bis O-147 | JCL/PROC, Build-/Binder-Manifest und Program-Dataset-Zuordnung strukturieren. | Bestätigter Umfang. |
+| O-149 | Externe Sprachgrenzen und Symbol-/Build-Mappings im Graph; nur belegte Ziele auflösen. | — |
+| O-151, O-152 | Preflight, Profilimport/-export, Offline-Weg, Auth, CA und Teilberechtigungen absichern. | Zielumgebung. |
+| O-153, O-154 | Ressourcenverbrauch und Analysequalität am Kundenbestand messen. | Repräsentative Stichprobe. |
+| O-155, O-156 | Dialekterweiterung, Generatorstände, Provenienz und CI reproduzierbar dokumentieren. | Erstes zusätzliches Kundenprofil. |
+| O-313 | EBCDIC-Datendateien optional erschließen (CCSID, Satzformat, Zweck je Dataset), nie als Quellcode parsen. | Fachlicher Bedarf. |
+| O-329 | JCL: symbolische Parameter in DSNs (`&LBNM..CNTL`) über `SET`/Prozedurparameter auflösen. | Kundenbestand. |
+| O-337 | `EXEC CICS LINK/XCTL PROGRAM(...)`-Ziele, Assembler-Makros und PL/I-Module mit Status `unresolved`/`dynamic`. | Kundenbestand. |
 
-Kapitel 2 erreicht insgesamt 66,4 % Rubrikpunkte ohne und 71,1 % mit MCP;
-MCP ist in 9/30 Paaren schneller, der mediane gepaarte Mehraufwand beträgt 12,1 s.
-Die Bewertung stammt von einem einzelnen, nicht verblindeten Luna-Prüfer.
-Besonders relevant sind die schwächeren MCP-Antworten bei `CARD-INCIDENT-02`
-(54,5 % gegenüber 61,8 % ohne MCP) und `SYNC-UPDATE-05` (45,7 % gegenüber 48,6 %).
-Bei `SYNC-CREATE-04` bleibt die Qualität bei 68,6 % gleich; die separaten
-Arm-Mediane liegen bei 154,5 s mit und 93,9 s ohne MCP (keine gepaarte Effektgröße).
-Architektur und einfacher Flow erreichen mit MCP dagegen 97,8 % bzw. 96,7 %.
+## P2 – On-Prem und Zielbestand
 
-| Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
-|---:|---|---|---|
-| 1 | O-356 | Beleg- und Datenzugriffswerkzeuge aus Such-/Flow-Ergebnissen gezielt erreichbar machen. | **Werkzeughinweise und budgetierte Folgeaktionen umgesetzt; End-to-End-Abnahme offen.** `search_code` bietet für Treffer `get_code_entity` und bei Datenentitäten optional `trace_data_access` mit gültigen, begrenzten Argumenten an. `research_project` schlägt bei eindeutigen Symbolen den Quellenabruf und bei leeren Symboltreffern eine `search_knowledge`-Suche vor. `get_code_entity` liefert eine Fortsetzungsaktion mit Chunk-Cursor. Abnahme muss zeigen, dass Incident-Fragen die Belege auch tatsächlich abrufen und lesen; Toolzahl, lokale Ersatzlesevorgänge, Antwortumfang, Qualität und Gesamtzeit vergleichen. **Live-Teilabnahme 04.10.2026:** `research_project` und `get_call_flow` liefern gültige `follow_up_actions` (`search_code`, `search_knowledge`, Cursor-Fortsetzung, Quellausschnitt mit `chunk_id`). Der Agentenlauf mit tatsächlicher Nutzung steht aus. |
-| 2 | O-358 | MCP-Mehrkosten und leere bzw. doppelte Recherche getrennt messen und reduzieren. | **MCP-Telemetrie teilweise umgesetzt; Benchmark-Abnahme offen.** Toolaudits erfassen bereits monotone Serverdauer und speichern jetzt zusätzlich die serialisierte Resultat-Payloadgröße als Proxy, Kürzungsstatus und einen Fingerprint der Projekt-Varianten, ohne Antwortinhalte abzulegen. Die Instrumentierung umfasst Such-, Flow-, Entity-, Datenzugriffs- und Knowledge-Tools. `research_project` gibt den Flow direkt zurück und bietet als Folgeaktion Quellenlesen statt eines redundanten identischen Flow-Aufrufs an. Trennung von Modellzeit, lokalen Leseaufrufen und Antworttokens sowie Messung leerer/doppelter Aufrufe bleiben offen. Abnahme an archivierten Anfragefolgen und vorregistrierten neuen Paaren; keine Latenzzusage und kein Cache ohne Berechtigungs-, Varianten- und Revisionsbindung. |
+Installation und Betrieb: [DEPLOYMENT.md](DEPLOYMENT.md).
 
-Bestehende Tickets bleiben die Eigentümer der folgenden Restarbeiten; keine
-zweiten Implementierungstickets für dieselbe Lücke anlegen:
-
-- **O-350 – Graphfortsetzung und Relevanz:** Kapitel 2 enthält 8 gekürzte
-  `get_call_flow`-Antworten unter 33 Aufrufen und 4 Fälle
-  `entry_point_selection_required`. `get_call_flow` paginiert sichtbare Kanten
-  jetzt über Folgeseiten und erhöht die Dienstgrenzen pro Seite bis maximal
-  1.000 Knoten/3.000 Kanten. Die aktuelle Auswahl priorisiert Kantenarten,
-  Auflösungsstatus und Quellzeilen, aber noch nicht den fachlichen Fragefokus.
-  Auswahl vom Einstieg und relevanten Pfaden her weiter schärfen. Kürzung durch
-  Budgets und durch Sichtbarkeitsfilter werden mit getrennten Statusfeldern
-  ausgewiesen, ohne verborgene Daten zu zählen oder zu benennen.
-- **O-351 – Originalbelege:** `search_code`/`get_code_entity` schneiden Text nach
-  1600 Zeichen ab, `trace_data_access` nach 1200, während `end_line` weiterhin
-  die Chunk-Grenze bezeichnet. Der Such-/Entity-Pfad weist Chunk-IDs und
-  gelieferte Zeilenbereiche inzwischen aus und erlaubt Chunk-Fortsetzung.
-  `get_call_flow` liefert nun optional zentrierte Quellzeilen pro Kante und eine
-  Chunk-Folgeaktion. Offen bleiben die End-to-End-Prüfung der Aussageabdeckung,
-  mehrkantige Bedingungs- und Fehlerpfade sowie die 1200-Zeichen-Kürzung von
-  `trace_data_access`.
-- **O-353 – Datenfluss:** In 5/5 MCP-Incident-Antworten fehlen das Risiko der
-  vorzeitigen Verwendung von `PA-TRANSACTION-AMT`, die vollständige
-  Datumsrekonstruktion/Defaultfrist und die unveränderte Batch-Kreditbalance;
-  3/5 nennen einen nicht belegten konkreten Onlinebetrag. Die vorhandene
-  READS/WRITES-Liste ist noch keine Analyse von Zuweisungen, Kontrollbedingungen
-  oder paragraphenübergreifender Ausführungsreihenfolge. Indexabdeckung zunächst
-  gegen die Originalstellen prüfen; die belegbare Kette von Zuweisung und
-  Verwendung mit XREF-Bedingung und MQ-/IMS-Reihenfolge liefern. Grenzen und
-  nicht untersuchte Pfade sichtbar halten, unbekannte Werte nicht konkretisieren.
-- **O-354 – Bewertungs- und Laufqualität:** Kapitel 2 als unveränderte Baseline
-  erhalten. Vor neuer Messung Rubriken auf Toolzugangsbonus, reine Zitierformfehler
-  und die Unterscheidung deklarierter Annotation versus tatsächlicher
-  Transaktionswirkung prüfen; auffällige Abwertungen unabhängig nachbewerten.
-  Neues Protokoll samt Hashes für alle sechs Rubriken einfrieren: Die aktuelle
-  `scores.json` enthält Bewertungen für alle sechs Fälle, im Feld
-  `rubric_sha256` jedoch nur `SYNC-PULL-06`. Ein exklusives Runner-Lock, eindeutige
-  Run-ID, atomare Ergebnisdateien und geprüftes Resume gegen das Manifest
-  verhindern erneute Vermischung durch konkurrierende Runner. JSON-Schemavalidierung
-  vor Übernahme jeder Bewertung; Rohantwort und Reparaturprotokoll erhalten.
-  Pro abgeschlossenem Sitzungspaar Zeiten ohne/mit MCP, Differenz und Status
-  ausgeben; Datenvollständigkeit vor dem nächsten Fall prüfen.
-
-### MCP-Folgearbeiten aus Kapitel 3 des Codex-Benchmarks (29.09.2026)
-
-Review des letzten vollständigen Laufs `official_luna_benchmark_chapter3`
-(60 Sitzungen, 30 Paare, bestehender Index ohne Reindex). Rohbewertung:
-127/235 Punkte ohne und 157/235 mit MCP (54,0 % / 66,8 %), medianer gepaarter
-Mehraufwand mit MCP 6,1 s; 14/30 Paare schneller. Die Einzelbewertung ist nicht
-verblindet und enthält belegte Zitier-/Bewertungsprobleme; daraus keinen
-kausalen Qualitätsgewinn oder Rückschritt gegenüber Kapitel 2 ableiten.
-Die folgenden Zeilen konkretisieren bestehende Tickets.
-Die Rangfolge gilt innerhalb dieses Review-Pakets.
-
-| Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
-|---:|---|---|---|
-| 1 | O-350, O-351, O-356 | Vollständige Quellen- und Flow-Fortsetzung in der tatsächlichen Agentennutzung abnehmen. | **Update 30.09.2026 (Code):** `get_code_entity` setzt mit `chunk_id` in der geordneten Chunkliste fort und verliert keine späteren Chunks mehr (Test über vier Chunks); `research_project` nutzt für eindeutige Treffer denselben paginierten, ACL-gefilterten Call-Flow mit Quellbelegen wie `get_call_flow`. Abnahme in der Agentennutzung offen. **Offen:** 25/41 erfolgreiche Flow-Antworten sind gekürzt, 20 bieten weitere Seiten; nur fünf erfolgreiche Cursoranfragen. Kein einziger `get_code_entity`- oder `trace_data_access`-Aufruf bei 119 MCP-Aufrufen. `research_project` verwendet direkt `trace_call_flow` und umgeht die Beleg-/Pagination-Projektion von `get_call_flow`. Beide Einstiegspfade auf denselben begrenzten Antwortvertrag bringen; fehlende Bedingungs-, Rückgabe- und Fehlerbelege gezielt nachladen. Zusätzlich Quellpagination über mindestens drei Chunks prüfen: Bei gesetzter `chunk_id` liest `get_code_entity` derzeit nur diesen einen Chunk und kann nach dessen Rest spätere Chunks verlieren. Akzeptanz: vollständige, duplikatfreie Fortsetzung oder explizite Abdeckungsgrenze, ACL und Gesamtbudget erhalten. |
-| 2 | O-251, O-345, O-356 | Embedding-Ausfall vor semantischen Folgeaktionen erkennen und nutzbaren Ersatzweg liefern. | **Update 30.09.2026 (Code):** `search_knowledge` fällt bei Embedding-Ausfall auf eine begrenzte, projektgebundene Schlüsselwortsuche zurück (`retrieval_mode: lexical_fallback`, ehrlicher Hinweis; Chunk-Inhalte sind verschlüsselt, daher Scan von höchstens 3000 Chunks in Python). Die Ursache des 404 im Embedding-Profil (Pfad/URL) ist weiterhin nicht geprüft. **Erneut bestätigt:** `CARD-INCIDENT-02_r3_with_mcp` erhält bei `search_knowledge` HTTP 404. Sichtbare MCP-Tools beweisen keine Retrieval-Bereitschaft. Projektgebundenes Embedding-Profil einschließlich Pfad prüfen; bei Ausfall Zustand und begrenzte Code-/Quellensuche anbieten, nicht dieselbe unbrauchbare Folgeaktion wiederholen. **Lokal live bestätigt 03.10.2026 (funktionierendes Profil: semantische Treffer; Ausfall: Tests).** Abnahme mit funktionierendem und gezielt nicht verfügbarem Profil; keine erfundenen Treffer, keine fremden Projektinhalte. |
-| 3 | O-353 | Incident-Belege für Betragsherkunft, Datumsrekonstruktion und Batch-Nachwirkungen vervollständigen. | **Index-Seite abgenommen 05.10.2026:** Die Ablaufdatumsregel von `CBPAUP0C` (`COMPUTE WS-AUTH-DATE = 99999 - PA-AUTH-DATE-9C`, `WS-DAY-DIFF = CURRENT-YYDDD - WS-AUTH-DATE`, Vergleich mit `WS-EXPIRY-DAYS`, Standard 5 und Parameter) und die Abzüge im Batch (`SUBTRACT … FROM PA-APPROVED-AUTH-AMT`, `PA-DECLINED-AUTH-CNT`) sind mit Richtung im Index belegt; acht Eval-Fakten `A-C8a–h`, Gesamtlauf 54/54. Offen: ob Agenten diese Belege tatsächlich nutzen (Modellmessung O-354) und der Nachweis eines fehlenden Summary-REPL mit ausgewiesenem Quellumfang. **Bestandsabnahme offen (ältere Messung):** Alle fünf MCP-Antworten verfehlen Rubrikkriterien 6 und 8 (Summary-Betrag / vollständige Ablaufdatumsregel); vier verfehlen Kriterium 1. In r1 wird der Summary-Zuwachs unbelegt mit 150,00 angesetzt. **Index-Seite 04.10.2026 (Betragsherkunft):** Die Kette `UNSTRING … INTO WS-TRANSACTION-AMT-AN` → `COMPUTE PA-RQ-TRANSACTION-AMT = FUNCTION NUMVAL(…)` → `MOVE … TO WS-TRANSACTION-AMT` → `MOVE PA-RQ-TRANSACTION-AMT TO PA-TRANSACTION-AMT` war im Index unvollständig: Der Lexer verwarf `=` stillschweigend, deshalb fand `COMPUTE` sein Ergebnisziel nie (auch nicht bei `COMPUTE A = A + 1`), und `STRING`/`UNSTRING` waren keine Zuweisungsverben (alle Ziele nur `USES`). Behoben (`lexer.py` `EQUALS`, `xref.py`; Parser `cobol-structure-10`, CardDemo neu synchronisiert): Ergebnis vor `=` ist `WRITES`, Operanden danach `READS`; bei `STRING`/`UNSTRING` sind Quelle und Trennzeichen `READS`, `INTO`/`DELIMITER`/`COUNT` `WRITES`, `POINTER`/`TALLYING` beides. Vier Eval-Fakten (`A-C7a–d`, 38/38 live) belegen die Kette; `test_compute_string_and_unstring_operands_get_directions`. Weiter prüfen: Datumsdefault sowie Batch-Abzüge und fehlendes Summary-REPL anhand vollständiger Originalbereiche. READS/WRITES-Verfügbarkeit und tatsächlich konsumierte Belege getrennt messen; neuer Parsercode ist durch den bestehenden Index nicht automatisch abgenommen. |
-| 4 | O-354 | UPDATE-Nullbewertungen anhand der Originalantworten unabhängig prüfen und fachliche Richtigkeit von Zitierabdeckung trennen. | **Konkreter Review-Fund:** 8/10 UPDATE-Antworten erhalten 0/7; r2 mit MCP beschreibt trotzdem REST-Diff, beide Overloads, Fehlerreport und Taskversuch. Bei r1 mit MCP wird die `UserPatch`-Delegation als unbelegt abgewertet, obwohl Antwort und Zeilen 81–83 sie ausdrücklich nennen. Originalscores unverändert archivieren; separate Zweitbewertung mit kriteriumsweisem Antwort-/Quellbeleg, Inhaltswert und Zitierwert erstellen. Rubrikmängel vor neuer Messung einfrieren; die vorhandene Kapitel-2-Nachbewertung validiert Kapitel-3-Antworten nicht. |
-| 5 | O-358 | Zusätzliche Recherchekosten an CREATE und erfolglosen Methodensuchen messen. | **Offen:** CREATE hat im letzten Lauf median gepaart 90,8 s Mehrzeit mit MCP; UPDATE 18,6 s. Diese Sitzungszeiten sind keine MCP-Serverlatenzen. Lokale Ersatzlesevorgänge, leere Suchen, doppelte Flows, Tool-/Modellzeit und Belegabrufe getrennt auswerten. Nach O-355/O-350/O-356 mit identischen eingefrorenen Aufgaben und zusätzlichen unbekannten Fällen neu messen; Nutzen der Änderungen nicht aus dem Vorher-Nachher-Kapitelvergleich behaupten. |
-
-### Java-Parsing und Zielauflösung: belegte Restlücken (28.09.2026)
-
-Lesender Code-/Indexabgleich plus zehn kleine Java-In-Memory-Proben mit
-`parse_java_file`, ohne Import oder Bestandsänderung. Die Proben erzeugten
-keine Syntaxdiagnosen. Einfache lokale Java-Aufrufe und ein einteiliger
-`getB().work()`-Rückgabetyp-Flow funktionieren bereits; die folgenden Fälle
-sind zusätzliche, reproduzierte Lücken.
-
-| Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
-| 1 | O-369 | Java-Ausnahme- und Abschlusswege als begrenzte, belegte Beziehungen erhalten. | **Update 30.09.2026:** Java-Methoden tragen `exception_flow` (throw-Stellen mit konstruiertem Typ oder Ausdruck und Region, catch-Typen, finally, try-with-resources mit implizitem `close()`); MCP gibt das Feld aus. Nicht abgedeckt bleiben Typen dynamisch gefangener/gerouteter Ausnahmen, verschachtelte Semantik und die Impact-Abnahme. **Quellrollen umgesetzt und Try-Erkennung korrigiert; Parserregression ergänzt, Prozess-/End-to-End-Abnahme offen.** Java-Methoden speichern deklarierte `throws`-Typen; CALLS-Kanten erhalten für `try`, `catch(T)` und `finally` Quellrolle und Zeilenbeleg. Regression belegt Try-Body, Catch-Typ, Handler und Cleanup; dabei wurde die Grammatikregel korrekt als `statement` statt `tryStatement` erkannt. MCP zeigt diese Angaben; Process View markiert Handler-/Cleanup-Kanten als `possible`. Dynamisch geworfene Typen, Ressourcen-Close-Wege, verschachtelte Ausnahmefluss-Semantik und Impact-Abnahme bleiben offen. |
-
-Bestehende Tickets bleiben zuständig für angrenzende Lücken:
-
-- **O-351:** Java-Quellchunks decken Methoden ab, die MCP-Definition nimmt
-  derzeit jedoch nur den ersten überlappenden Chunk und schneidet zusätzlich
-  nach Zeichenbudget ab. Die Evidenzlücke wird nicht allein durch Reparse gelöst.
-
-### Sprachlogik und anklickbare Codeobjekte
-
-| Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
-|---:|---|---|---|
-| 1 | O-289 | Shell-Funktionen per `DECLARES` und lokale Aufrufe mit dem Skript verbinden. | **Umgesetzt, Bestandsabnahme nur mit Kundenbestand möglich (05.10.2026 erneut geprüft: weiterhin 0 Shell-Funktionen in beiden Referenzbeständen).** Shell-Funktionen sind als `DECLARES` vom Skript und mit stabilen Qualified Names erfasst; Aufrufe einer bereits deklarierten lokalen Funktion werden als quellennahe, aufgelöste `CALLS`-Kante zum korrekten Funktionsobjekt persistiert. Unbekannte Kommandos bleiben unbelegt. Parser- und Git-/DB-Regressionen mit realistischer Shell-Fixture vorhanden. **Bestandsprüfung 04.10.2026:** In keinem der beiden Referenzbestände gibt es Shell-Funktionen (Syncope 6 Skripte, CardDemo 9 Skripte, 0 Funktionsdefinitionen); alle 15 Skripte sind als `shell_script` indexiert. Die Funktions-/Aufrufauflösung ist deshalb nur durch die Parser- und Git-/DB-Regressionen mit Fixture abgenommen; eine Bestandsabnahme braucht einen Bestand mit Shell-Funktionen (Kundenbestand). |
-| 2 | O-254 | Qualität und Last des tatsächlichen Mischbestands vor der Pilotfreigabe messen. | Offline-Parserlauf samt reproduzierbarem Messskript und Regressionen je Sprache plus realem Java→XSLT-Fall vorhanden. Betreibergrenzwerte, Remote-Qwen-Retrieval und parallele Lastprobe bleiben offen. **Messwerte 04.10.2026:** Offline-Parse und Auflösung aller 2.938 Java-Hauptdateien von Syncope in einem Prozess: 4 min 45 s (ohne Datenbank, ohne Embeddings). Delta-Sync im Betrieb: Syncope 694 Dateien in 3 min 43 s, CardDemo 118 COBOL-/JCL-Dateien in 5 min 19 s (mit lokalem bge-m3); Datenbank gesamt 1,7 GB bei 60.763 Syncope- und 4.243 CardDemo-Chunks. Offen bleiben Betreibergrenzwerte, Remote-Qwen-Retrieval und die parallele Lastprobe. **Parallele Lastprobe lokal 05.10.2026 (`qwen3:8b` auf der 8-GB-Laptop-GPU, normaler Chat):** ein Chat allein erstes Token 5,3 s; 4 Chats gleichzeitig Median 32 s (max 43 s); 4 Chats gleichzeitig mit einem Link-Lauf im Hintergrund (4 parallele Bewertungen) Median 58 s (max 66 s), alle 4 Antworten vollständig. Das lokale Modell serialisiert die Anfragen; eine Chat-Reserve hilft hier nicht, weil die GPU der Engpass ist. Betreibergrenzwerte und das Zielmodell bleiben offen. |
-
-### Wissensgraph, Wissen und Suche
-
-| Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
-|---:|---|---|---|
-| 1 | O-274 | PR-/MR-Diskussionen und ADRs mit Herkunft, Version und Prüfstatus erschließen. | **ADRs im Repository sind bereits abgedeckt (Markdown, indexiert mit Quelle, Revision, Zeilen). Ein PR-/MR-Connector ist zurückgestellt (E-14, 05.10.2026)** und wartet auf bestätigten Pilotbedarf (O-045 bis O-049). Das Erkenntnismodell (O-271/O-301) steht als Grundlage bereit. |
-| 2 | O-275 | Fachbereichsübersichten aus Zweck, Systemen, Regeln, Sonderfällen und Verantwortung bilden. | Bestätigte Quellen und Verantwortlichkeiten erforderlich. |
-| 3 | O-278 | Pilotaufgaben und Ausgangswerte für Fehleranalyse, Einarbeitung und Änderungsvorbereitung erfassen. | Pilotteam erforderlich. |
-| 4 | O-279, O-280 | Entity-Kontext und semantische Linkprüfung fachlich am Referenzbestand abnehmen und Restlücken schließen. | Teilweise umgesetzt; harte Kontextgrenzen beibehalten. **Lauf mit lokalem `qwen3:8b` am 05.10.2026 (CardDemo, Läufe 101 bis 105, Budget 60 Entitäten):** Ein Fehler behoben: Bei einem einzelnen Kandidaten liefert das Modell ein flaches Objekt statt eines Arrays; `_llm_review` brach damit den ganzen Lauf ab (`parser/tasks/link_builder.py`, Tests in `parser/tests/test_link_builder.py`; Entity-Link-Läufe laufen im Container `parser`, nicht im `link-worker`). Ergebnis: 5 Vorschläge, alle `pending` (die Prüfschranke wirkt), davon 2 fachlich richtig (`PENDING-AUTH-SUMMARY` zu `CIPAUSMY`, `PENDING-AUTH-DETAILS` zu `CIPAUDTY`) und 3 zu weit (`WS-AUTH-DATE`, `END-OF-FILE`, `END-OF-DB`: Die README nennt nur das Programm, nicht das Feld). Alle fünf tragen exakt 0,85: Das Modell übernimmt den Beispielwert 85 aus dem Prompt. Die 5 Vorschläge sind am 05.10.2026 am Quelltext und beiden README-Stellen geprüft: `PENDING-AUTH-SUMMARY` und `PENDING-AUTH-DETAILS` genehmigt (`COPY CIPAUSMY`/`CIPAUDTY`, README Zeile 216/217), `WS-AUTH-DATE`, `END-OF-FILE` und `END-OF-DB` abgelehnt (berechnetes Feld bzw. 88-Bedingungen, im Dokument nicht genannt). **Wiederholung 05.10.2026 mit Prompt ohne Beispielwert und mechanischer Vorprüfung für Felder (Lauf 106, Budget 150, `qwen3:8b`):** 2 neue Vorschläge, beide richtig und genehmigt (`DBUNLDGS` und `PAUDBUNL` aus den `PARM`-Zeilen in `UNLDGSAM.JCL` und `UNLDPADB.JCL`); keine Feld-Übergriffe mehr, Werte 0,70 und 0,85 (nicht mehr konstant). Die Vorprüfung (`_document_names_field`) lässt ein Feld nur zu, wenn das Dokument es oder einen Namen aus dessen Code nennt. Offen: Messung mit mehr Budget und anderem Modell. **Syncope-Lauf 05.10.2026 (`qwen3:8b`, 64 Entitäten):** 20 Vorschläge, fast alle `maven_*`-Entitäten zu `pom.xml`, Workflow-YAMLs und `customization.adoc` (Scores 0,4 bis 1,0); der Nutzen solcher Konfigurations-Verknüpfungen ist fraglich. Die Vorschläge wurden wieder entfernt. Offen: Entitätstypen ohne Dokumentationswert (z. B. `maven_*`) vom Link-Lauf ausnehmen. |
-
-### Link-Berechnung und Laufzeit
-
-| Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
-|---:|---|---|---|
-| 1 | O-185 | Kontingente für Import, Linking und globale Batch-Läufe trennen. | SLOs mit Betreiber vereinbaren. |
-| 2 | O-186 | Versionierten Benchmark für Import, Delta-Sync, Linking, Suche und Speicher erstellen. | Nach O-179 bis O-185. **Erste Basiszahlen Linking 05.10.2026 (CardDemo, ein Entity-Link-Lauf, ohne Chatmodell):** Kontext 2 ms, Keyword-Pass 6 ms (vorher 692 ms), Embedding 142 ms einzeln bzw. 23 ms gebündelt, pgvector 17 ms je Entität (gesamt ohne Chatmodell 48 ms je Entität); Chatmodell-Bewertung mit `qwen3:8b` rund 15 bis 20 s je Entität mit Kandidaten. Messskript noch nicht versioniert. |
-
-### Chat-Agent: Ansichten während der Arbeit
-
-| Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
-|---:|---|---|---|
-| 1 | O-199 | Ziel-Qwen, Streaming, Berechtigungen und Panel-Regeln gezielt abnehmen. | **Nicht-Admin-Projektisolierung live geprüft 03.10.2026, dabei Suchleck gefunden und behoben; Panel-Regel (max. vier Ansichten) im Browser bestätigt; Panel-Öffnen/Schließen für Nicht-Admins im Browser bestätigt (04.10.2026).** **Nicht-Admin-Panelregeln 04.10.2026 (temporärer Benutzer ohne Adminrolle, Teammitglied und Projektmitglied von CardDemo):** Anmeldung, Projektwahl und Ansichtsmenü (Code-Editor, Dokumentation, Wissensnetz, Process View, Web-Vorschau, Erkenntnisse) funktionieren; nach vier Ansichten ist „Ansicht hinzufügen“ deaktiviert („Maximal 4 Ansichten“), nach dem Schließen einer Ansicht wieder aktiv und eine weitere lässt sich öffnen; die Einstellungen zeigen nur Projekte, Wissensquellen, IDE/MCP, AI-Parameter, Logs und Layout (keine Benutzer-/Team-/Audit-Verwaltung). Der Benutzer ist danach deaktiviert und aus dem Projekt entfernt. **Fund:** Die Quellenkarte zeigte „Embedding-Modell qwen3-embedding:4b — Aktives Profil nutzt bge-m3 — Reindex erforderlich“, obwohl alle Chunks mit `bge-m3` (1024) eingebettet sind: Hat die Quelle kein Modell gespeichert, zeigte die Oberfläche einen fest eingetragenen Standardnamen und warnte. Jetzt (`lib/embeddingModel.ts`) gilt ohne gespeichertes Modell das aktive Profil ohne Alarm, ein ausdrücklich gespeichertes abweichendes Modell warnt weiter (Test `embeddingModel.test.ts`). **Teilabnahme 28.09.2026:** aktives RunPod-Qwen-Profil 58 lieferte zehn SSE-Chatantworten; unauthentifizierter `POST /chat` wurde mit HTTP 401 abgewiesen. J5 Quellen und Antworten sichtbar. Nicht-Admin-Projektisolierung sowie Panel-Öffnen/-Schließen-Regeln in der UI nicht erneut geprüft. **Streaming lokal geprüft 05.10.2026 (`qwen3:8b`, Profil 2):** Im normalen Chat streamt die Antwort (erstes Token nach 5,3 s, 64 `content_chunk`-Ereignisse in 1,1 s); der Evidenzmodus liefert die Antwort bewusst als ein Ereignis nach der Quellenvalidierung. Nicht-Admin-Isolierung und Panelregeln waren schon abgenommen. Offen: Streaming gegen das Ziel-Qwen (Remote-Host nicht erreichbar). |
-| 2 | O-194 | Begrenzte Wissensgraph-Nachbarschaft mit Fokus und Beziehungsfiltern öffnen. | **Agentenansicht live im Browser bestätigt 03.10.2026.** **API-Bug behoben und live bestätigt (03.10.2026); offen: Agenten-Tool und Panel-Ansicht.** 28.09.2026: `GET /graph/neighborhood` für Entity 121997 und `code_dependency` lieferte HTTP 200, nur einen Dateiknoten, null Kanten/`total_edges=0` und gleichzeitig `has_more=true`, Cursor `10`, `truncated={incoming:true,outgoing:true}`. Fokusdatei stimmt (`COPAUA0C.cbl`), aber die Graphkanten fehlen. Agenten-Tool und Panel nicht live bedient; Umfangs-/Fortsetzungssignal und Filterverhalten weiter prüfen. **Update 03.10.2026:** Ursache behoben: unaufgelöste und dateiinterne Kanten wurden erst nach der Paginierung verworfen, daher 0 Kanten bei `has_more=true` (`api/graph.py`, Dateiknoten-Fall). Der Filter sitzt jetzt in der SQL-Abfrage; Regressionstest `test_graph_neighborhood_pages_skip_unresolved_and_same_file_edges`. **Live bestätigt 03.10.2026** (CardDemo, `COPAUA0C`): vorher 0 Kanten bei `has_more=true`, jetzt 8 Kanten auf Seite 1 und auf allen Folgeseiten Kanten. Agenten-Tool und Panel-Ansicht offen. |
-| 3 | O-258 | Import und Chat parallel gegen das Zielmodell testen und First-Token-SLO abnehmen. | Betreiber und Zielmodell erforderlich. |
-| 4 | O-187, O-259 | Profil-Verfügbarkeitsprüfung und Mismatch-Telemetrie abschließen; Remote-Qwen-Tool-Aufrufe und belastbare Zitation live abnehmen. | **Teilabnahme 28.09.2026:** Profile 58 (`qwen3:32b`) und 4 (`bge-m3`, 1024d) waren aktiv; direkte RunPod-Smokes bestätigten Tags und Embedding-Dimension. Zehn Chats erzeugten native Codena-Tool-Aufrufe, aber J2/J4 und C1/C3/C4/C6 lieferten leere oder fehlende Zitation trotz vorhandenem Kontext. Belastbare Zitation bleibt offen; Profil-Readiness-Mismatch-Test nicht separat wiederholt. **Verfügbarkeitsprüfung lokal live bestätigt 03.10.2026:** `POST /ai-profiles/{id}/test` meldete beim Profil mit nicht vorhandenem Embedding-Modell „Embedding-Endpunkt nicht erreichbar: embedding-Modell 'qwen3-embedding:4b' ist am Endpunkt nicht verfügbar (gemeldet: bge-m3:latest, qwen3:8b)“ und nach der Korrektur `ok: true, chat: reachable, embedding: reachable`; ein Profil mit abgeschaltetem LLM meldet „chat-Modell 'disabled' ist am Endpunkt nicht verfügbar“. Offen: Remote-Qwen-Tool-Aufrufe. **05.10.2026:** Mit dem lokalen `qwen3:8b` rufen Chats die Codena-Werkzeuge nativ auf (`answer_context`, `trace_call_flow`, `get_repo_entities`); die Zitation ist mit den Schutzmaßnahmen aus O-346 messbar (siehe O-304). Der Remote-Host liefert weiter 404, die Abnahme am Remote-Qwen bleibt offen. |
-| 5 | O-250, O-260, O-261, O-262, O-263 | Umgesetzte Mischsprachen-, Shell-, HTML-, Ablauf- und Intent-Fixes ausrollen, reindizieren und an den realen Beständen abnehmen. | **Rollout und Reindex lokal erledigt (03.10.2026):** Backend, Parser und Frontend laufen mit dem aktuellen Stand, CardDemo und Syncope wurden mit den angehobenen Parserversionen neu verarbeitet; an den realen Beständen belegt sind u. a. Process View, JCL-`EXECUTES`, Shell-/Skript-Strukturen und die Intent-/Zitierprüfung im Chat. Offen bleibt die Abnahme gegen Remote-Qwen. **05.10.2026:** Gegen das lokale `qwen3:8b` mit den festen Fragen gemessen (O-304); die Abnahme gegen Remote-Qwen bleibt offen. |
-
-### Entwickler-Workflow & IDE-Integration
-
-| Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
-|---:|---|---|---|
-| 1 | O-325 | IDE-Integration & Deep Links (VS Code / JetBrains / Eclipse) für nahtlose Navigation liefern. | **Language Server live bestätigt 03.10.2026; VS-Code-Extension im Editor, JetBrains und Eclipse offen.** VS-Code-Extension und tokengebundene IDE-API für `CALL`/`COPY` sind implementiert; ein stdio-Language-Server bietet Hover, CodeLens und Graph-Deep-Links für LSP-Clients. JetBrains/Eclipse-Abnahme mit realen Clients und Zielbestand offen. Für Eclipse LSP4E ist Hover grundsätzlich passend; CodeLens, `workspace/executeCommand` und externes Öffnen über `window/showDocument` müssen in der konkreten Eclipse-Version geprüft werden. Falls CodeLens/Commands dort nicht nutzbar sind, Eclipse-Plugin mit Secure-Storage-Einstellungen und Browser-Command als native Integration ergänzen. Einrichtung: `ide/README.md`. |
-
-## P2 – Pilot- und Mainframe-Fähigkeit
-
-### Agenten- und MCP-Nutzbarkeit
-
-Die folgenden Punkte stammen aus den bisherigen Agenten-Benchmarkläufen. Sie
-sind Hypothesen zur Verbesserung der Werkzeugnutzung; ein Laufzeit- oder
-Qualitätsvorteil gilt erst nach einer passenden Vergleichsmessung als belegt.
-
-| Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
-|---:|---|---|---|
-
-### Mainframe-/COBOL-Kompatibilität
-
-Die detaillierten Abnahmeregeln stehen in
-[MAINFRAME_KOMPATIBILITAET.md](MAINFRAME_KOMPATIBILITAET.md).
-
-| Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
-|---:|---|---|---|
-| 1 | O-117 | Zielumgebung mit Compiler, Format, CCSID, Bibliotheken, SCM und Subsystemen erfassen. | Kundenangaben; Vorlage sofort möglich. |
-| 2 | O-129, O-134 | Versioniertes Mainframe-Manifest und belastbare Dateiklassifikation einführen. | Vor nativen Importadaptern. |
-| 3 | O-130 | Gemeinsamen Vertrag für lesende Mainframe-Exporte festlegen. | O-042 und O-117. |
-| 4 | O-135, O-137 | Compilergetreue Copybook-Suchfolge und variantenabhängige transitive Invalidierung abschließen. | Buildprofil und Manifest. |
-| 5 | O-139, O-140 | Benötigte COBOL-Sprachmerkmale, Programm-/Entry-/Aliasauflösung und dynamische Calls absichern. | **Mit CardDemo vorbereitet 03.10.2026.** Reale Kundenfixtures. |
-| 6 | O-141, O-142, O-143 | Benötigte SQL-, CICS- und IMS/DL-I-Varianten samt Metadaten prüfen. | **Mit CardDemo vorbereitet 03.10.2026.** Mit O-306/O-307 bündeln. |
-| 7 | O-145, O-146, O-147 | JCL/PROC, Build-/Binder-Manifest und Program-Dataset-Zuordnung strukturieren. | **Mit CardDemo vorbereitet 03.10.2026.** Bestätigte Umfangserweiterung. |
-| 8 | O-149 | Externe Sprachgrenzen und Symbol-/Build-Mappings im Graph erhalten. | Nur belegte Ziele auflösen. |
-| 9 | O-151, O-152 | Preflight, Profilimport/-export, Offline-Weg, Auth, CA und Teilberechtigungen absichern. | Zielumgebung und Importweg. |
-| 10 | O-153, O-154 | Ressourcenverbrauch und Analysequalität am Kundenbestand messen. | Repräsentative Stichprobe. |
-| 11 | O-155, O-156 | Dialekterweiterung, Generatorstände, Provenienz und CI reproduzierbar dokumentieren. | Nach erstem zusätzlichen Kundenprofil. |
-| 12 | O-313 | EBCDIC-Datendateien optional, kontrolliert erschließen. | CardDemo-Dateien unter `app/data/EBCDIC/` bleiben aktuell korrekt als Nicht-UTF-8 übersprungen. Erst bei fachlichem Bedarf CCSID, Record-Format (FB/VB, LRECL) und Zweck je Dataset belegen; dann einen Decoder für lesbare Daten-/Testfallansichten ergänzen. Daten niemals als COBOL-Quellcode parsen oder daraus unbelegte Kontrollfluss-/Strukturkanten ableiten. |
-| 13 | O-329 | Strukturparser für JCL-Jobs, Steps, PROC-Aufrufe und DD-Datasets implementieren. | Parser, lokale/cross-file Zielauflösung, IDE-Referenzen und Call-Flow-Anbindung implementiert. `DISP`-basierte `READS`/`WRITES` bleiben ausdrücklich als mögliche Zugriffe markiert. **Corpus-Abnahme CardDemo 04.10.2026 (61 JCL/PROC-Dateien, unabhängige Zählung im Quelltext gegen den Index):** 159 `EXEC`-Anweisungen = 159 `jcl_step`/`EXECUTES`-Kanten, 344 `DD`-Zeilen mit `DSN=` = 344 Dataset-Kanten (`READS`/`WRITES`/`USES_DATASET`); alle `EXECUTES` aufgelöst oder als extern markiert (siehe O-375). Dabei zwei Parserfehler gefunden und behoben (`jcl-structure-4`): (1) `DD *` ohne `/*` endet an der nächsten `//`-Zeile; der Parser hatte in `samples/jcl/IMSMQCMP.jcl` die Steps `COPYLINK`, `COPYMQ`, `LKED` verschluckt, obwohl die Datei `complete` war (`DD DATA`/`DLM=` behalten `//`-Zeilen in den Daten); (2) `JOBLIB`-DDs vor dem ersten `EXEC` (3 in `CREADB21.jcl`) gehören dem Job (`meta.dd_scope=job`). Tests in `test_jcl_parse.py`. Mit Kundenbeständen offen: Symbolische Parameter in DSNs (`&LBNM..CNTL`) bleiben Texte, keine Auflösung über `SET`/Prozedurparameter. |
-| 14 | O-330 | **Erledigt 07.11.2026:** EBCDIC-Erkennung mit Codepage nach Inhalt, 80-Byte-Sätze, Anzeige mit gespeicherter Kodierung. | Offen nur variable Satzlängen (O-128); siehe `MAINFRAME_KOMPATIBILITAET.md`. |
-| 15 | O-337 | Subsystem- und Schnittstellenbeziehungen für Assembler, PL/I und dynamische CICS-Links erfassen. | **Mit CardDemo vorbereitet 03.10.2026.** Auflösung von `EXEC CICS LINK/XCTL PROGRAM(...)`-Zielen und Erfassung von Aufrufen zu externen Assembler-Makros bzw. PL/I-Modulen mit explizitem Unresolved-/Dynamic-Status. |
-
-### On-Prem-Deployment und Zielbestand
-
-Aus der früheren Checkliste `ONPREM_TEST_READINESS.md` (Stand 18.09.2026) übernommen, soweit am 08.12.2026 noch
-offen. Erledigt und im Code geprüft: Remote-/Offline-Compose ohne lokales Ollama (O-216), Erststart mit
-Remote-Profilen (O-217), Konfiguration ohne Image-Neubau (O-218), Installer ohne Host-Python und Internet (O-219),
-vollständiger Offline-Stack mit Beat, Link-Worker und Mounts (O-220), keine Modell-Pulls im Remote-Paket und
-`EMBEDDING_AUTO_PULL=false` offline (O-221), Installer mit Fehler-Exitcode und `--wait` (O-222), Remote-Prüfskript
-für Chat, Tool-Aufruf und Embedding aus dem Container (O-223), Image-Export ohne Pipe (O-224), interne CA
-(O-226, Teil), Paketversion bei Updates (O-227), Maven-Classifier (O-255), ISO-8859-1-Rückfall für `.properties`
-(O-256), LinkBuilder-Deduplikation (O-257). Die ursprüngliche Annahme „Remote-Qwen 32B für Chat, Qwen 4B für
-Embeddings“ ist durch den Pilotbetrieb mit `qwen3-coder:30b` (E-17) überholt. Installation und Betrieb:
-[DEPLOYMENT.md](DEPLOYMENT.md).
-
-| Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
-|---:|---|---|---|
-| 1 | O-200–O-215 | Zielparameter der laufenden Pilotinstallation festhalten: Host (OS, CPU, RAM, Platten, Docker-Version), Adressen, Reverse Proxy/TLS, CA, Modell- und Embedding-Endpunkte mit Kontext- und Parallelitätsgrenzen, Testquellen, Backup-Ziel, Verwahrung von `.env` und Schlüsseln, Installations- und Betriebsverantwortliche. Keine Geheimnisse eintragen. | Betreiber. Ersetzt die offenen Klärungsfragen der alten Checkliste. |
-| 2 | O-240, O-241 | Bestandssteckbrief (LOC, Module, Encodings, Java-Versionen, Buildsysteme, Frameworks, XSLT-/Shell-/JSP-Varianten, Analysefragen) und verbindlichen Importweg festlegen (internes Git oder Snapshot; Submodule, LFS, externe Ressourcen). | Pilotbestand. |
-| 3 | O-243, O-245 | Java-Syntax und Aufrufauflösung am O-240-Bestand messen; nur nachgewiesene Parser-/Resolver-Lücken schließen, offene Ziele mit Grund (extern, mehrdeutig, dynamisch) bis in Antwort und Graph sichtbar halten. | Nach O-240; Referenzkorpus und Grundabdeckung vorhanden. |
-| 4 | O-244 | Gradle-/Ant-Metadaten nach dem Maven-Vertrag (Module, Source-Sets, Abhängigkeiten) erfassen. | Nur wenn der Bestand sie nutzt (O-240). |
-| 5 | O-252 | Inkrementelle Syncs im Mischbestand am Zielbestand prüfen: Umbenennen, Löschen, Modul- und Ressourcenänderungen; Ergebnis gleich einem Vollimport. | Nach O-241. |
-| 6 | O-226 | Am Zielhost prüfen, welche veröffentlichten Docker-Ports tatsächlich erreichbar sind (Docker umgeht UFW-Regeln), Proxy-Ausnahmen und interne DNS-Auflösung aus den Containern. | Betreiber; CA-Einbindung erledigt. |
-| 7 | O-234, O-235 | Betriebsproben am Pilot: Host-Neustart, kurzer Ausfall des Modellservers (Wiederanlauf, verständliche Meldungen), Backup/Restore und ein Update-Rollback-Zyklus mit Wegwerfdaten. | Betreiber; Verfahren in DEPLOYMENT.md Abschnitt 12. |
-| 8 | O-225 | Lieferpaket optional als versioniertes ZIP64 mit äußerer SHA-256 erzeugen; heute verpackt der Lieferant das Verzeichnis von Hand. | Nur wenn der Transportweg ein Einzelarchiv verlangt. |
-| 9 | O-246 | Framework-Einstiegspunkte und Konfiguration nur bei belegtem Pilotbedarf verbinden. | Nach Java-Grundabnahme. |
-| 10 | O-251 | Remote-Qwen-Embedding-Vertrag live abnehmen. | Der konfigurierte Remote-Host lieferte zuletzt 404; Betreiberaktion nötig. **Lokaler Vertrag live bestätigt 03.10.2026:** Mit dem lokalen Profil (`bge-m3`, 1024d) liefert `search_knowledge` per MCP `retrieval_mode: semantic` mit Treffern aus README und COBOL-Quelltext; der Ausfallpfad (lexikalischer Rückfall) ist durch Tests belegt. Offen bleibt nur der Remote-Qwen-Endpunkt. |
-| 11 | O-157 | Vollständigen Offline-Installationslauf mit aktuellem Versionsstand wiederholen. | Bewusst vorgemerkt; erst mit freigegebener Testinstanz ausführen. |
-| 12 | O-333 | Gehärtete Kubernetes- und OpenShift-Helm-Charts für Enterprise-Bereitstellung erstellen. | Bereitstellung der Compose-Dienste als standardisierte Helm-Charts mit Non-Root SecurityContext, ServiceAccounts, NetworkPolicies und persistenten StorageClasses für Air-Gapped K8s/OpenShift-Cluster. |
-| 13 | O-334 | Inkrementelle Delta-Offline-Bundles für wartungsarme Air-Gap-Updates einführen. | Skript und Spezifikation für differenzielle Update-Archive (nur geänderte Container-Layer, DB-Migrationen und App-Assets) zur Vermeidung wiederholter 5-GB-Volltransfers. |
-| 14 | O-335 | Ressourcen-Governance und Quoten-Management (Multi-Team / Multi-Projekt) umsetzen. | Durchsetzung konfigurierbarer Quoten für Festplattenplatz, Repository-Anzahl und Inferenz-Slots pro Benutzer/Team gemäß `OPERATIONS_LIMITS.md`. |
-
-### Wissensquellen-Connectoren: On-Prem-Härtung (06.10.2026)
-
-Umgesetzt: Confluence-/Jira-REST-Wurzel einmal erkennen (kein 15-s-Backoff je Abruf auf Server/DC), Verbindungstest für Server/DC und PAT, eindeutige Confluence-Schlüssel (Space/Seiten-ID) mit Umzug alter Chunks, Aufräumen gelöschter Seiten mit Schutzgrenzen, Space-Filter am Server und Auswahl im Dialog, Leseeinschränkungen (standardmäßig ausgeschlossen), TLS (`CUSTOM_CA_FILE`, `ca_bundle`, `verify_ssl`), FolderWatch mit vollständiger Scan-Prüfung/Kodierungserkennung/Größen-Zeit-Vorfilter/Ausschlüssen, Formate (xlsx, pptx, odf, html, csv; echtes `.doc` mit klarer Meldung), Upload-Limit, gebündelte Embeddings mit sichtbaren Fehlern. **Nachgezogen 06.10.2026:** vererbte Leseeinschränkungen (Vorlauf plus Elternseiten), Jira-Aufräumen gelöschter Issues (Schlüsselliste), Confluence-Blogposts, Seitenpfad und Kommentare (opt-in), Ordnerauswahl im Dialog mit Wurzelprüfung (`WATCHED_ROOT`; schloss nebenbei eine Lücke, durch die jeder angemeldete Nutzer beliebige Container-Verzeichnisse als Ordnerquelle einbinden konnte), optionaler Overlay `docker-compose.watch-live.yml` für neue Freigaben ohne Neustart, `CUSTOM_CA_FILE`/Limits/Watched-Mount im Offline-Compose, Prüfskript `scripts/check_confluence.py`. **Offen:** (a) das Prüfskript und den Sync gegen ein echtes Confluence Server/Data Center und eine echte Freigabe laufen lassen (bisher nur Simulationen); (b) der `rslave`-Overlay ist auf einem systemd-Host noch nicht verifiziert (auf WSL2 ist `/tmp` ein privater Mount und Docker lehnt ihn ab); (c) Kommentare erscheinen erst mit der nächsten Seitenänderung, weil ein neuer Kommentar `version.when` der Seite nicht ändert; (d) `.doc`/`.rtf` sind gelesen (06.10.2026, eigener Parser plus `olefile`), aber nur mit LibreOffice-Dateien getestet: ein Korpus von Word-gespeicherten Dateien (schnell gespeichert, Textfelder, Kopf-/Fußzeilen) steht aus; (e) Nebenläufigkeit der Dokumentverarbeitung ist umgesetzt (`DOC_CONCURRENCY`), aber noch nicht an einer großen Instanz gemessen (Durchsatz, Ollama-Last).
-
-### Lokale LLM-Deployments (E-16, 06.10.2026)
-
-Standard-Stack ohne LLM-Container; Ollama, vLLM und llama.cpp lassen sich im Konfigurationsdialog unter LLM- und Embedding-Profilen als lokales Deployment anlegen (Deployer-Dienst) oder als Remote-Profil hinterlegen. Live geprüft: Deployer mit GPU-Erkennung, llama.cpp-Container (CPU und CUDA-Image) mit Modell von Hugging Face, Profil anlegen, Test, Löschen entfernt den Container. **Offen:** (a) vLLM und Ollama als Deployment live auf diesem Host abnehmen (vLLM braucht deutlich mehr VRAM als die 8-GB-Laptop-GPU); (b) Offline-Bundle für Deployer, Engine-Images und Modelle (`docker-compose.offline.yml` liefert weiter den Legacy-Ollama); (c) Images per Digest festschreiben und ins Bundle aufnehmen; (d) Modellverwaltung (heruntergeladene Modelle auflisten/löschen, Fortschrittsanzeige für vLLM/llama.cpp-Downloads); (e) Mehrere Embedding-Deployments gleichzeitig auf einer GPU (Speicherbudget); (f) Hinweis im Chat, wenn kein Profil aktiv ist.
-
-### Introduce vLLM next to Ollama (High-Throughput Inferenz)
-
-Ollama bleibt der standardmäßige, vorkonfigurierte Container für lokale Entwicklung, CPU-only-Umgebungen und den Offline-Standby auf Machine A. Parallel dazu wird **vLLM neben Ollama** als optionale High-Throughput-Inferenzoption für dedizierte Enterprise-GPU-Umgebungen (Machine B) eingeführt, um PagedAttention, Continuous Batching, Tensor Parallelism und Automatic Prefix Caching (APC) für parallele Mehrbenutzerlasten bereitzustellen.
-
-| Rang | ID | Ergebnis | Abhängigkeit / Abnahme |
-|---:|---|---|---|
-| 1 | O-338 | Introduce vLLM next to Ollama: Inferenz-Backend für Chat und Tool-Calling zertifizieren. | vLLM-Profil, `/health`-/`/v1/models`-Prüfung, nativer Tool-Calling-Probe und GPU-/KV-Cache-Kapazitätsfehler umgesetzt. Live-Abnahme mit vLLM und Qwen 2.5 Coder (14B/32B/72B) auf GPU-Host bleibt offen. |
-| 2 | O-339 | Introduce vLLM next to Ollama: Prompt-Prefix-Stabilität für Automatic Prefix Caching (APC) optimieren. | System-Prompt, Tool-Definitionen, Sicherheitsanweisungen und statischen Projekt-/Quellenkontext im Chat-Agenten deterministisch an den Anfang des Prompts stellen (strikte Trennung von statischem Prefix und variablem Chatverlauf/Fragetext). Dadurch erreicht vLLM maximale KV-Cache-Wiederverwendung und senkt die Time-to-first-token (TTFT) bei paralleler Nutzung auf wenige Millisekunden. |
-| 3 | O-340 | Introduce vLLM next to Ollama: Admission-Control & Concurrency-Skalierung auslegen. | In `inference_admission.py` dynamische Slot-Zuweisung je nach Backend-Typ implementieren: Erkennung von vLLM-Endpoints zur Freigabe höherer Nebenläufigkeitsgrenzen (`INFERENCE_MAX_CONCURRENCY` 16–32 statt 4 bei Ollama) dank Continuous Batching und PagedAttention; getrennte Kontingente für Chat-Streaming und Embeddings. |
-| 4 | O-341 | Introduce vLLM next to Ollama: Bereitstellungsprofil & Helm-/Compose-Option für Enterprise-GPU-Hosts (Machine B) liefern. | Dokumentiertes und versioniertes `docker-compose.vllm.yml` sowie Helm-Subchart für Machine B mit Tensor Parallelism (`--tensor-parallel-size`), AWQ/FP8-Quantisierung und vLLM-Image zur Bereitstellung auf Nvidia A100/H100/RTX 6000 Ada als performante Alternative zum Ollama-Host. Dokumentation in `REMOTE_INFERENCE.md` erweitern. |
+| ID | Offen | Voraussetzung |
+|---|---|---|
+| O-200 bis O-215 | Zielparameter der Pilotinstallation festhalten: Host, Adressen, Reverse Proxy/TLS, CA, Modell- und Embedding-Endpunkte mit Kontext- und Parallelitätsgrenzen, Testquellen, Backup-Ziel, Verwahrung von `.env` und Schlüsseln, Verantwortliche. Keine Geheimnisse eintragen. | Betreiber. |
+| O-240, O-241 | Bestandssteckbrief (LOC, Module, Encodings, Java-Versionen, Buildsysteme, Frameworks, XSLT/Shell/JSP, Analysefragen) und verbindlicher Importweg (internes Git oder Snapshot; Submodule, LFS). | Pilotbestand. |
+| O-243, O-245 | Java-Syntax und Aufrufauflösung am O-240-Bestand messen; nur nachgewiesene Lücken schließen, offene Ziele mit Grund sichtbar halten. | O-240. |
+| O-244 | Gradle-/Ant-Metadaten nach dem Maven-Vertrag erfassen. | Nur wenn der Bestand sie nutzt. |
+| O-252 | Inkrementelle Syncs im Mischbestand prüfen (Umbenennen, Löschen, Modul- und Ressourcenänderungen), Ergebnis gleich Vollimport. | O-241. |
+| O-226 | Am Zielhost prüfen, welche Docker-Ports tatsächlich erreichbar sind (Docker umgeht UFW), Proxy-Ausnahmen, DNS aus den Containern. | Betreiber. |
+| O-234, O-235 | Betriebsproben: Host-Neustart, Ausfall des Modellservers, Backup/Restore, Update-Rollback mit Wegwerfdaten. | Betreiber; Verfahren in DEPLOYMENT.md. |
+| O-394 | GitLab und GitLabIssues vor Ort prüfen: interne Endpunkte, Zugriffsrechte, Zertifikate und fachliche Pilotfragen. | Interner Pilot. |
+| O-246 | Framework-Einstiegspunkte und Konfiguration verbinden. | Belegter Pilotbedarf. |
+| O-157 | Vollständigen Offline-Installationslauf mit aktuellem Stand wiederholen. | Freigegebene Testinstanz. |
+| O-225 | Lieferpaket optional als ZIP64 mit äußerer SHA-256. | Nur wenn der Transportweg ein Einzelarchiv verlangt. |
+| O-333 | Helm-Charts für Kubernetes/OpenShift (Non-Root, NetworkPolicies, StorageClasses, Air-Gap). | Kundenbedarf. |
+| O-334 | Delta-Offline-Bundles (nur geänderte Layer, Migrationen, Assets). | Kundenbedarf. |
+| O-335 | Quoten je Nutzer/Team für Platz, Repository-Anzahl und Inferenz-Slots ([OPERATIONS_LIMITS.md](OPERATIONS_LIMITS.md)). | Mehrteam-Betrieb. |
 
 ## P3 – Entscheidung oder bestätigter Bedarf
 
-| Rang | ID | Entscheidung / möglicher Folgeschritt | Auslöser |
-|---:|---|---|---|
-| 1 | O-001 | Formale Lasttest-Abnahme mit repräsentativem DRV-COBOL-Bestand. | Bestand und Abnahmekriterien von Fujitsu/DRV. |
-| 2 | O-002 | Formale BITV-Abnahme organisieren. | Auftraggeber/Prüfstelle. |
-| 3 | O-003 | Fujitsu-Farbkontraste prüfen und Design-Tokens gegebenenfalls ändern. | Markenfreigabe. |
-| 4 | O-007 | CSV-Unterstützung bestätigen oder als veraltet schließen. | Fachliche Entscheidung. |
-| 5 | O-008 | Ollama-Strategie für CI festlegen. | Teamentscheidung und CI-Ressourcen. |
-| 6 | O-033 | Schutzbedarf von Chat-Metadaten und Feedback klären; bei Bedarf verschlüsseln. | Datenschutz-/Fachentscheidung. |
-| 7 | O-035 | Prozessglobale Modellwahl auf Profil-/Request-Scope umstellen. | Nur bei relevantem Mehrmandantenbetrieb. |
-| 8 | O-042 | Endevor-/Git-Bridge-Importweg festlegen. | Kundenumgebung. |
-| 9 | O-043 | Datenbankumfang festlegen und Connector/Resolver zuschneiden. | Schema-Metadaten versus Laufzeitdaten. |
-| 10 | O-045–O-049 | SharePoint-, S3-, ServiceNow-, GitHub-/GitLab-Issue- und Teams/Slack-Anbindungen einzeln nach Pilotbedarf priorisieren. | Bestätigter Zielkundenbedarf. |
-| 11 | O-050 | Benötigte Ausschreibungsnachweise, Pentest und Whitepaper festlegen. | Vertrieb/Zielausschreibung. |
-| 12 | O-051 | Installer/Wizard, Upgrade-Pfad und Lizenzmodell für breiteren Vertrieb liefern. | Mehr als vereinzelte Pilotkunden. |
-| 13 | O-074 | Vision-Modell/Bildbeschreibung oder dauerhaften Bild-Skip entscheiden. | Fachliche Entscheidung. |
-| 14 | O-161 | RP-initiated OIDC-Logout ergänzen. | IdP-Anforderung und ID-Token-/`sid`-Strategie. |
-| 15 | O-163 | SSO-Sitzungsdauer und erneute IdP-Prüfung festlegen. | Sicherheitszusage des Betreibers. |
-| 16 | O-172 | Interviewbasierte Wissensquelle mit zwingender menschlicher Freigabe zuschneiden. | Fachliche Priorisierung. |
-| 17 | O-173 | Keyword-/Volltext-Fallback unter Verschlüsselung evaluieren. | Belegter Recall-Fehler. |
-| 18 | O-174 | Strukturtreue PDF-Extraktion evaluieren. | Belegter Qualitätsfall mit komplexen PDFs. |
-| 19 | O-328 | Pre-Commit- & CI-Impact-Analyse CLI für Entwickler-Workstations liefern. | Standalone-CLI/Hook zur schnellen lokalen Überprüfung von Git-Diffs gegen den Codena-Callgraphen mit Ausgabe des betroffenen Explosionsradius vor dem Commit. |
-| 20 | O-332 | Persistentes RAG- und Erklärungs-Caching im Wissensgraphen evaluieren. | Wiederkehrende Erklärungen zu Modulen, Paragraphen und Datenstrukturen persistent als Graph-Knoten ablegen, um lokale Inferenz-Slots nachhaltig zu entlasten. |
-| 21 | O-385 | Kopfzeilen-Suche: Trefferweg kennzeichnen, Treffer je Datei gruppieren, semantische Treffer; Parameter und lokale Variablen bei Methodenanfragen zurückstufen oder ausblenden. | Bei Bedarf aus Nutzerrückmeldung (Rest aus O-383, dort am 05.10.2026 abgenommen). |
-| 22 | O-193 | Agent öffnet Suchergebnisse als gefilterte Suchansicht (`search_knowledge` mit Ansicht-Aktion). | Bestätigter Nutzerbedarf; Mechanismus aus O-190 vorhanden. |
-| 23 | O-197 | Agent öffnet eine Verknüpfung samt Belegen im gefilterten Link-Manager. | Bestätigter Nutzerbedarf. |
-| 24 | O-198 | Agent öffnet Import- und Jobstatus im Job Center bzw. an der Quelle. | Bestätigter Nutzerbedarf. |
+| ID | Punkt | Voraussetzung |
+|---|---|---|
+| O-001 | Formale Lasttest-Abnahme mit repräsentativem DRV-COBOL-Bestand. | Bestand und Kriterien von Fujitsu/DRV. |
+| O-002 | Formale BITV-Abnahme. | Auftraggeber/Prüfstelle. |
+| O-003 | Fujitsu-Farbkontraste prüfen, Design-Tokens ggf. ändern. | Markenfreigabe. |
+| O-007 | CSV-Unterstützung bestätigen oder schließen. | Fachliche Entscheidung. |
+| O-008 | Ollama-Strategie für CI. | Teamentscheidung, CI-Ressourcen. |
+| O-033 | Schutzbedarf von Chat-Metadaten und Feedback klären, ggf. verschlüsseln. | Datenschutz. |
+| O-035 | Prozessglobale Modellwahl auf Profil-/Request-Scope umstellen. | Mehrmandantenbetrieb. |
+| O-042 | Endevor-/Git-Bridge-Importweg. | Kundenumgebung. |
+| O-043 | Datenbankumfang festlegen, Connector/Resolver zuschneiden. | Schema-Metadaten oder Laufzeitdaten. |
+| O-045 bis O-049 | SharePoint, S3, ServiceNow, GitHub-Issues, Teams/Slack einzeln nach Bedarf. | Zielkundenbedarf. |
+| O-050 | Ausschreibungsnachweise, Pentest, Whitepaper. | Vertrieb. |
+| O-051 | Installer/Wizard, Upgrade-Pfad und Lizenzmodell für breiteren Vertrieb. | Mehr als einzelne Pilotkunden. |
+| O-074 | Vision-Modell für Bilder oder dauerhafter Bild-Skip. | Fachliche Entscheidung. |
+| O-161 | RP-initiated OIDC-Logout. | IdP-Anforderung. |
+| O-163 | SSO-Sitzungsdauer und erneute IdP-Prüfung. | Sicherheitszusage des Betreibers. |
+| O-172 | Interviewbasierte Wissensquelle mit menschlicher Freigabe. | Fachliche Priorisierung. |
+| O-173 | Keyword-/Volltext-Rückfall unter Verschlüsselung. | Belegter Recall-Fehler. |
+| O-174 | Strukturtreue PDF-Extraktion. | Belegter Qualitätsfall. |
+| O-185 | Kontingente für Import, Linking und globale Batch-Läufe trennen. | SLOs mit Betreiber. |
+| O-274 | PR-/MR-Diskussionen als Wissensquelle (E-14). | Pilotbedarf. |
+| O-275 | Fachbereichsübersichten aus Zweck, Systemen, Regeln und Verantwortung. | Bestätigte Quellen. |
+| O-278 | Pilotaufgaben und Ausgangswerte für Fehleranalyse, Einarbeitung, Änderungsvorbereitung. | Pilotteam. |
+| O-328 | Pre-Commit-/CI-CLI: Git-Diff gegen den Aufrufgraphen, Auswirkungsradius vor dem Commit. | Bedarf. |
+| O-332 | Wiederkehrende Erklärungen als Graph-Knoten zwischenspeichern. | Bedarf. |
+| O-385 | Kopfzeilen-Suche: Trefferweg kennzeichnen, je Datei gruppieren, Parameter/lokale Variablen zurückstufen. | Nutzerrückmeldung. |
+| O-193 | Agent öffnet Suchergebnisse als gefilterte Suchansicht. | Nutzerbedarf. |
+| O-197 | Agent öffnet eine Verknüpfung samt Belegen im Link-Manager. | Nutzerbedarf. |
+| O-198 | Agent öffnet Import- und Jobstatus im Job Center. | Nutzerbedarf. |
 
 ## Bewusst zurückgestellt
 
 | ID | Punkt | Wiederaufnahme |
 |---|---|---|
-| O-006 | Git-Performance mit `repack`/`fetch --refetch` messen. | Nach providerübergreifender GitHub-/Bitbucket-Absicherung und an einem großen Bestand. |
-| O-089 | Lokales Fine-Tuning aus Chatfeedback. | Erst bei ausreichendem Volumen und ausdrücklicher Kundenzustimmung. |
-| O-128 | Native Mainframe-Rekordformate. | Sobald ein nativer Mainframe-Connector statt normalisierter Git-Texte existiert. |
-| O-131–O-133 | Native z/OS-/BS2000-/SCM-Adapter. | Erst nach O-042/O-130 und belegter Lücke in vorhandenen Export-/Git-Bridges. |
-| O-144 | Weitere Mainframe-Subsysteme wie openUTM, UDS, SESAM, Adabas, IDMS oder MQ. | Je bestätigtem Zielsystem ein eigenes Folge-Ticket. |
-| O-148 | Scheduler-, SDF- und Utility-Steuerkarten. | Nach O-117 anhand eines konkreten Exportformats. |
-| O-158 | Upgrade von `mcp-atlassian`/`fastmcp`. | Nach OSS-Freigabe der MPL-2.0-Transitive `orjson` und `pathspec`. |
-| O-166 | Serverseitige Link-Manager-Pagination. | Bei fünfstelliger Linkmenge oder wieder spürbarer Ladezeit. |
-| O-316 | Chat-Startpfad unter Importlast verschlanken. | Zurückgestellt: Chat-Reserve und Fair-Batching aus O-314 verhindern Slot-Blockaden bereits effektiv; heuristische Smalltalk-Trennung birgt Fehlklassifikationsrisiko bei minimalem Latenzgewinn. |
-| O-326 | Deterministische Unified-Diff- & Patch-Vorschläge. | Zurückgestellt: Produkt bleibt strikt rein lesend/analysierend; vorerst keine Codegenerierung. |
-| O-327 | Automatische Testfall- und Testtreiber-Generierung. | Zurückgestellt: Fokus liegt auf Code-Verständnis und Navigation, vorerst keine Codegenerierung. |
-| O-331 | Leichtgewichtiges CPU-Coder-Modell für reine CPU-Hosts. | Zurückgestellt: CPU-only Inferenz wird nicht verfolgt; GPU-Inferenz ist für produktiven Chatbetrieb gesetzt. |
-| O-336 | Automatisierter Living-Documentation-Export ins Repository. | Zurückgestellt: Codena schreibt keine generierten Dokumentationsdateien in Kunden-Repositories. |
-| O-181 (Rest) | Datenbank-Vorfilter (Blind-Index auf Tokens) für den Keyword-Pass bei Beständen über der Speichergrenze. | Zurückgestellt: Der Arbeitsspeicher-Korpus trägt Syncope (25 Mio. Zeichen, Speichergrenze 400 Mio.); ein Token-Index braucht Schema, Backfill und eine Sicherheitsbewertung (legt Inhaltsmerkmale offen). |
-| O-182 | Persistenter Cache für Entity-Embeddings. | Zurückgestellt: Gebündelte Anfragen sparen bei lokalem Embedding den größten Teil; ein Cache spart nur noch rund 5 Minuten je Folgelauf. Neu bewerten bei entferntem Embedding-Endpunkt mit hoher Latenz je Aufruf (z. B. RunPod). |
-
-## Pflege
-
-- Neue Aufgaben erhalten die nächste freie O-Nummer und werden sofort in eine
-  Priorität und Rangfolge einsortiert.
-- Teilweise umgesetzte Punkte bleiben aktiv, bis ihr offener Abnahmeschritt
-  nachgewiesen ist.
-- Nach Abschluss wird der Punkt aus dieser Datei entfernt; dauerhafte
-  Architekturentscheidungen gehören in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md),
-  fachliche Detailnachweise in die jeweils verlinkte Dokumentation.
-
-## Interner Java/Maven-Pilot (Auftrag 02.11.2026)
-
-Lieferparität Offline/Remote, konfigurierbares internes GitLab und GitLabIssues mit Kommentaren implementiert. Installation und lokale technische Abnahme siehe `docs/DEPLOYMENT.md`; die tatsächlichen internen Endpunkte, Zugriffsrechte, Zertifikate und fachlichen Pilotfragen bleiben vor Ort zu prüfen. Ältere On-Prem-Checklisten sind gegen diesen neuen Lieferstand abzugleichen.
+| O-006 | Git-Performance mit `repack`/`fetch --refetch` messen. | An einem großen Bestand. |
+| O-089 | Lokales Fine-Tuning aus Chatfeedback. | Ausreichendes Volumen und Kundenzustimmung. |
+| O-128 | Native Mainframe-Satzformate (variable Satzlängen). | Nativer Mainframe-Connector. |
+| O-131 bis O-133 | Native z/OS-/BS2000-/SCM-Adapter. | Nach O-042/O-130 und belegter Lücke. |
+| O-144 | openUTM, UDS, SESAM, Adabas, IDMS, MQ. | Je bestätigtem Zielsystem. |
+| O-148 | Scheduler-, SDF- und Utility-Steuerkarten. | Nach O-117 mit konkretem Exportformat. |
+| O-166 | Serverseitige Link-Manager-Pagination. | Fünfstellige Linkmenge. |
+| O-181 | Blind-Index auf Tokens für den Keyword-Pass. | Bestand über der Speichergrenze (heute 400 Mio. Zeichen). |
+| O-182 | Persistenter Cache für Entity-Embeddings. | Entfernter Embedding-Endpunkt mit hoher Latenz. |
+| O-316 | Chat-Startpfad unter Importlast verschlanken. | Wenn Chat-Reserve und Fair-Batching nicht reichen. |
+| O-326, O-327 | Patch-Vorschläge, Testgenerierung. | Produkt bleibt lesend. |
+| O-331 | CPU-Coder-Modell für reine CPU-Hosts. | Nicht verfolgt; GPU ist gesetzt. |
+| O-336 | Generierte Dokumentation ins Kunden-Repository schreiben. | Nicht verfolgt. |
