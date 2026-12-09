@@ -1,0 +1,86 @@
+{
+  "errors": [],
+  "entities": [
+    {
+      "type": "asm_source",
+      "name": "MVSWAIT",
+      "qualified_name": "carddemo/asm/MVSWAIT.asm",
+      "parent_qualified_name": null,
+      "start_line": 1,
+      "end_line": 30,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "is_file_root": true
+      }
+    },
+    {
+      "type": "asm_section",
+      "name": "MVSWAIT",
+      "qualified_name": "carddemo/asm/MVSWAIT.asm::MVSWAIT",
+      "parent_qualified_name": "carddemo/asm/MVSWAIT.asm",
+      "start_line": 17,
+      "end_line": 29,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "directive": "START"
+      }
+    },
+    {
+      "type": "asm_routine",
+      "name": "INIT",
+      "qualified_name": "carddemo/asm/MVSWAIT.asm::MVSWAIT.INIT",
+      "parent_qualified_name": "carddemo/asm/MVSWAIT.asm::MVSWAIT",
+      "start_line": 19,
+      "end_line": 27,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "section": "MVSWAIT",
+        "exits": [
+          {
+            "statement": "BR 14",
+            "line": 27
+          }
+        ]
+      }
+    },
+    {
+      "type": "asm_field",
+      "name": "BINLBL",
+      "qualified_name": "carddemo/asm/MVSWAIT.asm::MVSWAIT.BINLBL",
+      "parent_qualified_name": "carddemo/asm/MVSWAIT.asm::MVSWAIT",
+      "start_line": 28,
+      "end_line": 28,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "definition": "DS",
+        "type": "F",
+        "length": 4
+      }
+    }
+  ],
+  "edges": [
+    {
+      "type": "USES_MACRO",
+      "src": "carddemo/asm/MVSWAIT.asm::MVSWAIT.INIT",
+      "dst": "ASMWAIT",
+      "resolution": "unresolved",
+      "lines": [
+        23,
+        23
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "ASMWAIT",
+        "count": 1,
+        "lines": [
+          23
+        ]
+      }
+    }
+  ]
+}

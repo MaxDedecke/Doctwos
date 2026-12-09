@@ -166,6 +166,21 @@ def test_a_long_qualified_name_keeps_its_specific_tail():
     assert _search_tokens("a b c d e f g h") == ["a", "b", "c", "d", "e", "f"]
 
 
+def test_path_qualified_names_search_without_their_folders():
+    """Der Index vergleicht ohne Ordnerpfad; ein voller Assembler- oder JCL-Name muss sich selbst finden."""
+    assert _search_tokens("app/asm/COBDATFT.asm::COBDATFT.VALIDIN1") == [
+        "COBDATFT",
+        "asm",
+        "COBDATFT",
+        "VALIDIN1",
+    ]
+    assert _search_tokens("app/jcl/WAITSTEP.jcl::job:WAITSTEP") == [
+        "WAITSTEP",
+        "jcl",
+        "job:WAITSTEP",
+    ]
+
+
 def test_short_terms_only_look_at_the_first_candidates(db_session, corpus):
     _, counts = _labels(db_session, corpus, "a")
     assert counts["entity"] > 1

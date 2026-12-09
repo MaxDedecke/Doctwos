@@ -1,10 +1,11 @@
 # Parser
 
-Wie Quelltext in Codena-Entitäten und -Kanten übersetzt wird: der Vertrag für neue Sprachen, der Stand des COBOL-Parsers für Mainframe-Bestände und die Java-Erweiterungen. Den Parser-Vertrag selbst legt E-15 in `docs/ENTSCHEIDUNGEN.md` fest.
+Wie Quelltext in Codena-Entitäten und -Kanten übersetzt wird: der Vertrag für neue Sprachen, der Stand des COBOL-Parsers für Mainframe-Bestände, die Java-Erweiterungen und Assembler. Den Parser-Vertrag selbst legt E-15 in `docs/ENTSCHEIDUNGEN.md` fest.
 
 1. Eine neue Sprache anbinden
 2. Mainframe-COBOL: Kompatibilität und Ausbauplan
 3. Java: Maven, Frameworks, SOAP und AsciiDoc
+4. Assembler: Sprachfamilie mit Dialekten
 
 ## 1. Eine neue Sprache anbinden
 
@@ -177,7 +178,13 @@ STRUCTURE_PARSERS: dict[str, ParserEntry] = {
 ```
 
 Neue Einträge setzen einen stabilen `parser_version`-Wert und, falls sie eine
-Grammatik nutzen, einen Fingerprint-Hook. Die Git-Ingestion verwendet beide
+Grammatik nutzen, einen Fingerprint-Hook.
+
+Dazu gehört ein Eintrag im `LanguageProfile` (`codena_models/language_profile.py`): Rollen der Entitäts- und
+Kantentypen (E-15) sowie, seit Assembler (E-22), `callables` (Einheiten, die ein Programm jeder Sprache über
+`CALL`, CICS `LINK`/`XCTL` oder JCL `EXEC PGM=` erreicht) und `name_targets` (Kantenarten, die diese Sprache über den
+Namen dateiübergreifend auflöst, mit ihren Zieltypen, z. B. `COPY` → Member). Die Auflöser in
+`tasks/edge_resolver.py` lesen nur diese Felder; eine neue Sprache braucht dort keinen eigenen Zweig. Die Git-Ingestion verwendet beide
 Werte für Resume- und Reindex-Entscheidungen.
 
 Der Registry-Schlüssel ist derselbe String wie in Schritt 1
@@ -239,6 +246,11 @@ sondern dass diese Liste tatsächlich leer bleibt:
   (`projectEntities.filter(ent => ent.file_path === selectedFile)`, keine
   Sprachprüfung). Jede Sprache mit `CodeEntity`-Zeilen für eine Datei
   bekommt automatisch dieselben Decorations.
+
+- **Frontend-Sprachen:** Dateiendung → Editor-Sprache und eigene Monarch-Grammatiken stehen in
+  `frontend/lib/editorLanguages.ts`, die Chat-Hervorhebung in `frontend/lib/codeHighlight.ts`, die Graph-Kategorie
+  in `frontend/lib/graphTaxonomy.ts`. Eine neue Sprache ergänzt dort je einen Eintrag (optional; ohne ihn erscheint
+  sie als Text bzw. unter „Git / Code-Elemente“).
 
 **Ausnahme, kein Widerspruch:** genuin sprachspezifische UI bleibt genuin
 sprachspezifisch und sollte es auch bleiben. Das COBOL-Spaltenlineal
@@ -712,3 +724,63 @@ bestanden (5 Parser- und 2 Backend-Tests umgebungsbedingt übersprungen), außer
 TypeScript, Lint/Format, Modellabgleich und Design-Token-Prüfung. Neue Struktur-
 und Ableitungsdaten werden über den regulären Quellen-Sync im Worker erneuert;
 die angehobene Java-Parserversion invalidiert dabei die bisherigen Analyse-Fingerprints.
+
+## 4. Assembler: Sprachfamilie mit Dialekten
+
+Auftrag vom 09.12.2026; Entscheidung E-22. Assembler ist **eine** Sprache (`assembler`) mit Dialekten als Daten.
+Stand: IBM HLASM, Stufe 1 (Bestand und Verknüpfung) und Stufe 2 (Kontrollfluss).
+
+### 4.1 Aufbau (`parser/assembler/`)
+
+| Datei | Inhalt |
+|---|---|
+| `statements.py` | Zeilenleser für das feste Spaltenformat (Name ab Spalte 1, Fortsetzung über Spalte 72 in Spalte 16, Folgenummern 73–80, `*`/`.*`-Kommentare, Längenattribut `L'FELD` ist kein Literal). Auch der BMS-Parser liest damit. |
+| `dialects.py` | Dialekttabelle: Befehle nach Kategorie (Sprung, Unterprogrammaufruf, Rücksprung, Laden), Direktiven, Systemmakros mit Kategorie, Datenmakros, Aufrufmakros. Neuer Dialekt = neuer Eintrag in `DIALECTS`. |
+| `structure.py` | Abschnitte (`CSECT`/`RSECT`/`START`), Dummy-Abschnitte (`DSECT`), Makrodefinitionen, Routinen, Felder. |
+| `flow.py` | Kanten nach E-15 und `meta.exits`/`meta.falls_through` an den Routinen. |
+| `parse.py` | Einstieg `parse_assembler_file`, Registry-Schlüssel `assembler`, Endungen `.asm`, `.hlasm`, `.mlc`, `.mac`; endungslose Member erkennt `sniff_assembler` am Inhalt oder `language_paths` im Buildprofil. |
+
+### 4.2 Entitäten
+
+| Typ | Rolle | Bedeutung |
+|---|---|---|
+| `asm_source` | Container | Die Datei, benannt nach dem Member (Dateiname ohne Endung); Ziel von `COPY`. |
+| `asm_section` | Container, aufrufbar | Ausführbarer Abschnitt; `meta.amode`/`rmode`, `externals`, `entries`. |
+| `asm_dsect` | Container | Datenstruktur; ihre Felder tragen `offset` und `length`, solange der Lagezähler bestimmbar ist (kein `ORG`). |
+| `asm_macro` | Container | Makrodefinition (`MACRO`…`MEND`) mit Prototyp; wird nie expandiert. |
+| `asm_routine` | Routine | Marke im Code bis zur nächsten Marke, wie ein COBOL-Absatz. Der Code vor der ersten Marke ist die Eingangsroutine (Name des Abschnitts, `meta.section_entry`). `meta.subroutine`, wenn sie per `BAL`/`BAS` aufgerufen wird. |
+| `asm_entry` | Routine, aufrufbar | Mit `ENTRY` erklärter Einsprungpunkt. |
+| `asm_field` | Daten | `DS`/`DC`/`EQU` und Datenmakros (`DCB` mit `ddname`); Typ, Länge, Wert, `vcon`. Registergleichsetzungen (`R15 EQU 15`) sind keine Felder. |
+
+### 4.3 Kanten
+
+| Kante | Quelle | Auflösung |
+|---|---|---|
+| `GOTO` | Sprünge `B`, `BC`, `BE`/`BNE` …, `J…`, `BCT`, `BXH`/`BXLE`, `CIJ…`/`CRJ…` | lokal; Sprungtabellen `B TAB(R15)` mit `indexed`; Register-Sprünge `dynamic` |
+| `PERFORM` | `BAL`/`BAS`/`BRAS`/`JAS` auf eine Marke | lokal |
+| `CALL` | `BALR`/`BASR` nach `L R15,=V(PROG)` oder `L R15,ADRFELD` mit `DC V(PROG)`; Makros `CALL`, `LINK`/`XCTL`/`LOAD`/`ATTACH` `EP=`; `EXEC CICS LINK/XCTL PROGRAM('…')` | global über `callables` aller Sprachen; ohne belegtes Ziel `dynamic` |
+| `COPY` | `COPY MEMBER` | global auf `asm_source` |
+| `USES_MACRO` | Makroaufruf (je Quelle und Makro eine Kante mit `count`/`lines`) | lokal auf eine Definition derselben Datei, sonst global auf `asm_macro`; Systemmakros `external` (`zos`, `vsam`, `cics` …) |
+
+Rücksprünge (`BR R14`, `BCR 15,R14`, `RETURN`, `ABEND`, `XCTL`) stehen in `meta.exits`; läuft eine Routine ohne
+unbedingten Sprung in die nächste Marke weiter, steht das in `meta.falls_through`. Strukturierte Makros des HLASM
+Toolkit (`IF`/`DO`/`SELECT`) erzeugen keine Kanten.
+
+Umgekehrt finden COBOL-`CALL`, CICS `LINK`/`XCTL` und JCL `EXEC PGM=` die Abschnitte und Einsprungpunkte, weil die
+Auflöser die aufrufbaren Typen aller Sprachen nehmen. Gleichnamige Ziele in zwei Sprachen bleiben `unresolved`
+(E-1, kein Raten).
+
+### 4.4 Grenzen und nächste Stufen
+
+- **Nicht modelliert:** Datenzugriffe (`READS`/`WRITES` über symbolische Operanden und `USING`/DSECT, Stufe 3),
+  Registerinhalte über Marken hinweg, Blocksteuerung der strukturierten Makros, Makroexpansion (bewusst nie, sonst
+  verschieben sich die Zeilennummern).
+- **Befehlstabelle:** allgemeine z/Architecture-Befehle aus Anwendungsprogrammen. Ein fehlender Befehl wird als
+  Makroaufruf gelesen und bleibt eine unaufgelöste `USES_MACRO`-Kante; er wird nicht erfunden.
+- **Weitere Dialekte:** BS2000-Assembler (eigene Systemmakros) und z/VSE kommen als weitere Tabelle, sobald ein
+  Kundenbestand vorliegt; freies Format (x86/ARM) bräuchte einen zweiten Zeilenleser.
+- **Optional:** Assembler-Listings oder SYSADATA aus dem Kunden-Build als Beleg, analog zu den Maven/CI-Belegen.
+
+Abnahme: `parser/tests/test_assembler_parse.py` (Golden-Dateien unter `parser/tests/assembler_corpus/`, neu erzeugt
+mit `parser/tests/update_assembler_goldens.py`), `parser/tests/test_assembler_resolution.py` (COBOL/JCL → Assembler,
+`COPY`, Makros, Systemmakros) und `backend/tests/test_mcp_server.py` (Rollen, Zieltypen, Kontrollfluss-Baustein).

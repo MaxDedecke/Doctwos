@@ -20,6 +20,7 @@ import re
 # O-249) without pretending that every vocabulary has full semantic support.
 DEFAULT_LANGUAGE_EXTENSIONS: dict[str, set[str]] = {
     "asciidoc": {".adoc", ".asciidoc"},
+    "assembler": {".asm", ".hlasm", ".mlc", ".mac"},
     "configuration": {".yaml", ".yml", ".json", ".ini", ".cfg", ".conf"},
     "c": {".c", ".h"},
     "cpp": {".cc", ".cpp", ".cxx", ".hxx", ".hpp"},
@@ -129,6 +130,32 @@ def sniff_cobol_family(content: str | bytes | None) -> str | None:
     return None
 
 
+_ASSEMBLER_SECTION = re.compile(
+    r"(?im)^(?:[A-Z@#$][A-Z0-9@#$_]{0,62})?[ \t]+(?:CSECT|RSECT|DSECT|START|MACRO)(?:[ \t]|$)"
+)
+_ASSEMBLER_INSTRUCTION = re.compile(
+    r"(?im)^(?:[A-Z@#$][A-Z0-9@#$_]{0,62})?[ \t]+(?:STM|LM|BALR|BASR|BR|USING|DS|DC|EQU|MVC|LA|L|ST)[ \t]+\S"
+)
+
+
+def sniff_assembler(content: str | bytes | None) -> str | None:
+    """Erkennt endungslose Assembler-Member (HLASM-Spaltenformat) am Inhalt.
+
+    Bewusst konservativ: ein Abschnitts- oder Makrobeginn (``CSECT``/``DSECT``/``START``/``MACRO``) und mindestens
+    drei typische Anweisungen; COBOL-Merkmale schließen Assembler aus.
+    """
+    if content is None:
+        return None
+    if isinstance(content, bytes):
+        content = content[:_COBOL_SNIFF_MAX_BYTES].decode("latin-1")
+    head = content[:_COBOL_SNIFF_MAX_BYTES]
+    if _COBOL_PROGRAM_MARKER.search(head) or _COBOL_PROCEDURE_MARKER.search(head):
+        return None
+    if not _ASSEMBLER_SECTION.search(head):
+        return None
+    return "assembler" if len(_ASSEMBLER_INSTRUCTION.findall(head)) >= 3 else None
+
+
 def detect_language(
     path: str,
     extensions: dict[str, set[str]] | None = None,
@@ -157,5 +184,5 @@ def detect_language(
     if not suffix and _looks_like_shell_shebang(content):
         return "shell"
     if not suffix:
-        return sniff_cobol_family(content) or "text"
+        return sniff_cobol_family(content) or sniff_assembler(content) or "text"
     return "text"

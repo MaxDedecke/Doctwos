@@ -1,0 +1,126 @@
+{
+  "errors": [],
+  "entities": [
+    {
+      "type": "asm_source",
+      "name": "COCDATFT",
+      "qualified_name": "carddemo/maclib/COCDATFT.mac",
+      "parent_qualified_name": null,
+      "start_line": 1,
+      "end_line": 23,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "is_file_root": true
+      }
+    },
+    {
+      "type": "asm_dsect",
+      "name": "COCDATFT",
+      "qualified_name": "carddemo/maclib/COCDATFT.mac::COCDATFT",
+      "parent_qualified_name": "carddemo/maclib/COCDATFT.mac",
+      "start_line": 17,
+      "end_line": 23,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm"
+      }
+    },
+    {
+      "type": "asm_field",
+      "name": "COREC",
+      "qualified_name": "carddemo/maclib/COCDATFT.mac::COCDATFT.COREC",
+      "parent_qualified_name": "carddemo/maclib/COCDATFT.mac::COCDATFT",
+      "start_line": 18,
+      "end_line": 18,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "definition": "EQU",
+        "value": "*",
+        "offset": 0
+      }
+    },
+    {
+      "type": "asm_field",
+      "name": "COINTYPE",
+      "qualified_name": "carddemo/maclib/COCDATFT.mac::COCDATFT.COINTYPE",
+      "parent_qualified_name": "carddemo/maclib/COCDATFT.mac::COCDATFT",
+      "start_line": 19,
+      "end_line": 19,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "definition": "DS",
+        "type": "CL1",
+        "length": 1,
+        "offset": 0
+      }
+    },
+    {
+      "type": "asm_field",
+      "name": "COINPDT",
+      "qualified_name": "carddemo/maclib/COCDATFT.mac::COCDATFT.COINPDT",
+      "parent_qualified_name": "carddemo/maclib/COCDATFT.mac::COCDATFT",
+      "start_line": 20,
+      "end_line": 20,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "definition": "DS",
+        "type": "CL20",
+        "length": 20,
+        "offset": 1
+      }
+    },
+    {
+      "type": "asm_field",
+      "name": "COOUTYPE",
+      "qualified_name": "carddemo/maclib/COCDATFT.mac::COCDATFT.COOUTYPE",
+      "parent_qualified_name": "carddemo/maclib/COCDATFT.mac::COCDATFT",
+      "start_line": 21,
+      "end_line": 21,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "definition": "DS",
+        "type": "CL1",
+        "length": 1,
+        "offset": 21
+      }
+    },
+    {
+      "type": "asm_field",
+      "name": "COOUTDT",
+      "qualified_name": "carddemo/maclib/COCDATFT.mac::COCDATFT.COOUTDT",
+      "parent_qualified_name": "carddemo/maclib/COCDATFT.mac::COCDATFT",
+      "start_line": 22,
+      "end_line": 22,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "definition": "DS",
+        "type": "CL20",
+        "length": 20,
+        "offset": 22
+      }
+    },
+    {
+      "type": "asm_field",
+      "name": "COERMSG",
+      "qualified_name": "carddemo/maclib/COCDATFT.mac::COCDATFT.COERMSG",
+      "parent_qualified_name": "carddemo/maclib/COCDATFT.mac::COCDATFT",
+      "start_line": 23,
+      "end_line": 23,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "definition": "DS",
+        "type": "CL38",
+        "length": 38,
+        "offset": 42
+      }
+    }
+  ],
+  "edges": []
+}

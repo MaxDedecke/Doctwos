@@ -1,0 +1,404 @@
+"""Kontrollfluss und Einbindungen einer Assembler-Datei als Kanten nach dem Parser-Vertrag (E-15).
+
+- ``GOTO``: Sprung auf eine Marke. Sprünge über ein Register (``B 0(R15)``) sind ``dynamic``.
+- ``PERFORM``: Unterprogrammaufruf mit Rückkehr (``BAL``/``BAS``/``BRAS``) auf eine Marke derselben Datei.
+- ``CALL``: Aufruf eines anderen Programms, global über den Namen aufgelöst: ``BALR``/``BASR`` auf ein Register,
+  das zuvor eine V-Konstante geladen hat (``L R15,=V(PROG)``), die Makros ``CALL``/``LINK``/``XCTL``/``LOAD``/
+  ``ATTACH`` sowie ``EXEC CICS LINK/XCTL PROGRAM(...)``. Ohne belegbares Ziel ``dynamic``.
+- ``COPY`` und ``USES_MACRO``: Einbindung eines Members bzw. Makroaufruf, global über den Namen aufgelöst.
+
+Rücksprünge (``BR R14``, ``RETURN``) stehen als ``meta.exits`` an der Routine, das Weiterlaufen in die nächste
+Marke als ``meta.falls_through``. Registerinhalte werden nur innerhalb einer Routine und nur für geladene
+Adresskonstanten verfolgt; an jeder Marke beginnt die Verfolgung neu.
+"""
+
+from __future__ import annotations
+
+import re
+
+from core.model import ParsedEdge
+
+from .dialects import Dialect
+from .statements import Statement, split_operands
+from .structure import SYMBOL, Routine, Structure, keywords
+
+_TARGET = re.compile(r"^(?P<symbol>[A-Z@#$_][A-Z0-9@#$_]*)(?P<offset>[+-]\d+)?(?P<index>\(.*\))?$")
+_LITERAL_ADDRESS = re.compile(r"^=(?:\d*)([VA])\(([A-Z@#$_][A-Z0-9@#$_]*)\)$")
+_CICS_PROGRAM = re.compile(
+    r"\bEXEC\s+CICS\s+(LINK|XCTL)\b.*?\bPROGRAM\s*\(\s*(?:'([^']+)'|([A-Z0-9@#$_-]+))\s*\)",
+    re.IGNORECASE,
+)
+_ARGUMENT_REGISTERS = (0, 1, 15)
+_MAX_LINES = 10
+
+
+class FlowBuilder:
+    def __init__(self, structure: Structure, dialect: Dialect, root_qname: str):
+        self.structure = structure
+        self.dialect = dialect
+        self.root_qname = root_qname
+        self.routines = {r.name: r for r in structure.routines}
+        self.edges: list[ParsedEdge] = []
+        self._macro_edges: dict[tuple[str, str], ParsedEdge] = {}
+
+    def build(self) -> list[ParsedEdge]:
+        for routine in self.structure.routines:
+            self._routine(routine)
+        self._fall_through()
+        for unit, statement in self.structure.unit_statements:
+            source = unit.qname if unit is not None else self.root_qname
+            if statement.operation == "COPY":
+                self._copy(source, statement)
+            else:
+                field = next((f for f in self.structure.fields if f.statement is statement), None)
+                self._macro(field.qname if field else source, statement)
+        for unit, statement in self.structure.macro_calls:
+            self._macro(unit.qname, statement)
+        return self.edges
+
+    # --- Routinen -------------------------------------------------------------------------------------------
+    def _routine(self, routine: Routine) -> None:
+        registers: dict[int, str] = {}
+        routine.meta["ends"] = False
+        for statement in routine.statements:
+            operation = statement.operation
+            operands = split_operands(statement.operands)
+            ends = False
+            if self.dialect.is_instruction(operation):
+                ends = self._instruction(routine, statement, operation, operands, registers)
+            elif operation == "EXEC":
+                ends = self._exec(routine, statement)
+            else:
+                ends = self._macro_instruction(routine, statement, operation, operands, registers)
+            routine.meta["ends"] = ends
+
+    def _instruction(
+        self,
+        routine: Routine,
+        statement: Statement,
+        operation: str,
+        operands: list[str],
+        registers: dict,
+    ) -> bool:
+        dialect = self.dialect
+        if operation in dialect.no_branch:
+            return False
+        if operation in dialect.branch_first:
+            return self._branch(routine, statement, operands[0] if operands else "", operation)
+        if operation in dialect.branch_mask:
+            mask = _number(operands[0]) if operands else None
+            if mask == 0 or len(operands) < 2:
+                return False
+            return self._branch(
+                routine,
+                statement,
+                operands[1],
+                operation,
+                unconditional=mask == 15,
+                condition=f"{operation} {mask}",
+            )
+        if operation in dialect.branch_count and len(operands) >= 2:
+            self._branch(routine, statement, operands[1], operation, unconditional=False)
+            return False
+        if operation in dialect.branch_index and len(operands) >= 3:
+            self._branch(routine, statement, operands[2], operation, unconditional=False)
+            return False
+        if dialect.compare_branch.match(operation) and operands:
+            self._branch(routine, statement, operands[-1], operation, unconditional=False)
+            return False
+        if operation in dialect.branch_register or operation in dialect.branch_register_mask:
+            return self._register_branch(routine, statement, operation, operands)
+        if operation in dialect.link_label and len(operands) >= 2:
+            self._link_label(routine, statement, operands[1], registers)
+            self._clobber(registers, operands[0])
+            return False
+        if operation in dialect.link_register and len(operands) >= 2:
+            target = self._register(operands[1])
+            if target != 0:
+                self._call_register(
+                    routine, statement, target, operands[1], registers, "branch_and_link"
+                )
+                self._clobber(registers, operands[0])
+            return False
+        self._track(registers, operation, operands)
+        return False
+
+    def _branch(
+        self,
+        routine: Routine,
+        statement: Statement,
+        operand: str,
+        operation: str,
+        *,
+        unconditional: bool | None = None,
+        condition: str | None = None,
+    ) -> bool:
+        if unconditional is None:
+            unconditional = operation in self.dialect.unconditional
+        target = operand.strip().upper()
+        meta = {"instruction": operation}
+        if not unconditional:
+            meta["condition"] = condition or operation
+        if target.startswith("*"):
+            return unconditional  # relativer Sprung innerhalb derselben Routine
+        match = _TARGET.match(target)
+        if match is None or (match["index"] and match["symbol"] not in self.routines):
+            self._edge("GOTO", routine.qname, target, "dynamic", statement, meta)
+            return unconditional
+        symbol = match["symbol"]
+        if match["index"]:
+            meta["indexed"] = True
+        if match["offset"]:
+            meta["offset"] = int(match["offset"])
+        destination = self.routines.get(symbol)
+        if destination is None:
+            self._edge("GOTO", routine.qname, symbol, "unresolved", statement, meta)
+        else:
+            meta["target_qualified_name"] = destination.qname
+            self._edge("GOTO", routine.qname, symbol, "resolved", statement, meta)
+        return unconditional
+
+    def _register_branch(
+        self, routine: Routine, statement: Statement, operation: str, operands: list[str]
+    ) -> bool:
+        if operation in self.dialect.branch_register_mask:
+            if len(operands) < 2:
+                return False
+            mask = _number(operands[0])
+            if mask == 0:
+                return False
+            unconditional = mask == 15
+            register_text = operands[1]
+        else:
+            unconditional = operation == "BR"
+            register_text = operands[0] if operands else ""
+        register = self._register(register_text)
+        if register == 0:
+            return False
+        if register == self.dialect.return_register:
+            exit_entry = {"statement": _statement_text(statement), "line": statement.start_line}
+            if not unconditional:
+                exit_entry["condition"] = operation
+            routine.meta.setdefault("exits", []).append(exit_entry)
+            return unconditional
+        meta = {"instruction": operation, "target_register": register_text.strip().upper()}
+        if not unconditional:
+            meta["condition"] = operation
+        self._edge("GOTO", routine.qname, register_text.strip().upper(), "dynamic", statement, meta)
+        return unconditional
+
+    def _link_label(
+        self, routine: Routine, statement: Statement, operand: str, registers: dict
+    ) -> None:
+        target = operand.strip().upper()
+        match = _TARGET.match(target)
+        meta = {"instruction": statement.operation, "invocation_kind": "branch_and_link"}
+        if match is None or match["index"] and match["symbol"] not in self.routines:
+            base = re.search(r"\(\s*(?:[^,()]*,)?\s*([^,()]+)\s*\)$", target)
+            register = self._register(base[1]) if base else None
+            self._call_register(routine, statement, register, target, registers, "branch_and_link")
+            return
+        symbol = match["symbol"]
+        destination = self.routines.get(symbol)
+        if destination is not None:
+            destination.meta["subroutine"] = True
+            meta["target_qualified_name"] = destination.qname
+            self._edge("PERFORM", routine.qname, symbol, "resolved", statement, meta)
+        elif symbol in self.structure.externals:
+            self._edge("CALL", routine.qname, symbol, "unresolved", statement, meta)
+        else:
+            self._edge("PERFORM", routine.qname, symbol, "unresolved", statement, meta)
+
+    def _call_register(
+        self,
+        routine: Routine,
+        statement: Statement,
+        register: int | None,
+        text: str,
+        registers: dict,
+        kind: str,
+    ) -> None:
+        meta = {"instruction": statement.operation, "invocation_kind": kind}
+        target = registers.get(register) if register is not None else None
+        if target:
+            meta["via"] = "address_constant"
+            self._edge("CALL", routine.qname, target, "unresolved", statement, meta)
+        else:
+            meta["target_register"] = text.strip().upper()
+            self._edge("CALL", routine.qname, text.strip().upper(), "dynamic", statement, meta)
+        for number in _ARGUMENT_REGISTERS:
+            registers.pop(number, None)
+
+    def _macro_instruction(
+        self,
+        routine: Routine,
+        statement: Statement,
+        operation: str,
+        operands: list[str],
+        registers: dict,
+    ) -> bool:
+        dialect = self.dialect
+        if operation.startswith("&"):
+            return False
+        self._macro(routine.qname, statement)
+        if operation in dialect.call_keyword:
+            values = keywords(statement.operands)
+            kind = dialect.call_keyword[operation]
+            meta = {"instruction": operation, "invocation_kind": kind}
+            if "EP" in values and SYMBOL.match(values["EP"]):
+                self._edge("CALL", routine.qname, values["EP"], "unresolved", statement, meta)
+            elif "EPLOC" in values or "EP" in values:
+                self._edge(
+                    "CALL",
+                    routine.qname,
+                    statement.operands[:60].upper(),
+                    "dynamic",
+                    statement,
+                    meta,
+                )
+            ends = kind == "xctl"
+        elif operation in dialect.call_positional and operands:
+            meta = {"instruction": operation, "invocation_kind": dialect.call_positional[operation]}
+            first = operands[0].strip().upper()
+            if SYMBOL.match(first):
+                self._edge("CALL", routine.qname, first, "unresolved", statement, meta)
+            else:
+                register = self._register(first.strip("()"))
+                self._call_register(
+                    routine, statement, register, first, registers, meta["invocation_kind"]
+                )
+            ends = False
+        else:
+            ends = operation in dialect.returns
+        if ends:
+            routine.meta.setdefault("exits", []).append(
+                {"statement": _statement_text(statement), "line": statement.start_line}
+            )
+        return ends
+
+    def _exec(self, routine: Routine, statement: Statement) -> bool:
+        match = _CICS_PROGRAM.search(statement.text)
+        if match is None:
+            return False
+        operation = match[1].upper()
+        meta = {"instruction": "EXEC CICS", "invocation_kind": f"cics_{operation.lower()}"}
+        if match[2]:
+            self._edge(
+                "CALL", routine.qname, match[2].strip().upper(), "unresolved", statement, meta
+            )
+        else:
+            self._edge("CALL", routine.qname, match[3].upper(), "dynamic", statement, meta)
+        if operation == "XCTL":
+            routine.meta.setdefault("exits", []).append(
+                {"statement": _statement_text(statement), "line": statement.start_line}
+            )
+            return True
+        return False
+
+    # --- Register -------------------------------------------------------------------------------------------
+    def _register(self, text: str) -> int | None:
+        token = text.strip().upper()
+        if token.isdigit():
+            value = int(token)
+        else:
+            value = self.structure.registers.get(token)
+        return value if value is not None and 0 <= value <= 15 else None
+
+    def _track(self, registers: dict, operation: str, operands: list[str]) -> None:
+        if not operands:
+            return
+        register = self._register(operands[0])
+        if register is None:
+            return
+        if operation in self.dialect.load_address and len(operands) >= 2:
+            source = operands[1].strip().upper()
+            literal = _LITERAL_ADDRESS.match(source)
+            constant = self.structure.address_constants.get(source)
+            if literal:
+                kind, name = literal[1], literal[2]
+            elif constant:
+                kind, _, name = constant.partition(":")
+            else:
+                kind, name = "", ""
+            if name and (kind == "V" or name in self.structure.externals):
+                registers[register] = name
+                return
+        if operation == "LR" and len(operands) >= 2:
+            source = self._register(operands[1])
+            if source in registers:
+                registers[register] = registers[source]
+                return
+        if not self.dialect.keeps_registers.match(operation):
+            registers.pop(register, None)
+
+    def _clobber(self, registers: dict, operand: str) -> None:
+        register = self._register(operand)
+        if register is not None:
+            registers.pop(register, None)
+
+    # --- Einbindungen ---------------------------------------------------------------------------------------
+    def _copy(self, source: str, statement: Statement) -> None:
+        member = statement.operands.strip().strip("'").upper()
+        if SYMBOL.match(member):
+            self._edge("COPY", source, member, "unresolved", statement, {"instruction": "COPY"})
+
+    def _macro(self, source: str, statement: Statement) -> None:
+        name = statement.operation
+        if self.dialect.system_macro_category(name) == "hlasm_toolkit":
+            return
+        key = (source, name)
+        existing = self._macro_edges.get(key)
+        if existing is not None:
+            existing.meta["count"] += 1
+            if len(existing.meta["lines"]) < _MAX_LINES:
+                existing.meta["lines"].append(statement.start_line)
+            return
+        local = next(
+            (u for u in self.structure.units if u.kind == "asm_macro" and u.name == name), None
+        )
+        meta = {"instruction": name, "count": 1, "lines": [statement.start_line]}
+        if local is not None:
+            meta["target_qualified_name"] = local.qname
+        edge = self._edge(
+            "USES_MACRO", source, name, "resolved" if local else "unresolved", statement, meta
+        )
+        self._macro_edges[key] = edge
+
+    # --- Abschluss ------------------------------------------------------------------------------------------
+    def _fall_through(self) -> None:
+        by_unit: dict[str, list[Routine]] = {}
+        for routine in self.structure.routines:
+            by_unit.setdefault(routine.unit.qname, []).append(routine)
+        for routines in by_unit.values():
+            ordered = sorted(routines, key=lambda r: r.start_line)
+            for routine, following in zip(ordered, ordered[1:]):
+                if not routine.meta.get("ends"):
+                    routine.meta["falls_through"] = {"paragraph": following.name, "certain": True}
+        for routine in self.structure.routines:
+            routine.meta.pop("ends", None)
+
+    def _edge(
+        self, kind: str, source: str, target: str, resolution: str, statement: Statement, meta: dict
+    ) -> ParsedEdge:
+        edge = ParsedEdge(
+            type=kind,
+            src_name=source,
+            dst_name=target,
+            resolution=resolution,  # type: ignore[arg-type]
+            src_start_line=statement.start_line,
+            src_end_line=statement.end_line,
+            meta={"language": "assembler", "dialect": self.dialect.name, **meta},
+        )
+        self.edges.append(edge)
+        return edge
+
+
+def _number(text: str) -> int | None:
+    token = text.strip()
+    return int(token) if token.isdigit() else None
+
+
+def _statement_text(statement: Statement) -> str:
+    if statement.operation == "EXEC":
+        return " ".join(statement.text.split())[:120]
+    return f"{statement.operation} {statement.operands}".strip()[:120]

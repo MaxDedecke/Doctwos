@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Protocol
 
+from assembler.parse import parse_assembler_file
 from bms.parse import parse_bms_file
 from cobol.parse import parse_copybook, parse_program
 from cobol.prepare import prepare_copybook_index
@@ -135,7 +136,12 @@ STRUCTURE_PARSERS: dict[str, ParserEntry] = {
     "bms": ParserEntry(
         parse=parse_bms_file,
         root_entity_types=("bms_mapset",),
-        parser_version="bms-structure-1",
+        parser_version="bms-structure-2",
+    ),
+    "assembler": ParserEntry(
+        parse=parse_assembler_file,
+        root_entity_types=("asm_source",),
+        parser_version="assembler-structure-1",
     ),
     "properties": ParserEntry(
         parse=parse_properties_file,

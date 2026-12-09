@@ -40,6 +40,12 @@ from core.doc_resolution import (
 from core.resource_resolution import RESOURCE_EDGE_TYPES, resolve_resource_edges
 from java.resolution import resolve_global_edges as resolve_java_global_edges
 from codena_models.database import CodeEdge, CodeEntity
+from codena_models.language_profile import (
+    CALLABLE_TYPES,
+    NAME_EDGE_TYPES,
+    NAME_TARGET_TYPES,
+    name_target_types,
+)
 from maven.workspace import resolve_scoped_java
 from tasks.cics_resolver import derive_dataset_assignments, resolve_map_edges
 from tasks.framework_resolver import resolve_framework_edges
@@ -54,10 +60,9 @@ from tasks.resolver_rows import (
 )
 from tasks.schema_resolver import resolve_schema_edges
 
-# CALL-Ziele sind Programme, COPY-Ziele sind Copybooks — getrennt statt über
-# einen gemeinsamen Namensindex, damit ein Programm und ein gleichnamiges
-# Copybook (unwahrscheinlich, aber möglich) sich nicht gegenseitig verdecken.
-_TARGET_TYPE_BY_EDGE_TYPE = {"CALL": "program", "COPY": "copybook"}
+# Zieltypen je Kantenart und Sprache stehen im Sprachprofil (`name_target_types`): CALL trifft jede aufrufbare
+# Einheit (COBOL-Programm, Assembler-CSECT/ENTRY), COPY je Sprache Copybook oder Assembler-Member. Getrennt statt
+# über einen gemeinsamen Namensindex, damit ein Programm und ein gleichnamiges Copybook sich nicht verdecken.
 # Datenreferenzen auf Copybook-Felder: "USES" (ungerichtet) sowie die gerichteten
 # READS/WRITES (Zugriffsrichtung, O-Reihe zur COBOL-Datenzugriffsklassifikation).
 _DATA_REFERENCE_EDGE_TYPES = ("USES", "READS", "WRITES")
@@ -106,8 +111,9 @@ def resolution_entity_rows(db: Session, source_id: int) -> list[EntityRow]:
     )
 
 
-def _resolve_cobol_edges(db: Session, source_id: int) -> int:
-    """Löst offene CALL/COPY- und Copybook-Datenreferenzkanten (USES/READS/WRITES) dieser Quelle auf. Nur bei GENAU
+def _resolve_name_edges(db: Session, source_id: int) -> int:
+    """Löst offene Namenskanten (CALL/COPY/USES_MACRO, Zieltypen aus dem Sprachprofil) und
+    Copybook-Datenreferenzkanten (USES/READS/WRITES) dieser Quelle auf. Nur bei GENAU
     EINEM Treffer (E-1/E-2 „kein Raten“) — ein Namenskonflikt (z.B. zwei
     gleich benannte Programme im selben Repo) bleibt bewusst unresolved statt
     falsch verdrahtet zu werden. Gibt die Anzahl neu aufgelöster Kanten zurück;
@@ -119,7 +125,7 @@ def _resolve_cobol_edges(db: Session, source_id: int) -> int:
             CodeEdge.source_id == source_id,
             CodeEdge.resolution == "unresolved",
             CodeEdge.dst_entity_id.is_(None),
-            CodeEdge.type.in_((*_TARGET_TYPE_BY_EDGE_TYPE.keys(), *_DATA_REFERENCE_EDGE_TYPES)),
+            CodeEdge.type.in_((*NAME_EDGE_TYPES, *_DATA_REFERENCE_EDGE_TYPES)),
         )
         .all()
     )
@@ -129,7 +135,7 @@ def _resolve_cobol_edges(db: Session, source_id: int) -> int:
     by_variant_type_and_name: dict[tuple[str, str, str], list[CodeEntity]] = {}
     targets = (
         db.query(CodeEntity)
-        .filter(CodeEntity.source_id == source_id, CodeEntity.type.in_(("program", "copybook")))
+        .filter(CodeEntity.source_id == source_id, CodeEntity.type.in_(sorted(NAME_TARGET_TYPES)))
         .all()
     )
     for row in targets:
@@ -161,12 +167,16 @@ def _resolve_cobol_edges(db: Session, source_id: int) -> int:
                 edge.resolution = "resolved"
                 resolved += 1
             continue
-        target_type = _TARGET_TYPE_BY_EDGE_TYPE[edge.type]
+        meta = edge.meta_json or {}
         dst_name = strip_copybook_extension(edge.dst_name) if edge.type == "COPY" else edge.dst_name
-        matches = by_variant_type_and_name.get(
-            (edge.variant_key, target_type, dst_name.upper()), []
-        )
-        target_path = (edge.meta_json or {}).get("target_path") if edge.type == "COPY" else None
+        matches = [
+            row
+            for target_type in sorted(name_target_types(edge.type, meta.get("language")))
+            for row in by_variant_type_and_name.get(
+                (edge.variant_key, target_type, dst_name.upper()), []
+            )
+        ]
+        target_path = meta.get("target_path") if edge.type == "COPY" else None
         if len(matches) > 1 and target_path:
             matches = [row for row in matches if row.file_path == target_path]
         if len(matches) == 1:
@@ -575,9 +585,15 @@ def _resolve_jcl_edges(db: Session, source_id: int) -> int:
         target_name = meta.get("target_program_name") or meta.get("target_proc_name")
         if not target_type or not target_name:
             continue
-        candidates = by_variant_type_name.get(
-            (edge.variant_key, target_type, target_name.upper()), []
-        )
+        # `PGM=` lädt ein Lademodul: jede aufrufbare Einheit, gleich in welcher Sprache geschrieben.
+        target_types = CALLABLE_TYPES if target_type == "program" else (target_type,)
+        candidates = [
+            entity
+            for kind in sorted(target_types)
+            for entity in by_variant_type_name.get(
+                (edge.variant_key, kind, target_name.upper()), []
+            )
+        ]
         if not candidates and target_type == "jcl_proc":
             # Katalogisierte Prozedur: Die Bibliothekselement-Datei heißt wie die Prozedur (`REPROC.prc`).
             candidates = proc_members.get((edge.variant_key, target_name.upper()), [])
@@ -732,20 +748,22 @@ def _resolve_documentation_edges(db: Session, source_id: int) -> int:
 
 
 def _mark_external_targets(db: Session, source_id: int) -> None:
-    """Kennzeichnet unaufgelöste COBOL-/JCL-Kanten auf Systemziele (O-375) und
+    """Kennzeichnet unaufgelöste COBOL-/JCL-/Assembler-Kanten auf Systemziele (O-375) und
     entfernt die Kennzeichnung, sobald ein Ziel im Repository auftaucht."""
     edges = (
         db.query(CodeEdge)
         .filter(
             CodeEdge.source_id == source_id,
-            CodeEdge.type.in_(("CALL", "COPY", "EXECUTES")),
+            CodeEdge.type.in_(("CALL", "COPY", "EXECUTES", "USES_MACRO")),
         )
         .all()
     )
     for edge in edges:
         meta = edge.meta_json or {}
         external = (
-            classify_external(edge.type, edge.dst_name, meta.get("language"))
+            classify_external(
+                edge.type, edge.dst_name, meta.get("language"), dialect=meta.get("dialect")
+            )
             if edge.resolution == "unresolved" and edge.dst_entity_id is None
             else None
         )
@@ -768,7 +786,7 @@ def resolve_global_edges(db: Session, source_id: int) -> int:
     # filtern Kanten per Unterabfrage auf Entitäten derselben Quelle; mit dieser Schätzung wird daraus
     # ein Nested Loop Kanten x Entitäten, der bei CardDemo über 10 Minuten ohne Fortschritt hing.
     db.execute(text("ANALYZE code_entities, code_edges"))
-    resolved = _resolve_cobol_edges(db, source_id)
+    resolved = _resolve_name_edges(db, source_id)
     resolved += _resolve_java_edges(db, source_id)
     resolved += resolve_framework_edges(db, source_id)
     resolved += _resolve_xslt_edges(db, source_id)

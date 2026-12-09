@@ -1,0 +1,272 @@
+{
+  "errors": [],
+  "entities": [
+    {
+      "type": "asm_source",
+      "name": "COBDATFT",
+      "qualified_name": "carddemo/asm/COBDATFT.asm",
+      "parent_qualified_name": null,
+      "start_line": 1,
+      "end_line": 84,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "is_file_root": true
+      }
+    },
+    {
+      "type": "asm_section",
+      "name": "COBDATFT",
+      "qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT",
+      "parent_qualified_name": "carddemo/asm/COBDATFT.asm",
+      "start_line": 17,
+      "end_line": 83,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "directive": "CSECT"
+      }
+    },
+    {
+      "type": "asm_routine",
+      "name": "COBDATFT",
+      "qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.COBDATFT",
+      "parent_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT",
+      "start_line": 19,
+      "end_line": 34,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "section": "COBDATFT",
+        "section_entry": true
+      }
+    },
+    {
+      "type": "asm_routine",
+      "name": "VALIDIN1",
+      "qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1",
+      "parent_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT",
+      "start_line": 35,
+      "end_line": 45,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "section": "COBDATFT"
+      }
+    },
+    {
+      "type": "asm_routine",
+      "name": "VALIDIN2",
+      "qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN2",
+      "parent_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT",
+      "start_line": 46,
+      "end_line": 54,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "section": "COBDATFT"
+      }
+    },
+    {
+      "type": "asm_routine",
+      "name": "GOTOERR",
+      "qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.GOTOERR",
+      "parent_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT",
+      "start_line": 55,
+      "end_line": 56,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "section": "COBDATFT",
+        "falls_through": {
+          "paragraph": "EXITL",
+          "certain": true
+        }
+      }
+    },
+    {
+      "type": "asm_routine",
+      "name": "EXITL",
+      "qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.EXITL",
+      "parent_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT",
+      "start_line": 57,
+      "end_line": 62,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "section": "COBDATFT",
+        "exits": [
+          {
+            "statement": "BR R14",
+            "line": 62
+          }
+        ]
+      }
+    },
+    {
+      "type": "asm_field",
+      "name": "SAVE",
+      "qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.SAVE",
+      "parent_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT",
+      "start_line": 64,
+      "end_line": 64,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "definition": "DS",
+        "type": "18F",
+        "length": 72
+      }
+    }
+  ],
+  "edges": [
+    {
+      "type": "GOTO",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.COBDATFT",
+      "dst": "VALIDIN1",
+      "resolution": "resolved",
+      "lines": [
+        31,
+        31
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "BE",
+        "condition": "BE",
+        "target_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1"
+      }
+    },
+    {
+      "type": "GOTO",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.COBDATFT",
+      "dst": "VALIDIN2",
+      "resolution": "resolved",
+      "lines": [
+        33,
+        33
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "BE",
+        "condition": "BE",
+        "target_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN2"
+      }
+    },
+    {
+      "type": "GOTO",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.COBDATFT",
+      "dst": "GOTOERR",
+      "resolution": "resolved",
+      "lines": [
+        34,
+        34
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "B",
+        "target_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.GOTOERR"
+      }
+    },
+    {
+      "type": "GOTO",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1",
+      "dst": "GOTOERR",
+      "resolution": "resolved",
+      "lines": [
+        37,
+        37
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "BE",
+        "condition": "BE",
+        "target_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.GOTOERR"
+      }
+    },
+    {
+      "type": "GOTO",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1",
+      "dst": "GOTOERR",
+      "resolution": "resolved",
+      "lines": [
+        39,
+        39
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "BE",
+        "condition": "BE",
+        "target_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.GOTOERR"
+      }
+    },
+    {
+      "type": "GOTO",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1",
+      "dst": "EXITL",
+      "resolution": "resolved",
+      "lines": [
+        45,
+        45
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "B",
+        "target_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.EXITL"
+      }
+    },
+    {
+      "type": "GOTO",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN2",
+      "dst": "GOTOERR",
+      "resolution": "resolved",
+      "lines": [
+        50,
+        50
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "BE",
+        "condition": "BE",
+        "target_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.GOTOERR"
+      }
+    },
+    {
+      "type": "GOTO",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN2",
+      "dst": "EXITL",
+      "resolution": "resolved",
+      "lines": [
+        54,
+        54
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "B",
+        "target_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.EXITL"
+      }
+    },
+    {
+      "type": "COPY",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT",
+      "dst": "COCDATFT",
+      "resolution": "unresolved",
+      "lines": [
+        66,
+        66
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "COPY"
+      }
+    }
+  ]
+}

@@ -107,7 +107,9 @@ Abnahmeregeln: [PARSER.md](PARSER.md), Abschnitt 2.8.
 | O-155, O-156 | Dialekterweiterung, Generatorstände, Provenienz und CI reproduzierbar dokumentieren. | Erstes zusätzliches Kundenprofil. |
 | O-313 | EBCDIC-Datendateien optional erschließen (CCSID, Satzformat, Zweck je Dataset), nie als Quellcode parsen. | Fachlicher Bedarf. |
 | O-329 | JCL: symbolische Parameter in DSNs (`&LBNM..CNTL`) über `SET`/Prozedurparameter auflösen. | Kundenbestand. |
-| O-337 | `EXEC CICS LINK/XCTL PROGRAM(...)`-Ziele, Assembler-Makros und PL/I-Module mit Status `unresolved`/`dynamic`. | Kundenbestand. |
+| O-337 | PL/I-Module als Aufrufziele (Profileintrag mit `callables`, E-22). | Kundenbestand. |
+| O-395 | Assembler Stufe 3: Datenzugriffe (`READS`/`WRITES`) über symbolische Operanden, `USING` und DSECT-Felder aus `COPY`-Membern; Blocksteuerung der HLASM-Toolkit-Makros im Ablauf. | — |
+| O-396 | Weitere Assembler-Dialekte (BS2000-Assembler, z/VSE) als Tabelle in `parser/assembler/dialects.py`; Dialektwahl im Buildprofil. | Kundenbestand. |
 
 ## P2 – On-Prem und Zielbestand
 

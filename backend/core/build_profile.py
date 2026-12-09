@@ -16,7 +16,7 @@ from codena_models.source_text import codec_name
 
 SOURCE_FORMATS = ("fixed", "free", "variable", "extended")
 LITERAL_DELIMITERS = ("both", "apostrophe", "quote")
-LANGUAGE_PATH_LABELS = ("cobol", "copybook", "jcl", "bms")
+LANGUAGE_PATH_LABELS = ("cobol", "copybook", "jcl", "bms", "assembler")
 
 _CCSID = re.compile(r"^(?:IBM|CCSID)[-_ ]?(\d+)$", re.I)
 _FRAGMENT_FIELDS = (

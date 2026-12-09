@@ -15,6 +15,7 @@ from core.projects import (
     get_visible_project_ids,
 )
 from core.teams import get_visible_team_ids
+from codena_models.language_profile import CALLABLE_TYPES
 from codena_models.database import (
     CodeEntity,
     Project,
@@ -179,8 +180,11 @@ _STRUCTURAL = {
     "record",
     "method",
     "constructor",
+    # Aufrufbare Einheiten jeder Sprache (Sprachprofil), z. B. Assembler-Abschnitte: ein Name, den ein CALL trifft.
+    *CALLABLE_TYPES,
 }
 _TYPE_RANK = {
+    **dict.fromkeys(CALLABLE_TYPES, 0),
     "method": 0,
     "paragraph": 0,
     "constructor": 1,
@@ -363,7 +367,7 @@ def _pick_entity(structural: list[CodeEntity]) -> tuple[CodeEntity | None, list[
         declaring = [
             e
             for e in pool
-            if e.type in {"class", "interface", "enum", "record", "program", "cobol_program"}
+            if e.type in {"class", "interface", "enum", "record", "cobol_program", *CALLABLE_TYPES}
         ]
         pool = declaring or pool
     if len({e.file_path for e in pool}) > 1:

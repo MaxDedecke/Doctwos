@@ -47,70 +47,11 @@ import { WebDocumentView } from './WebDocumentView';
 import { computeEntityAnchor, FILE_LEVEL_TYPES, pickFileLevelEntity, type EntityAnchor } from '@/lib/entityAnchors';
 import { computeUsageAnchor, type UsageReference } from '@/lib/usageAnchors';
 import { findStatementKeywords, keywordAtColumn, matchStatementEntities, readStatement, statementEntityTypes, type CobolStatement } from '@/lib/cobolStatements';
+import { detectLanguage, registerAssemblerLanguage } from '@/lib/editorLanguages';
 
 const RULER_COLUMNS = Array.from({ length: 160 }, (_, i) => i + 1);
 
-// Help detect file extensions in Monaco editor
-/** Map the ingestion language families to Monaco ids.  This is deliberately
- * independent from the COBOL parser: a Java repository commonly contains
- * XSLT, JSP and launch scripts as first-class, navigable source files. */
-export const detectLanguage = (filename: string | null) => {
-  if (!filename) return 'text';
-  const ext = filename.split('.').pop()?.toLowerCase();
-  switch(ext) {
-    case 'py':
-    case 'pyw': return 'python';
-    case 'cob':
-    case 'cbl':
-    case 'cpy': return 'cobol';
-    case 'js':
-    case 'jsx':
-    case 'mjs':
-    case 'cjs': return 'javascript';
-    case 'ts':
-    case 'tsx':
-    case 'mts':
-    case 'cts': return 'typescript';
-    case 'json': return 'json';
-    case 'md': return 'markdown';
-    case 'html': return 'html';
-    case 'htm':
-    case 'xhtml':
-    case 'jsp':
-    case 'jspx':
-    case 'jspf':
-    case 'tag':
-    case 'tagx': return 'html';
-    case 'xml':
-    case 'xsd':
-    case 'wsdl':
-    case 'xjb':
-    case 'xsl':
-    case 'xslt': return 'xml';
-    case 'properties': return 'ini';
-    case 'sql': return 'sql';
-    case 'css': return 'css';
-    case 'sh': return 'shell';
-    case 'bash':
-    case 'zsh':
-    case 'fish': return 'shell';
-    case 'yml':
-    case 'yaml': return 'yaml';
-    case 'java':
-    // Groovy hat im Editor keine eigene Grammatik; die Java-Hervorhebung passt syntaktisch am besten.
-    case 'groovy':
-    case 'gvy': return 'java';
-    case 'c': return 'c';
-    case 'cpp':
-    case 'cc':
-    case 'cxx':
-    case 'hxx':
-    case 'h':
-    case 'hpp': return 'cpp';
-    case 'cs': return 'csharp';
-    default: return 'text';
-  }
-};
+export { detectLanguage } from '@/lib/editorLanguages';
 
 interface SplitPaneWorkspaceProps {
   theme: string;
@@ -922,6 +863,7 @@ export const SplitPaneWorkspace: React.FC<SplitPaneWorkspaceProps> = ({
     // decoration effect above by itself, hence the explicit state bump here.
     setEditorMountTick((tick) => tick + 1);
 
+    registerAssemblerLanguage(monaco);
     // Register COBOL language in Monaco
     if (monaco && monaco.languages && !monaco.languages.getLanguages().some(lang => lang.id === 'cobol')) {
       monaco.languages.register({ id: 'cobol' });

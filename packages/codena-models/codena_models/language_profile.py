@@ -23,6 +23,12 @@ class LanguageProfile:
     control_edges: frozenset[str]  # transfer of control between routines
     include_edges: frozenset[str]  # a unit includes, imports or extends another one
     realization_edges: frozenset[str] = frozenset()  # a unit implements or specializes another one
+    # Units another program reaches by name across files and languages: COBOL ``CALL``, CICS ``LINK``/``XCTL``
+    # and JCL ``EXEC PGM=`` resolve to any of these types, whichever language defines them.
+    callables: frozenset[str] = frozenset()
+    # Edge types this language resolves by name across files, with the entity types they may hit.  ``CALL``
+    # is absent on purpose: its targets are ``CALLABLE_TYPES`` of every language.
+    name_targets: tuple[tuple[str, frozenset[str]], ...] = ()
 
 
 COBOL = LanguageProfile(
@@ -32,6 +38,8 @@ COBOL = LanguageProfile(
     data=frozenset({"data_item", "file_fd", "sql_table"}),
     control_edges=frozenset({"PERFORM", "CALL", "GOTO"}),
     include_edges=frozenset({"COPY", "INCLUDES"}),
+    callables=frozenset({"program"}),
+    name_targets=(("COPY", frozenset({"copybook"})),),
 )
 JAVA = LanguageProfile(
     name="java",
@@ -61,6 +69,23 @@ BMS = LanguageProfile(
     include_edges=frozenset(),
 )
 
+# Assembler as one language with dialects (HLASM first; ``meta.dialect``).  Edge names keep their role across
+# languages: ``CALL`` leaves the program, ``PERFORM`` is an internal call that returns (``BAL``/``BAS``), ``GOTO``
+# is a branch.  A source file is an ``asm_source``; ``COPY`` and macro calls resolve to members by name.
+ASSEMBLER = LanguageProfile(
+    name="assembler",
+    containers=frozenset({"asm_source", "asm_section", "asm_dsect", "asm_macro"}),
+    routines=frozenset({"asm_entry", "asm_routine"}),
+    data=frozenset({"asm_field"}),
+    control_edges=frozenset({"PERFORM", "CALL", "GOTO"}),
+    include_edges=frozenset({"COPY", "USES_MACRO"}),
+    callables=frozenset({"asm_section", "asm_entry"}),
+    name_targets=(
+        ("COPY", frozenset({"asm_source"})),
+        ("USES_MACRO", frozenset({"asm_macro"})),
+    ),
+)
+
 # Use of values and types (reads, writes, dataset use, type use); the "data" kind of the drop view.
 DATA_EDGES = frozenset(
     {
@@ -78,7 +103,7 @@ DATA_EDGES = frozenset(
 # A unit only names another one (import statements); the weakest sign of a dependency between files.
 NAMING_EDGES = frozenset({"IMPORTS", "IMPORTS_MODULE"})
 
-PROFILES: tuple[LanguageProfile, ...] = (COBOL, JAVA, JCL, BMS)
+PROFILES: tuple[LanguageProfile, ...] = (COBOL, JAVA, JCL, BMS, ASSEMBLER)
 
 CONTROL_EDGES = frozenset().union(*(profile.control_edges for profile in PROFILES))
 INCLUDE_EDGES = frozenset().union(*(profile.include_edges for profile in PROFILES))
@@ -86,6 +111,28 @@ REALIZATION_EDGES = frozenset().union(*(profile.realization_edges for profile in
 ROUTINE_TYPES = frozenset().union(*(profile.routines for profile in PROFILES))
 CONTAINER_TYPES = frozenset().union(*(profile.containers for profile in PROFILES))
 DATA_TYPES = frozenset().union(*(profile.data for profile in PROFILES))
+CALLABLE_TYPES = frozenset().union(*(profile.callables for profile in PROFILES))
+NAME_EDGE_TYPES = frozenset({"CALL"}).union(
+    *({kind for kind, _ in profile.name_targets} for profile in PROFILES)
+)
+NAME_TARGET_TYPES = CALLABLE_TYPES.union(
+    *(types for profile in PROFILES for _, types in profile.name_targets)
+)
+_BY_NAME = {profile.name: profile for profile in PROFILES}
+
+
+def profile_named(language: str | None) -> LanguageProfile | None:
+    return _BY_NAME.get((language or "").lower())
+
+
+def name_target_types(edge_type: str, language: str | None) -> frozenset[str]:
+    """Entity types a by-name edge of this language may resolve to; edges without language are COBOL's."""
+    if edge_type == "CALL":
+        return CALLABLE_TYPES
+    profile = profile_named(language) or (COBOL if language in (None, "copybook") else None)
+    if profile is None:
+        return frozenset()
+    return next((types for kind, types in profile.name_targets if kind == edge_type), frozenset())
 
 
 def profile_of(entity_type: str | None) -> LanguageProfile | None:

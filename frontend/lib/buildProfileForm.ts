@@ -33,7 +33,7 @@ export interface PreflightReport {
 
 export const SOURCE_FORMATS = ['fixed', 'free', 'variable', 'extended'] as const;
 export const LITERAL_DELIMITERS = ['both', 'apostrophe', 'quote'] as const;
-export const LANGUAGE_LABELS = ['cobol', 'copybook', 'jcl', 'bms'] as const;
+export const LANGUAGE_LABELS = ['cobol', 'copybook', 'jcl', 'bms', 'assembler'] as const;
 
 export interface ProfileForm {
   compiler_family: string;

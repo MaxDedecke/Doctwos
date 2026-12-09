@@ -1038,3 +1038,31 @@ MCP- und CI-Tokens mit dem früheren Präfix (`dct_mcp_`, `dct_ci_`) bleiben bis
 laufende Evaluationsinstallation damit eingerichtete IDEs und Pipelines hat. Bestehende Installationen wechseln
 einmalig per Migrationsskript im Begleitrepository des Pilots (Compose-Projekt, `.env`, Altcontainer); Datenbank,
 Schlüssel und alle Einstellungen bleiben dabei erhalten.
+
+## E-22 — Assembler als Sprachfamilie mit Dialekten (09.12.2026)
+
+**Anlass:** Kundenanfrage, ob Codena Assembler verarbeiten kann. Assembler-Aufrufe aus COBOL blieben bisher
+`unresolved` (O-337), der Aufrufgraph brach an der Sprachgrenze ab.
+
+**Entscheidung:**
+
+1. Assembler ist **eine** Sprache (`assembler`) neben COBOL und Java. Unterfamilien (IBM HLASM, BS2000-Assembler,
+   z/VSE, später ggf. freies Format) sind **Dialekte als Daten** (`parser/assembler/dialects.py`), keine eigenen
+   Parser. Der Dialekt steht in `meta.dialect`; die Engine nennt keinen Befehlsnamen.
+2. **Handgeschriebener Zeilenleser**, keine Grammatik: Das Spaltenformat ist einfach, eine ANTLR-Grammatik brächte
+   nichts (E-11). Die bekannte offene HLASM-Implementierung (Eclipse Che4z) steht unter EPL-2.0 und ist damit nach
+   Prinzip 2 weder Abhängigkeit noch Vorlage.
+3. **Makros werden nie expandiert** (Prinzip 5, wie Copybooks). Eine Definition ist eine Einheit, ein Aufruf eine
+   Kante; Systemmakros sind `external`.
+4. **Kantennamen tragen ihre Rolle über Sprachen hinweg:** `CALL` verlässt das Programm, `PERFORM` ist ein interner
+   Aufruf mit Rückkehr (`BAL`/`BAS`), `GOTO` ein Sprung. Damit funktionieren Ablaufansicht, Beweispaket und
+   Graph ohne neuen Servercode.
+5. **Sprachübergreifende Aufrufziele stehen im Sprachprofil** (`callables`, `name_targets`), nicht in den Auflösern.
+   COBOL-`CALL`, CICS `LINK`/`XCTL` und JCL `EXEC PGM=` treffen Programme jeder Sprache; eine weitere Sprache
+   (z. B. PL/I) braucht nur ihren Profileintrag.
+6. **Routinen sind Marken** wie COBOL-Absätze; Unterprogramme werden über `BAL`/`BAS`-Ziele gekennzeichnet, nicht
+   anders geschnitten. Registerinhalte werden nur innerhalb einer Routine und nur für Adresskonstanten verfolgt.
+
+**Stufen:** 1 Bestand und Verknüpfung, 2 Kontrollfluss (umgesetzt für HLASM); 3 Datenzugriffe über `USING`/DSECT
+(offen, O-395); weitere Dialekte mit Kundenbestand. Stand und Grenzen: `docs/PARSER.md`, Abschnitt 4.
+

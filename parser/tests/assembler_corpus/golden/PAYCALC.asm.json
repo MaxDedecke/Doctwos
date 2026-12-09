@@ -1,0 +1,658 @@
+{
+  "errors": [],
+  "entities": [
+    {
+      "type": "asm_source",
+      "name": "PAYCALC",
+      "qualified_name": "PAYCALC.asm",
+      "parent_qualified_name": null,
+      "start_line": 1,
+      "end_line": 58,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "is_file_root": true
+      }
+    },
+    {
+      "type": "asm_macro",
+      "name": "SETRC",
+      "qualified_name": "PAYCALC.asm::macro.SETRC",
+      "parent_qualified_name": "PAYCALC.asm",
+      "start_line": 4,
+      "end_line": 8,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "prototype": "&LBL     SETRC &RC"
+      }
+    },
+    {
+      "type": "asm_section",
+      "name": "PAYCALC",
+      "qualified_name": "PAYCALC.asm::PAYCALC",
+      "parent_qualified_name": "PAYCALC.asm",
+      "start_line": 9,
+      "end_line": 57,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "directive": "CSECT",
+        "amode": "31",
+        "rmode": "ANY",
+        "externals": [
+          "TAXCALC"
+        ],
+        "entries": [
+          "PAYALT"
+        ]
+      }
+    },
+    {
+      "type": "asm_routine",
+      "name": "PAYCALC",
+      "qualified_name": "PAYCALC.asm::PAYCALC.PAYCALC",
+      "parent_qualified_name": "PAYCALC.asm::PAYCALC",
+      "start_line": 15,
+      "end_line": 24,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "section": "PAYCALC",
+        "section_entry": true,
+        "falls_through": {
+          "paragraph": "LOOP",
+          "certain": true
+        }
+      }
+    },
+    {
+      "type": "asm_routine",
+      "name": "LOOP",
+      "qualified_name": "PAYCALC.asm::PAYCALC.LOOP",
+      "parent_qualified_name": "PAYCALC.asm::PAYCALC",
+      "start_line": 25,
+      "end_line": 32,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "section": "PAYCALC"
+      }
+    },
+    {
+      "type": "asm_routine",
+      "name": "BRTAB",
+      "qualified_name": "PAYCALC.asm::PAYCALC.BRTAB",
+      "parent_qualified_name": "PAYCALC.asm::PAYCALC",
+      "start_line": 33,
+      "end_line": 34,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "section": "PAYCALC"
+      }
+    },
+    {
+      "type": "asm_routine",
+      "name": "DONE",
+      "qualified_name": "PAYCALC.asm::PAYCALC.DONE",
+      "parent_qualified_name": "PAYCALC.asm::PAYCALC",
+      "start_line": 35,
+      "end_line": 38,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "section": "PAYCALC",
+        "exits": [
+          {
+            "statement": "XCTL EP=NEXTPGM",
+            "line": 38
+          }
+        ]
+      }
+    },
+    {
+      "type": "asm_routine",
+      "name": "SUMUP",
+      "qualified_name": "PAYCALC.asm::PAYCALC.SUMUP",
+      "parent_qualified_name": "PAYCALC.asm::PAYCALC",
+      "start_line": 39,
+      "end_line": 40,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "section": "PAYCALC",
+        "subroutine": true,
+        "exits": [
+          {
+            "statement": "BR R14",
+            "line": 40
+          }
+        ]
+      }
+    },
+    {
+      "type": "asm_routine",
+      "name": "ERROR",
+      "qualified_name": "PAYCALC.asm::PAYCALC.ERROR",
+      "parent_qualified_name": "PAYCALC.asm::PAYCALC",
+      "start_line": 41,
+      "end_line": 43,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "section": "PAYCALC",
+        "exits": [
+          {
+            "statement": "ABEND 100",
+            "line": 43
+          }
+        ]
+      }
+    },
+    {
+      "type": "asm_entry",
+      "name": "PAYALT",
+      "qualified_name": "PAYCALC.asm::PAYCALC.PAYALT",
+      "parent_qualified_name": "PAYCALC.asm::PAYCALC",
+      "start_line": 44,
+      "end_line": 45,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "section": "PAYCALC"
+      }
+    },
+    {
+      "type": "asm_field",
+      "name": "TAXADDR",
+      "qualified_name": "PAYCALC.asm::PAYCALC.TAXADDR",
+      "parent_qualified_name": "PAYCALC.asm::PAYCALC",
+      "start_line": 46,
+      "end_line": 46,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "definition": "DC",
+        "type": "V(TAXCALC)",
+        "vcon": "TAXCALC",
+        "length": 4
+      }
+    },
+    {
+      "type": "asm_field",
+      "name": "OPTION",
+      "qualified_name": "PAYCALC.asm::PAYCALC.OPTION",
+      "parent_qualified_name": "PAYCALC.asm::PAYCALC",
+      "start_line": 47,
+      "end_line": 47,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "definition": "DS",
+        "type": "F",
+        "length": 4
+      }
+    },
+    {
+      "type": "asm_field",
+      "name": "KEYFLD",
+      "qualified_name": "PAYCALC.asm::PAYCALC.KEYFLD",
+      "parent_qualified_name": "PAYCALC.asm::PAYCALC",
+      "start_line": 48,
+      "end_line": 48,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "definition": "DC",
+        "type": "CL8'KEY'",
+        "value": "KEY",
+        "length": 8
+      }
+    },
+    {
+      "type": "asm_field",
+      "name": "TOTAL",
+      "qualified_name": "PAYCALC.asm::PAYCALC.TOTAL",
+      "parent_qualified_name": "PAYCALC.asm::PAYCALC",
+      "start_line": 49,
+      "end_line": 49,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "definition": "DC",
+        "type": "PL4'0'",
+        "value": "0",
+        "length": 4
+      }
+    },
+    {
+      "type": "asm_field",
+      "name": "WORKAREA",
+      "qualified_name": "PAYCALC.asm::PAYCALC.WORKAREA",
+      "parent_qualified_name": "PAYCALC.asm::PAYCALC",
+      "start_line": 50,
+      "end_line": 50,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "definition": "DS",
+        "type": "CL80",
+        "length": 80
+      }
+    },
+    {
+      "type": "asm_field",
+      "name": "INFILE",
+      "qualified_name": "PAYCALC.asm::PAYCALC.INFILE",
+      "parent_qualified_name": "PAYCALC.asm::PAYCALC",
+      "start_line": 51,
+      "end_line": 51,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "definition": "DCB",
+        "macro": "DCB",
+        "ddname": "PAYIN"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "type": "CALL",
+      "src": "PAYCALC.asm::PAYCALC.PAYCALC",
+      "dst": "RATECALC",
+      "resolution": "unresolved",
+      "lines": [
+        18,
+        18
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "BALR",
+        "invocation_kind": "branch_and_link",
+        "via": "address_constant"
+      }
+    },
+    {
+      "type": "CALL",
+      "src": "PAYCALC.asm::PAYCALC.PAYCALC",
+      "dst": "TAXCALC",
+      "resolution": "unresolved",
+      "lines": [
+        20,
+        20
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "BASR",
+        "invocation_kind": "branch_and_link",
+        "via": "address_constant"
+      }
+    },
+    {
+      "type": "USES_MACRO",
+      "src": "PAYCALC.asm::PAYCALC.PAYCALC",
+      "dst": "CALL",
+      "resolution": "unresolved",
+      "lines": [
+        21,
+        21
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "CALL",
+        "count": 1,
+        "lines": [
+          21
+        ]
+      }
+    },
+    {
+      "type": "CALL",
+      "src": "PAYCALC.asm::PAYCALC.PAYCALC",
+      "dst": "AUDITLOG",
+      "resolution": "unresolved",
+      "lines": [
+        21,
+        21
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "CALL",
+        "invocation_kind": "call_macro"
+      }
+    },
+    {
+      "type": "USES_MACRO",
+      "src": "PAYCALC.asm::PAYCALC.PAYCALC",
+      "dst": "LINK",
+      "resolution": "unresolved",
+      "lines": [
+        22,
+        22
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "LINK",
+        "count": 1,
+        "lines": [
+          22
+        ]
+      }
+    },
+    {
+      "type": "CALL",
+      "src": "PAYCALC.asm::PAYCALC.PAYCALC",
+      "dst": "PAYPRINT",
+      "resolution": "unresolved",
+      "lines": [
+        22,
+        22
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "LINK",
+        "invocation_kind": "link"
+      }
+    },
+    {
+      "type": "PERFORM",
+      "src": "PAYCALC.asm::PAYCALC.PAYCALC",
+      "dst": "SUMUP",
+      "resolution": "resolved",
+      "lines": [
+        23,
+        23
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "BAL",
+        "invocation_kind": "branch_and_link",
+        "target_qualified_name": "PAYCALC.asm::PAYCALC.SUMUP"
+      }
+    },
+    {
+      "type": "PERFORM",
+      "src": "PAYCALC.asm::PAYCALC.LOOP",
+      "dst": "SUMUP",
+      "resolution": "resolved",
+      "lines": [
+        25,
+        25
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "BAL",
+        "invocation_kind": "branch_and_link",
+        "target_qualified_name": "PAYCALC.asm::PAYCALC.SUMUP"
+      }
+    },
+    {
+      "type": "GOTO",
+      "src": "PAYCALC.asm::PAYCALC.LOOP",
+      "dst": "LOOP",
+      "resolution": "resolved",
+      "lines": [
+        26,
+        26
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "BCT",
+        "condition": "BCT",
+        "target_qualified_name": "PAYCALC.asm::PAYCALC.LOOP"
+      }
+    },
+    {
+      "type": "GOTO",
+      "src": "PAYCALC.asm::PAYCALC.LOOP",
+      "dst": "DONE",
+      "resolution": "resolved",
+      "lines": [
+        28,
+        28
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "BC",
+        "condition": "BC 8",
+        "target_qualified_name": "PAYCALC.asm::PAYCALC.DONE"
+      }
+    },
+    {
+      "type": "GOTO",
+      "src": "PAYCALC.asm::PAYCALC.LOOP",
+      "dst": "DONE",
+      "resolution": "resolved",
+      "lines": [
+        29,
+        29
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "CIJE",
+        "condition": "CIJE",
+        "target_qualified_name": "PAYCALC.asm::PAYCALC.DONE"
+      }
+    },
+    {
+      "type": "GOTO",
+      "src": "PAYCALC.asm::PAYCALC.LOOP",
+      "dst": "BRTAB",
+      "resolution": "resolved",
+      "lines": [
+        32,
+        32
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "B",
+        "indexed": true,
+        "target_qualified_name": "PAYCALC.asm::PAYCALC.BRTAB"
+      }
+    },
+    {
+      "type": "GOTO",
+      "src": "PAYCALC.asm::PAYCALC.BRTAB",
+      "dst": "DONE",
+      "resolution": "resolved",
+      "lines": [
+        33,
+        33
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "B",
+        "target_qualified_name": "PAYCALC.asm::PAYCALC.DONE"
+      }
+    },
+    {
+      "type": "GOTO",
+      "src": "PAYCALC.asm::PAYCALC.BRTAB",
+      "dst": "ERROR",
+      "resolution": "resolved",
+      "lines": [
+        34,
+        34
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "B",
+        "target_qualified_name": "PAYCALC.asm::PAYCALC.ERROR"
+      }
+    },
+    {
+      "type": "USES_MACRO",
+      "src": "PAYCALC.asm::PAYCALC.DONE",
+      "dst": "SETRC",
+      "resolution": "resolved",
+      "lines": [
+        35,
+        35
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "SETRC",
+        "count": 1,
+        "lines": [
+          35
+        ],
+        "target_qualified_name": "PAYCALC.asm::macro.SETRC"
+      }
+    },
+    {
+      "type": "CALL",
+      "src": "PAYCALC.asm::PAYCALC.DONE",
+      "dst": "CUSTINQ",
+      "resolution": "unresolved",
+      "lines": [
+        36,
+        37
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "EXEC CICS",
+        "invocation_kind": "cics_link"
+      }
+    },
+    {
+      "type": "USES_MACRO",
+      "src": "PAYCALC.asm::PAYCALC.DONE",
+      "dst": "XCTL",
+      "resolution": "unresolved",
+      "lines": [
+        38,
+        38
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "XCTL",
+        "count": 1,
+        "lines": [
+          38
+        ]
+      }
+    },
+    {
+      "type": "CALL",
+      "src": "PAYCALC.asm::PAYCALC.DONE",
+      "dst": "NEXTPGM",
+      "resolution": "unresolved",
+      "lines": [
+        38,
+        38
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "XCTL",
+        "invocation_kind": "xctl"
+      }
+    },
+    {
+      "type": "USES_MACRO",
+      "src": "PAYCALC.asm::PAYCALC.ERROR",
+      "dst": "WTO",
+      "resolution": "unresolved",
+      "lines": [
+        41,
+        42
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "WTO",
+        "count": 1,
+        "lines": [
+          41
+        ]
+      }
+    },
+    {
+      "type": "USES_MACRO",
+      "src": "PAYCALC.asm::PAYCALC.ERROR",
+      "dst": "ABEND",
+      "resolution": "unresolved",
+      "lines": [
+        43,
+        43
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "ABEND",
+        "count": 1,
+        "lines": [
+          43
+        ]
+      }
+    },
+    {
+      "type": "GOTO",
+      "src": "PAYCALC.asm::PAYCALC.PAYALT",
+      "dst": "0(R15)",
+      "resolution": "dynamic",
+      "lines": [
+        45,
+        45
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "B"
+      }
+    },
+    {
+      "type": "USES_MACRO",
+      "src": "PAYCALC.asm::PAYCALC.INFILE",
+      "dst": "DCB",
+      "resolution": "unresolved",
+      "lines": [
+        51,
+        51
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "DCB",
+        "count": 1,
+        "lines": [
+          51
+        ]
+      }
+    },
+    {
+      "type": "COPY",
+      "src": "PAYCALC.asm::PAYCALC",
+      "dst": "PAYREC",
+      "resolution": "unresolved",
+      "lines": [
+        52,
+        52
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "COPY"
+      }
+    }
+  ]
+}

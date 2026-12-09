@@ -44,7 +44,9 @@ _SHORT_QUERY_CANDIDATES = 2000
 
 def _search_tokens(q: str) -> list[str]:
     """Suchbegriff in Teilbegriffe zerlegen: Leerzeichen sowie `.`, `#`, `::` trennen (`Klasse.methode`)."""
-    tokens = [t for t in _TOKEN_SPLIT.split(q or "") if t]
+    # Ordnerpfade zählen wie im Index (`_tail`) nicht: `app/asm/PROG.asm::PROG` sucht nach `PROG`.
+    tokens = [t.rsplit("/", 1)[-1] for t in _TOKEN_SPLIT.split(q or "")]
+    tokens = [t for t in tokens if t]
     if len((q or "").split()) <= 1:
         # Ein einzelner qualifizierter Name (`a.b.c.Klasse#methode(Typ)`): das Ende ist der spezifische Teil.
         return [t[:_MAX_TOKEN_LENGTH] for t in tokens[-_MAX_TOKENS:]]

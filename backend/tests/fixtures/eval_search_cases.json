@@ -391,6 +391,21 @@
         "resolution": "no_exact_match",
         "empty": true
       }
+    },
+    {
+      "id": "S-C08",
+      "project": "carddemo",
+      "tool": "search_code",
+      "query": "COBDATFT",
+      "kind": "symbol",
+      "expect": {
+        "resolution": "exact",
+        "hit": {
+          "qualified_name": "app/asm/COBDATFT.asm::COBDATFT",
+          "file": "app/asm/COBDATFT.asm",
+          "top": 3
+        }
+      }
     }
   ],
   "facts": [
@@ -1041,6 +1056,38 @@
         "unit": "AbstractEnduserITCase",
         "access": "use",
         "cite": "AbstractEnduserITCase.java:140"
+      }
+    },
+    {
+      "id": "A-A1",
+      "project": "carddemo",
+      "kind": "flow_edge",
+      "case": "Assembler: COBOL ruft Assembler",
+      "entity": "CBACT01C.1300-POPUL-ACCT-RECORD",
+      "direction": "outgoing",
+      "scope": "all",
+      "hops": 1,
+      "expect": {
+        "type": "CALL",
+        "target_name": "COBDATFT",
+        "resolution": "resolved",
+        "target_qualified_name": "app/asm/COBDATFT.asm::COBDATFT"
+      }
+    },
+    {
+      "id": "E-A3",
+      "project": "carddemo",
+      "kind": "evidence",
+      "case": "Kontrollfluss Assembler: Eingangsroutine",
+      "symbols": [
+        "app/asm/COBDATFT.asm::COBDATFT.COBDATFT"
+      ],
+      "topic": "Beschreibe den Kontrollfluss von COBDATFT",
+      "block": "control_flow",
+      "expect": {
+        "routine": "COBDATFT",
+        "to": "VALIDIN1",
+        "line": 31
       }
     }
   ]

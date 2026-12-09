@@ -6,6 +6,8 @@
  */
 import { isWebSourceType } from './webSources';
 
+const ASSEMBLER_PATH = /\.(asm|hlasm|mlc|mac)$/;
+
 export type GraphIconKind = 'code' | 'document' | 'web';
 /** One distinct glyph per node category; `web`/`code` cover nodes that only fall back to `file`. */
 export type GraphNodeIconName =
@@ -83,6 +85,7 @@ export const NODE_TYPE_TAXONOMY: Record<string, GraphNodeTypeDefinition> = {
   cobol:      { labelDe: 'COBOL-Programme (.cbl/.cob)', labelEn: 'COBOL Programs (.cbl/.cob)', color: 'rgb(var(--ds-info-base))', icon: 'cobol' },
   pdf:        { labelDe: 'PDF-Dokumente (.pdf)', labelEn: 'PDF Documents (.pdf)', color: 'rgb(var(--ds-danger-base))', icon: 'pdf' },
   jcl:        { labelDe: 'JCL (.jcl/.proc)', labelEn: 'JCL (.jcl/.proc)', color: 'rgb(var(--ds-warning-base))', icon: 'jcl' },
+  assembler:  { labelDe: 'Assembler (.asm/.mac)', labelEn: 'Assembler (.asm/.mac)', color: 'rgb(var(--ds-graph-mint-base))', icon: 'code' },
   confluence: { labelDe: 'Confluence', labelEn: 'Confluence', color: 'rgb(var(--ds-info-base))', icon: 'confluence' },
   jira:       { labelDe: 'Jira Software', labelEn: 'Jira Software', color: 'rgb(var(--ds-accent))', icon: 'jira' },
   web:        { labelDe: 'Tickets & Webseiten', labelEn: 'Tickets & web pages', color: 'rgb(var(--ds-graph-b-base))', icon: 'web' },
@@ -335,7 +338,7 @@ export function getGraphNodeIconKind(node: GraphTaxonomyNode | null | undefined)
 
   if (
     nodeType === 'entity' || nodeType === 'code_file' || nodeType === 'code' || nodeType === 'cobol' ||
-    nodeType === 'jcl' || nodeType === 'git' || nodeType === 'copybook' ||
+    nodeType === 'jcl' || nodeType === 'assembler' || nodeType === 'git' || nodeType === 'copybook' ||
     nodeType === 'external' || CODE_ENTITY_TYPES.has(entityType)
   ) return 'code';
   if (sourceType === 'git' || metaType === 'git') return 'code';
@@ -356,6 +359,7 @@ export function getGraphNodeCategory(node: GraphTaxonomyNode | null | undefined)
     if (/\.(cbl|cob|cobol)$/.test(path)) return 'cobol';
     if (/\.(cpy|copy)$/.test(path)) return 'copybook';
     if (/\.(jcl|proc|prc)$/.test(path)) return 'jcl';
+    if (ASSEMBLER_PATH.test(path)) return 'assembler';
     return 'git';
   }
   if (nodeType === 'entity') return entityType === 'copybook' ? 'copybook' : 'git';
@@ -373,6 +377,7 @@ export function getGraphNodeCategory(node: GraphTaxonomyNode | null | undefined)
   if (/\.(cbl|cob|cobol)$/.test(path)) return 'cobol';
   if (/\.(cpy|copy)$/.test(path)) return 'copybook';
   if (/\.(jcl|proc|prc)$/.test(path)) return 'jcl';
+  if (ASSEMBLER_PATH.test(path)) return 'assembler';
   if (path.endsWith('.pdf') || path.endsWith('.txt') || path.endsWith('.md')) return 'file';
   // Non-web DocumentChunks are files from the user's indexed sources. Keep
   // them in one filter group so a PDF is not hidden behind a format-specific

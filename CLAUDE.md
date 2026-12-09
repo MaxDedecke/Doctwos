@@ -138,6 +138,11 @@ Regeln dafür:
   Sperrseite. Pflicht nur in Images mit `CODENA_LICENSE_REQUIRED=1`. Kompilierte Images (Stufe 3) sind nicht
   Teil des Auftrags (`docs/DEPLOYMENT.md`, Abschnitt 19).
 
+- **Expliziter Auftrag 09.12.2026 (Assembler):** Assembler als eigene Sprachfamilie neben COBOL und Java, Dialekte als
+  Daten (E-22, `docs/PARSER.md`, Abschnitt 4). Zuerst die Sprachschnittstelle schärfen (aufrufbare Einheiten und
+  Namensziele im `LanguageProfile`), dann IBM HLASM Stufe 1+2 (Bestand, Verknüpfung, Kontrollfluss). Weitere Dialekte
+  und Datenzugriffe (Stufe 3) folgen.
+
 - **Branch:** `develop`. `main` bleibt stabilen Releases vorbehalten.
 - **Lange Läufe** (Klonen, Parsen, Einbetten) gehören in Celery-Tasks im
   `parser`-Service, nie in einen Request-Handler.

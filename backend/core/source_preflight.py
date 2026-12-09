@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from codena_models.database import CodeEdge, CodeEntity, KnowledgeSource, SourceScanFile
 
-STRUCTURED_LANGUAGES = ("cobol", "copybook", "jcl", "bms")
+STRUCTURED_LANGUAGES = ("cobol", "copybook", "jcl", "bms", "assembler")
 # Codecs, die parser/core/source_decoder.py bei erkannten EBCDIC-Quellen speichert.
 _EBCDIC_CODECS = ("cp037", "cp273", "cp500", "cp1140")
 _TOP_GAPS = 15
@@ -221,7 +221,8 @@ def build_preflight(db: Session, source: KnowledgeSource) -> dict[str, Any]:
                 "code": "EXTENSIONLESS_AS_TEXT",
                 "count": extensionless_text,
                 "message": f"{extensionless_text} Datei(en) ohne Endung gelten als Text. Liegen "
-                "COBOL-Members darunter, 'language_paths' (Verzeichnis → cobol/copybook/jcl) setzen.",
+                "COBOL- oder Assembler-Members darunter, 'language_paths' "
+                "(Verzeichnis → cobol/copybook/jcl/assembler) setzen.",
             }
         )
     if copies["ambiguous"]:

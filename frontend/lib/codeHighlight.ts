@@ -1,18 +1,19 @@
 /**
- * Schlanke Syntaxhervorhebung für Codeblöcke im Chat (COBOL, JCL, Java, SQL), ohne zusätzliche Bibliothek.
+ * Schlanke Syntaxhervorhebung für Codeblöcke im Chat (COBOL, JCL, Java, SQL, Assembler), ohne zusätzliche Bibliothek.
  * Sie färbt nur Schlüsselwörter, Zeichenketten, Kommentare und Zahlen; was sie nicht kennt, bleibt Text.
  */
 
 export type TokenKind = 'keyword' | 'string' | 'comment' | 'number' | 'text';
 export interface Token { text: string; kind: TokenKind }
 
-export type HighlightLanguage = 'cobol' | 'jcl' | 'java' | 'sql';
+export type HighlightLanguage = 'cobol' | 'jcl' | 'java' | 'sql' | 'assembler';
 
 const ALIASES: Record<string, HighlightLanguage> = {
   cobol: 'cobol', cbl: 'cobol', cob: 'cobol', cpy: 'cobol', copybook: 'cobol',
   jcl: 'jcl', proc: 'jcl',
   java: 'java',
   sql: 'sql', db2: 'sql',
+  assembler: 'assembler', asm: 'assembler', hlasm: 'assembler', mlc: 'assembler', mac: 'assembler',
 };
 
 const words = (list: string) => new Set(list.split(/\s+/).filter(Boolean));
@@ -32,8 +33,17 @@ const KEYWORDS: Record<HighlightLanguage, Set<string>> = {
   sql: words(`SELECT FROM WHERE AND OR NOT INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE INDEX VIEW DROP ALTER JOIN LEFT
     RIGHT INNER OUTER ON GROUP BY ORDER HAVING AS DISTINCT UNION ALL NULL IS IN EXISTS BETWEEN LIKE DECLARE CURSOR FOR
     OPEN FETCH CLOSE COMMIT ROLLBACK WITH FETCH FIRST ROWS ONLY CASE WHEN THEN ELSE END`),
+  // Direktiven und häufige Befehle; Ein-Buchstaben-Befehle (L, A, C …) fehlen, sie kämen in Operanden als Typ vor.
+  // Die vollständige Befehlstabelle des Parsers liegt in parser/assembler/dialects.py.
+  assembler: words(`CSECT RSECT DSECT START END ENTRY EXTRN WXTRN USING DROP DS DC EQU ORG LTORG COPY MACRO MEND AMODE RMODE
+    B BR BC BCR BE BNE BH BL BNH BNL BZ BNZ BCT BAL BALR BAS BASR BRAS J JE JNE JH JL JZ JNZ BRC
+    LA LR LH LM ST STM STH STC IC MVC MVI MVCL CLC CLI CL CLR CR CH AR SR AP SP MP DP ZAP CP PACK UNPK
+    ED EDMK TR TRT EX NC NI NR OC OI OR XC XI XR SLL SRL SLA SRA LTR LCR CVB CVD SVC
+    CALL LINK XCTL LOAD RETURN SAVE GETMAIN FREEMAIN STORAGE OPEN CLOSE GET PUT READ WRITE DCB WTO ABEND`),
 };
-const CASE_INSENSITIVE: Record<HighlightLanguage, boolean> = { cobol: true, jcl: true, java: false, sql: true };
+const CASE_INSENSITIVE: Record<HighlightLanguage, boolean> = {
+  cobol: true, jcl: true, java: false, sql: true, assembler: true,
+};
 
 export function highlightLanguage(language: string): HighlightLanguage | null {
   return ALIASES[language.trim().toLowerCase()] ?? null;
@@ -53,6 +63,7 @@ function lineComment(line: string, language: HighlightLanguage): number {
     return inline;
   }
   if (language === 'jcl') return line.startsWith('//*') ? 0 : -1;
+  if (language === 'assembler') return line.startsWith('*') || line.startsWith('.*') ? 0 : -1;
   if (language === 'sql') return line.indexOf('--');
   return line.indexOf('//');
 }

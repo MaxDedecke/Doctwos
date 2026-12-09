@@ -63,9 +63,13 @@ _UTILITIES = frozenset(
 )
 
 
-def classify_external(edge_type: str, dst_name: str, language: str | None) -> dict | None:
+def classify_external(
+    edge_type: str, dst_name: str, language: str | None, *, dialect: str | None = None
+) -> dict | None:
     """`{"category": ..., "kind": ...}` für ein bekanntes Systemziel, sonst None."""
     name = (dst_name or "").strip().upper()
+    if language == "assembler":
+        return _classify_assembler(edge_type, name, dialect)
     # CALL/COPY gibt es nur in COBOL und tragen kein `language`-Meta (Java nutzt CALLS).
     if not name or language not in {None, "cobol", "copybook", "jcl"}:
         return None
@@ -89,4 +93,21 @@ def classify_external(edge_type: str, dst_name: str, language: str | None) -> di
             or next((c for p, c in _CALL_PREFIXES if name.startswith(p)), None)
         )
         return {"category": category, "kind": "system_program"} if category else None
+    return None
+
+
+def _classify_assembler(edge_type: str, name: str, dialect: str | None) -> dict | None:
+    """Systemmakros stehen in der Dialekttabelle; Aufrufe teilen sich die Systemroutinen mit COBOL."""
+    from assembler.dialects import dialect_named
+
+    if not name:
+        return None
+    if edge_type == "USES_MACRO":
+        category = dialect_named(dialect).system_macro_category(name)
+        return {"category": category, "kind": "system_macro"} if category else None
+    if edge_type == "CALL":
+        return classify_external("CALL", name, None)
+    if edge_type == "COPY":
+        category = dialect_named(dialect).system_macro_category(name)
+        return {"category": category, "kind": "system_copybook"} if category else None
     return None

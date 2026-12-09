@@ -2178,13 +2178,51 @@ def test_language_profile_gives_cobol_java_and_jcl_the_same_roles():
         "routine",
         "data",
     ]
+    assert [role_of(t) for t in ("asm_section", "asm_routine", "asm_field")] == [
+        "container",
+        "routine",
+        "data",
+    ]
     assert role_of("maven_module") is None and role_of(None) is None
     assert profile_of("lambda").name == "java" and profile_of("section").name == "cobol"
+    assert profile_of("asm_entry").name == "assembler"
     assert {"PERFORM", "CALL", "CALLS", "EXECUTES"} <= CONTROL_EDGES and {
         "COPY",
         "IMPORTS",
         "EXTENDS",
     } <= INCLUDE_EDGES
+
+
+def test_a_name_shared_by_file_section_and_entry_routine_picks_the_callable_section():
+    """Assembler: Datei, Abschnitt und Eingangsroutine heißen gleich; Aufrufer hängen am Abschnitt."""
+    from types import SimpleNamespace
+
+    from services.code_symbols import _pick_entity
+
+    def entity(kind, start):
+        return SimpleNamespace(type=kind, file_path="app/asm/COBDATFT.asm", start_line=start)
+
+    source, section, routine = (
+        entity("asm_source", 1),
+        entity("asm_section", 17),
+        entity("asm_routine", 19),
+    )
+    chosen, others = _pick_entity([source, section, routine])
+    assert chosen is section and others == [source, routine]
+
+
+def test_by_name_edges_reach_callables_of_every_language():
+    """CALL/EXEC PGM treffen Programme jeder Sprache; COPY und Makros bleiben in ihrer Sprache."""
+    from codena_models.language_profile import CALLABLE_TYPES, name_target_types
+
+    assert {"program", "asm_section", "asm_entry"} <= CALLABLE_TYPES
+    assert (
+        name_target_types("CALL", "assembler") == CALLABLE_TYPES == name_target_types("CALL", None)
+    )
+    assert name_target_types("COPY", None) == {"copybook"}
+    assert name_target_types("COPY", "assembler") == {"asm_source"}
+    assert name_target_types("USES_MACRO", "assembler") == {"asm_macro"}
+    assert name_target_types("COPY", "java") == frozenset()
 
 
 def _flow_entities(db_session, project_id, container_type, routine_type, file_path, names):
@@ -2228,7 +2266,11 @@ def _control(
 
 @pytest.mark.parametrize(
     "container_type, routine_type, edge_type",
-    [("program", "paragraph", "PERFORM"), ("class", "method", "CALLS")],
+    [
+        ("program", "paragraph", "PERFORM"),
+        ("class", "method", "CALLS"),
+        ("asm_section", "asm_routine", "PERFORM"),
+    ],
 )
 def test_control_flow_block_works_for_cobol_and_java_the_same_way(
     db_session, mcp_project_context, monkeypatch, container_type, routine_type, edge_type

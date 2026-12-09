@@ -1,0 +1,52 @@
+{
+  "errors": [],
+  "entities": [
+    {
+      "type": "asm_source",
+      "name": "ASMWAIT",
+      "qualified_name": "carddemo/maclib/ASMWAIT.mac",
+      "parent_qualified_name": null,
+      "start_line": 1,
+      "end_line": 20,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "is_file_root": true
+      }
+    },
+    {
+      "type": "asm_macro",
+      "name": "ASMWAIT",
+      "qualified_name": "carddemo/maclib/ASMWAIT.mac::macro.ASMWAIT",
+      "parent_qualified_name": "carddemo/maclib/ASMWAIT.mac",
+      "start_line": 17,
+      "end_line": 20,
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "prototype": "&NAME    ASMWAIT &B"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "type": "USES_MACRO",
+      "src": "carddemo/maclib/ASMWAIT.mac::macro.ASMWAIT",
+      "dst": "STIMER",
+      "resolution": "unresolved",
+      "lines": [
+        19,
+        19
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "STIMER",
+        "count": 1,
+        "lines": [
+          19
+        ]
+      }
+    }
+  ]
+}

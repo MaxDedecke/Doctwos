@@ -1,8 +1,8 @@
 """CICS-BMS-Masken (Basic Mapping Support): Mapset, Masken und benannte Felder.
 
 BMS ist Assembler-Makrosyntax: Name ab Spalte 1, dann das Makro (``DFHMSD`` Mapset, ``DFHMDI`` Maske, ``DFHMDF``
-Feld) und die Operanden bis zum ersten Leerzeichen außerhalb eines Literals. Ein Zeichen in Spalte 72 setzt die
-Anweisung in Spalte 16 der Folgezeile fort, auch mitten in einem Literal. Unbenannte Felder sind feste Bildschirmtexte;
+Feld) und die Operanden; Zeilenformat und Fortsetzung liest der gemeinsame Assembler-Zeilenleser
+(``assembler/statements.py``). Unbenannte Felder sind feste Bildschirmtexte;
 ihr Text wird dem benannten Feld rechts daneben in derselben Zeile als ``label`` mitgegeben.
 
 COBOL-Programme verweisen mit ``EXEC CICS SEND/RECEIVE MAP(...) MAPSET(...)`` auf eine Maske (``USES_MAP``, aufgelöst
@@ -15,11 +15,10 @@ import re
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
+from assembler.statements import read_statements
 from code_parser import CodeParser
 from core.model import Chunk, Entity, ParseResult
 
-_CONTINUATION_COLUMN = 71
-_CONTINUATION_START = 15
 _MACROS = {"DFHMSD", "DFHMDI", "DFHMDF"}
 _NUMBER = re.compile(r"^\d+$")
 
@@ -43,7 +42,7 @@ class _Map:
 def parse_bms_file(source: str, path: str, **_: object) -> ParseResult:
     normalized = PurePosixPath(path.replace("\\", "/")).as_posix()
     lines = source.splitlines()
-    statements = list(_statements(lines))
+    statements = list(_statements(source))
     mapset = next((s for s in statements if s.macro == "DFHMSD" and s.label), None)
     mapset_name = mapset.label if mapset else PurePosixPath(normalized).stem.upper()
     file_end = max(1, len(lines))
@@ -195,58 +194,16 @@ def _pick(operands: dict[str, object], *keys: str) -> dict[str, object]:
     return {key.lower(): operands[key] for key in keys if key in operands}
 
 
-def _statements(lines: list[str]):
-    index = 0
-    while index < len(lines):
-        line = lines[index].expandtabs()
-        if not line.strip() or line.startswith("*") or line.startswith(".*"):
-            index += 1
-            continue
-        start = index
-        parts = [line]
-        while _continues(lines[index].expandtabs()) and index + 1 < len(lines):
-            index += 1
-            parts.append(lines[index].expandtabs())
-        statement = _statement(parts, start + 1, index + 1)
-        if statement is not None:
-            yield statement
-        index += 1
-
-
-def _continues(line: str) -> bool:
-    return len(line) > _CONTINUATION_COLUMN and not line[_CONTINUATION_COLUMN].isspace()
-
-
-def _statement(parts: list[str], start_line: int, end_line: int) -> _Statement | None:
-    head = parts[0][:_CONTINUATION_COLUMN]
-    label = ""
-    if not head[:1].isspace():
-        label, _, head = head.partition(" ")
-    words = head.split(None, 1)
-    if not words or words[0].upper() not in _MACROS:
-        return None
-    macro = words[0].upper()
-    operand_text = _operand_text([words[1] if len(words) > 1 else "", *parts[1:]])
-    return _Statement(label.upper(), macro, _operands(operand_text), start_line, end_line)
-
-
-def _operand_text(parts: list[str]) -> str:
-    """Operanden bis zum ersten Leerzeichen außerhalb eines Literals; Fortsetzungen ab Spalte 16."""
-    text = ""
-    in_quote = False
-    for index, part in enumerate(parts):
-        segment = part[:_CONTINUATION_COLUMN]
-        if index > 0:
-            segment = segment[_CONTINUATION_START:] if in_quote else segment.lstrip()
-        elif not in_quote:
-            segment = segment.lstrip()
-        for char in segment:
-            if char == "'":
-                in_quote = not in_quote
-            elif not in_quote and char.isspace():
-                break
-            text += char
-    return text
+def _statements(source: str):
+    for statement in read_statements(source):
+        if statement.operation in _MACROS:
+            yield _Statement(
+                statement.label.upper(),
+                statement.operation,
+                _operands(statement.operands),
+                statement.start_line,
+                statement.end_line,
+            )
 
 
 def _operands(text: str) -> dict[str, object]:
