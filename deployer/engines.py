@@ -24,7 +24,7 @@ LABEL = "codena.deployment"
 
 # Images lassen sich je Kunde per Umgebungsvariable festschreiben (Digest/Tag), sonst gelten diese Standardwerte.
 DEFAULT_IMAGES = {
-    "ollama": "ollama/ollama:latest",
+    "ollama": "ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd",
     "vllm": "vllm/vllm-openai:latest",
     "llamacpp": "ghcr.io/ggml-org/llama.cpp:server",
     "llamacpp-cuda": "ghcr.io/ggml-org/llama.cpp:server-cuda",
@@ -98,6 +98,7 @@ def plan(spec: DeploymentSpec) -> ContainerPlan:
                 "OLLAMA_CONTEXT_LENGTH": str(spec.context_length),
                 "OLLAMA_KEEP_ALIVE": "-1",
                 "OLLAMA_FLASH_ATTENTION": "1",
+                "OLLAMA_NO_CLOUD": "1",
             },
             mount_target="/root/.ollama", port=port, health_path="/api/tags", labels=labels,
         )

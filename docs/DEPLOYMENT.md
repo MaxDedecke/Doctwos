@@ -459,7 +459,7 @@ Parser und Frontend. Rechner B trägt den Modellserver mit GPU (Ollama oder vLLM
 
 ```bash
 docker run -d --gpus all -v ollama:/root/.ollama -p 0.0.0.0:11434:11434 \
-  -e OLLAMA_HOST=0.0.0.0 --name ollama ollama/ollama:latest
+  -e OLLAMA_HOST=0.0.0.0 -e OLLAMA_NO_CLOUD=1 --name ollama ollama/ollama:0.40.21
 ollama pull bge-m3
 ```
 

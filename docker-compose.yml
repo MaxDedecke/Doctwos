@@ -59,7 +59,7 @@ services:
   #   docker compose --profile local-ollama up -d   (und LEGACY_OLLAMA_SERVICE=true in .env)
   ollama:
     profiles: ["local-ollama"]
-    image: ollama/ollama:latest@sha256:46399ef084d97b381955b5dc585c5d836dbe7ed3f79f170d1c04660fed511e3a
+    image: ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
     container_name: codena-ollama
     restart: always
     logging: *default-logging
@@ -85,6 +85,9 @@ services:
       # Kleinerer KV-Cache, damit Chat- und Embedding-Modell auf einer 8-GB-GPU zusammen passen.
       OLLAMA_FLASH_ATTENTION: "${OLLAMA_FLASH_ATTENTION:-1}"
       OLLAMA_KV_CACHE_TYPE: "${OLLAMA_KV_CACHE_TYPE:-q8_0}"
+      # Ab 0.40 fragt Ollama beim Start ollama.com nach Empfehlungen und Cloud-Modellen. On-Prem soll
+      # kein Aufruf nach außen gehen; Modelle aus der Bibliothek und von hf.co lassen sich weiter ziehen.
+      OLLAMA_NO_CLOUD: "1"
     volumes:
       - ./data/ollama:/root/.ollama
     healthcheck:
@@ -113,7 +116,7 @@ services:
       DEPLOYER_NETWORK: codena_default
       DEPLOYER_MODELS_VOLUME: codena_llm_models
       HF_TOKEN: ${HF_TOKEN:-}
-      OLLAMA_IMAGE: ${OLLAMA_IMAGE:-ollama/ollama:latest@sha256:46399ef084d97b381955b5dc585c5d836dbe7ed3f79f170d1c04660fed511e3a}
+      OLLAMA_IMAGE: ${OLLAMA_IMAGE:-ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd}
       VLLM_IMAGE: ${VLLM_IMAGE:-vllm/vllm-openai:latest}
       LLAMACPP_IMAGE: ${LLAMACPP_IMAGE:-ghcr.io/ggml-org/llama.cpp:server}
       LLAMACPP_CUDA_IMAGE: ${LLAMACPP_CUDA_IMAGE:-ghcr.io/ggml-org/llama.cpp:server-cuda}
