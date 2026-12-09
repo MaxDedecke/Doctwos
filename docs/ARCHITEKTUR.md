@@ -1040,7 +1040,7 @@ bekommen nur einen Übersetzungseintrag (`linkManagerView.workspace.languages|so
 
 ### 8.1 Leitidee: Structured Intelligence
 
-Doctwos ist kein Chatbot mit Code-Anhang, sondern ein Arbeitsinstrument zur
+Codena ist kein Chatbot mit Code-Anhang, sondern ein Arbeitsinstrument zur
 Navigation großer, langlebiger Softwaresysteme. Die Oberfläche wirkt deshalb
 präzise, ruhig und redaktionell: klare Raster, markante Typografie, hohe
 Informationsdichte und wenige, bewusst gesetzte Signalfarben.

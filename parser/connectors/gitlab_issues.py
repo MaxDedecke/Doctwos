@@ -62,7 +62,7 @@ class GitLabIssuesConnector(BaseConnector):
                 async for issue in self._pages(
                     client, path, scope="all", state="all", order_by="created_at", sort="asc"
                 ):
-                    # Source credentials may see more than the Doctwos project members.
+                    # Source credentials may see more than the Codena project members.
                     if issue.get("confidential"):
                         continue
                     project_id, iid = int(issue["project_id"]), int(issue["iid"])

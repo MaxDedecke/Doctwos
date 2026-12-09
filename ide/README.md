@@ -78,7 +78,7 @@ der Index ersetzt nicht den aktuellen Quellcode im Workspace.
 Python-Pakete. Im LSP-Client der IDE als Serverkommando registrieren:
 
 ```text
-python3 /pfad/zu/Doctwos/ide/codena_lsp.py
+python3 /pfad/zu/codena/ide/codena_lsp.py
 ```
 
 Die Umgebung des Serverprozesses setzen:
@@ -105,7 +105,7 @@ eigene Projekt-/Quellen-IDs beziehungsweise eine eigene Serverinstanz nötig.
 Eclipse kann den stdio-Server über LSP4E anbinden. Für einen ersten Versuch
 installiere LSP4E, aktiviere den **Generic Editor** für die betroffenen Dateien
 und definiere in den LSP4E-Einstellungen einen benutzerdefinierten Language
-Server mit dem Kommando `python3 /pfad/zu/Doctwos/ide/codena_lsp.py`. Weise ihm
+Server mit dem Kommando `python3 /pfad/zu/codena/ide/codena_lsp.py`. Weise ihm
 die Content Types oder Dateiendungen des Bestands zu und setze dieselben
 `CODENA_*`-Umgebungsvariablen wie oben. LSP4E dokumentiert die dynamische
 Konfiguration ohne Eclipse-Plugin ausdrücklich als geeigneten Weg zum Testen;

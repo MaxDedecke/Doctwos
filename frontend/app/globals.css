@@ -8,7 +8,7 @@
   100% { transform: translateX(280%); }
 }
 
-/* Doctwos "Structured Intelligence" design system. RGB channels keep
+/* Codena "Structured Intelligence" design system. RGB channels keep
    Tailwind opacity modifiers working. */
 @layer base {
   :root {

@@ -234,7 +234,7 @@ Runtime-Abhängigkeiten begrenzt.
 - **Betriebssystempaket `git`** (Debian, GPL-2.0-only) — das einzige verbliebene GPL-Programm in den Images — steht im Backend- und im Parser-Image. Das
   Programm wird nur als eigener Prozess aufgerufen (Subprozess `git rev-parse`/`git diff` im
   lokalen Worktree), nicht gelinkt und nicht verändert; es liegt weder in `requirements.txt` noch
-  im Doctwos-Code. Im Backend seit 03.10.2026, weil die Änderungsfolgenanalyse im Git-Diff-Modus
+  im Codena-Code. Im Backend seit 03.10.2026, weil die Änderungsfolgenanalyse im Git-Diff-Modus
   (O-273) Revisionen auflöst. Die Einordnung als „Aufruf eines separaten GPL-Programms" ist
   vor produktiver Auslieferung vom Lizenzverantwortlichen zu bestätigen.
   Die GPL-Weitergabepflichten für das Offline-Bundle (NF-002) sind umgesetzt: `scripts/build-offline-bundle.sh`
