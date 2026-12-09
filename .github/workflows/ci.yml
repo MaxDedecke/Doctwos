@@ -81,12 +81,12 @@ jobs:
       # PermissionError: [Errno 13] Permission denied: '/repos'.
       - name: Prepare /repos for local uploads
         run: sudo mkdir -p /repos/uploads && sudo chown -R "$(whoami)" /repos
-      # Untergrenze knapp unter dem Stand vom 09.12.2026 (87 %); sie soll Rückschritte melden, nicht Zahlen jagen.
+      # Abdeckungsregeln stehen in backend/.coveragerc.
       - name: Run tests
         working-directory: backend
         run: |
-          python -m coverage run --source=. --omit='tests/*,alembic/*' -m pytest tests/ -v
-          python -m coverage report --fail-under=85 --skip-covered --sort=cover
+          python -m coverage run -m pytest tests/ -v
+          python -m coverage report
 
   parser:
     runs-on: ubuntu-latest
@@ -129,12 +129,12 @@ jobs:
       - name: Run Alembic migrations
         working-directory: backend
         run: alembic upgrade head
-      # Generierte ANTLR-Parser zählen nicht mit; Untergrenze knapp unter dem Stand vom 09.12.2026 (91 %).
+      # Abdeckungsregeln stehen in parser/.coveragerc.
       - name: Run tests
         working-directory: parser
         run: |
-          python -m coverage run --source=. --omit='tests/*,cobol/_antlr/*,java/_antlr/*' -m pytest tests/ -v
-          python -m coverage report --fail-under=89 --skip-covered --sort=cover
+          python -m coverage run -m pytest tests/ -v
+          python -m coverage report
 
   # F-033: Regression im COBOL-Parser ist blockierend. Läuft ohne DB/Redis -
   # `parse.parse_program()` ist bewusst komplett in-memory (E-6).

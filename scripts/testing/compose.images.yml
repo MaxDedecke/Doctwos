@@ -1,0 +1,18 @@
+# Baut die Test-Images der Suite (scripts/test-suite.sh). Compose statt `docker build`, weil der zweite
+# Build-Kontext `models` sonst buildx voraussetzt.
+name: codena-suite-images
+services:
+  backend-test:
+    image: codena-backend-test:suite
+    build:
+      context: ../../backend
+      target: dev
+      additional_contexts:
+        models: ../../packages/codena-models
+  parser-test:
+    image: codena-parser-test:suite
+    build:
+      context: ../../parser
+      target: dev
+      additional_contexts:
+        models: ../../packages/codena-models

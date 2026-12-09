@@ -134,13 +134,13 @@ Installation und Betrieb: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## P2 – Tests
 
-Stand 09.12.2026: Zeilenabdeckung Backend 87 %, Parser 91 % (ohne generierte ANTLR-Parser), Frontend 82 %; das CI
-bricht unter 85/89/80 % ab. Ende-zu-Ende laufen im CI nur Rauchtests.
+Suite und Ebenen: [TESTS.md](TESTS.md). Stand 09.12.2026: Zeilenabdeckung Backend 87 %, Parser 91 %
+(ohne generierte ANTLR-Parser), Frontend 82 %; der E2E-Teil läuft isoliert mit Modell-Attrappe.
 
 | ID | Offen | Voraussetzung |
 |---|---|---|
-| O-397 | `e2e/golden-path.spec.ts` (Anmeldung, Projekt, Quelle, Sync, Chat mit Quelle) ins CI holen, mit kleinem COBOL-Fixture und einem Modellserver-Stub statt LLM; die Playwright-Voreinstellung zeigt noch auf den Testserver. | – |
-| O-398 | `scripts/eval_search.py` (deterministisch, ohne LLM) als CI-Schritt gegen die Fixtures; `scripts/eval_chat.py` als nächtlicher Lauf am Pilotmodell mit Ablage der Ergebnisse. | Nächtlicher Lauf: Pilot-GPU. |
+| O-397 | E2E-Specs erweitern: Wissensquelle Jira/Confluence gegen eine Attrappe, Link-Manager-Arbeitsfläche, Änderungspaket aus einem Git-Diff, Erkenntnis anlegen und freigeben (Vier-Augen), MCP `answer_context` mit Token. | – |
+| O-398 | `scripts/eval_search.py` als Teil der Suite gegen die Fixtures (deterministisch, Attrappen-Embeddings oder bge-m3 auf CPU); `scripts/eval_chat.py` als wiederholbarer Lauf am Pilotmodell mit Ablage der Ergebnisse. | Chat-Teil: Pilot-GPU. |
 | O-399 | Restlücken der Abdeckung: `app/page.tsx` und `SplitPaneWorkspace` (je ca. 55–60 %), `ConfigSettingsTab` (45 %), `api/graph.py` (67 %), `api/system.py`, `api/knowledge_sources.py`. | – |
 
 ## P3 – Entscheidung oder bestätigter Bedarf

@@ -1,0 +1,68 @@
+# Isolierter E2E-Stack (scripts/testing/e2e.sh) über docker-compose.yml gelegt: eigener Projektname, eigene
+# Container und Ports, Images mit Tag `e2e`, Datenbank im tmpfs, Repos und Logs im Arbeitsordner des Laufs.
+# Statt eines Modellservers läuft die deterministische Attrappe model_stub.py. Ein laufender Codena-Stack auf
+# demselben Host bleibt unberührt.
+services:
+  db:
+    container_name: codena-e2e-db
+    ports: !reset []
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  redis:
+    container_name: codena-e2e-redis
+    ports: !reset []
+    volumes: !reset []
+
+  model-stub:
+    image: python:3.11-slim@sha256:db3ff2e1800a8581e2c48a27c3995339d47bdf046da21c7627accd3d51053a93
+    container_name: codena-e2e-model-stub
+    command: ["python", "-u", "/stub/model_stub.py"]
+    volumes:
+      - ./scripts/testing/model_stub.py:/stub/model_stub.py:ro
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:11434/api/version', timeout=3)"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  backend-api:
+    container_name: codena-e2e-backend
+    ports: !override
+      - "127.0.0.1:${E2E_API_PORT}:8000"
+    depends_on:
+      model-stub:
+        condition: service_healthy
+    volumes: !override
+      - ${E2E_WORK_DIR}/repos:/repos
+      - ${E2E_WORK_DIR}/logs/backend-api:/var/log/codena/backend-api
+      - ./config:/config:ro
+      - /dev/null:/certs/custom-ca.pem:ro
+
+  parser-worker:
+    container_name: codena-e2e-parser
+    volumes: !override
+      - ${E2E_WORK_DIR}/repos:/repos
+      - ${E2E_WORK_DIR}/logs:/var/log/codena
+      - /dev/null:/certs/custom-ca.pem:ro
+
+  link-worker:
+    container_name: codena-e2e-link-worker
+    volumes: !override
+      - ${E2E_WORK_DIR}/repos:/repos
+      - ${E2E_WORK_DIR}/logs:/var/log/codena
+      - /dev/null:/certs/custom-ca.pem:ro
+
+  parser-beat:
+    container_name: codena-e2e-beat
+    volumes: !override
+      - ${E2E_WORK_DIR}/logs/parser-beat:/var/log/codena/parser-beat
+      - /dev/null:/certs/custom-ca.pem:ro
+
+  frontend:
+    container_name: codena-e2e-frontend
+    ports: !override
+      - "127.0.0.1:${E2E_FRONTEND_PORT}:3000"
+    volumes: !override
+      - ${E2E_WORK_DIR}/logs/frontend:/var/log/codena/frontend

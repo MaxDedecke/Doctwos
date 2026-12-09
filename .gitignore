@@ -32,3 +32,8 @@ backups/
 loadtest/
 
 packages/*/build/
+
+# Testabdeckung (scripts/test-suite.sh)
+.coverage
+.coverage.*
+frontend/coverage/

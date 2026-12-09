@@ -43,7 +43,8 @@ async function openManager(page: Page, baseURL: string, views: number, split = 5
     let body: unknown = [];
     if (url.pathname === '/auth/me') body = { id: 1, username: 'layout-audit', is_admin: true };
     else if (url.pathname === '/projects') body = [project];
-    else if (url.pathname === '/chat/sessions/page') body = { sessions: [session], has_more: false, limit: 30 };
+    // Die Seitenleiste lädt angeheftete Sitzungen getrennt (`pinned=true`); die Layout-Sitzung ist nicht angeheftet.
+    else if (url.pathname === '/chat/sessions/page') body = { sessions: url.searchParams.get('pinned') === 'true' ? [] : [session], has_more: false, limit: 30 };
     else if (url.pathname.startsWith('/chat/sessions/by-uuid/')) body = session;
     else if (url.pathname === '/ai-profiles') body = { active_profile_id: 1, profiles: [{ id: 1, name: 'Internal Qwen', llm_model: 'qwen3:32b', provider: 'ollama' }] };
     else if (url.pathname === '/embedding-profiles') body = { profiles: [] };

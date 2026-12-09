@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const API_URL = process.env.E2E_API_URL || "http://82.165.216.180:8000";
+const API_URL = process.env.E2E_API_URL || "http://localhost:8000";
 const USERNAME = process.env.E2E_USERNAME || "testuser";
 const PASSWORD = process.env.E2E_PASSWORD || "";
 

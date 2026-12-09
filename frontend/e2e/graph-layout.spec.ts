@@ -43,7 +43,8 @@ async function openGraph(page: Page, baseURL: string, views: number, split: numb
     let body: unknown = [];
     if (url.pathname === '/auth/me') body = { id: 1, username: 'layout-audit', is_admin: true };
     else if (url.pathname === '/projects') body = [project];
-    else if (url.pathname === '/chat/sessions/page') body = { sessions: [session], has_more: false, limit: 30 };
+    // Die Seitenleiste lädt angeheftete Sitzungen getrennt (`pinned=true`); die Layout-Sitzung ist nicht angeheftet.
+    else if (url.pathname === '/chat/sessions/page') body = { sessions: url.searchParams.get('pinned') === 'true' ? [] : [session], has_more: false, limit: 30 };
     else if (url.pathname.startsWith('/chat/sessions/by-uuid/')) body = session;
     else if (url.pathname === '/graph') body = { nodes, edges };
     else if (url.pathname === '/graph/neighborhood') body = { nodes, edges, focus_id: documentNode.id, has_more: true, next_cursor: 'audit-next' };

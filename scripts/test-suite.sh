@@ -1,0 +1,122 @@
+#!/bin/sh
+# Codena-Testsuite, unabhängig von einer CI: läuft vollständig in Containern gegen Wegwerf-Postgres/Redis
+# in einem eigenen Netz und berührt keinen laufenden Stack. Speicher und CPU sind gedeckelt.
+#
+#   scripts/test-suite.sh [backend|parser|frontend|e2e|all] [-- pytest-/vitest-Argumente]
+#
+# Ohne Teilangabe laufen backend, parser und frontend (Unit- und Integrationstests samt Abdeckungs-
+# untergrenzen aus backend/.coveragerc, parser/.coveragerc und frontend/vitest.config.ts). `e2e` startet
+# zusätzlich einen isolierten Stack mit Modell-Attrappe (scripts/testing/), siehe docs/TESTS.md.
+#
+# Umgebung: SUITE_MEMORY (Standard 3g), SUITE_CPUS (Standard 3), SUITE_KEEP=1 lässt Netz und DB nach dem Lauf
+# stehen (Fehlersuche).
+set -eu
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+cd "$ROOT"
+PART=${1:-default}
+[ $# -gt 0 ] && shift
+[ "${1:-}" = "--" ] && shift
+MEMORY=${SUITE_MEMORY:-3g}
+CPUS=${SUITE_CPUS:-3}
+RUN_ID=$$
+NET=codena-suite-$RUN_ID
+PG_IMAGE=pgvector/pgvector:0.8.6-pg16-trixie@sha256:c8483555ce48101872f888c1df8a895ff689d6c7c7a5f7ac266475f9dfe89e0b
+REDIS_IMAGE=valkey/valkey:8-alpine@sha256:77643d152547b446fc15cbafaff22004545663fcd40c6b28038ad283837baa75
+NODE_IMAGE=node:20-slim@sha256:2cf067cfed83d5ea958367df9f966191a942351a2df77d6f0193e162b5febfc0
+# Nur für Tests; derselbe Wegwerf-Schlüssel wie im CI.
+TEST_KEY=x5-ultuv9RrV04e76WyYNYktgr56SIOWAvSwCuR0M1o=
+FAILED=""
+
+log() { printf '\n== %s\n' "$*"; }
+
+cleanup() {
+  [ "${SUITE_KEEP:-}" = "1" ] && { echo "Netz $NET bleibt stehen (SUITE_KEEP=1)."; return; }
+  docker rm -f "suite-db-$RUN_ID" "suite-redis-$RUN_ID" >/dev/null 2>&1 || true
+  docker network rm "$NET" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT INT TERM
+
+# Frische Datenbank je Teil-Suite: Backend und Parser teilen sonst Zustand, und Tests einer Suite sehen
+# Reste der anderen.
+fresh_db() {
+  docker rm -f "suite-db-$RUN_ID" "suite-redis-$RUN_ID" >/dev/null 2>&1 || true
+  docker network inspect "$NET" >/dev/null 2>&1 || docker network create "$NET" >/dev/null
+  docker run -d --name "suite-db-$RUN_ID" --network "$NET" --network-alias db --memory 1g \
+    --tmpfs /var/lib/postgresql/data -e POSTGRES_USER=admin -e POSTGRES_PASSWORD=password \
+    -e POSTGRES_DB=codena "$PG_IMAGE" >/dev/null
+  docker run -d --name "suite-redis-$RUN_ID" --network "$NET" --network-alias redis --memory 256m \
+    "$REDIS_IMAGE" >/dev/null
+  i=0
+  until docker exec "suite-db-$RUN_ID" pg_isready -U admin -d codena >/dev/null 2>&1; do
+    i=$((i + 1)); [ $i -gt 60 ] && { echo "Postgres startet nicht"; return 1; }; sleep 1
+  done
+}
+
+python_env() {
+  echo "-e DATABASE_URL=postgresql://admin:password@db:5432/codena -e REDIS_URL=redis://redis:6379/0
+        -e MASTER_ENCRYPTION_KEY=$TEST_KEY -e SESSION_SECRET_KEY=suite-only-session-secret
+        -e FRONTEND_URL=http://localhost:3000"
+}
+
+build_images() {  # Compose-Dienste aus scripts/testing/compose.images.yml
+  docker compose -f "$ROOT/scripts/testing/compose.images.yml" build -q "$@" >/dev/null
+}
+
+# Alembic liegt im Backend; der Parser nutzt dasselbe Schema und migriert deshalb über das Backend-Image.
+migrate() {
+  # shellcheck disable=SC2046
+  docker run --rm --network "$NET" --memory 1g $(python_env) -v "$ROOT:/repo" -w /repo/backend \
+    --entrypoint alembic codena-backend-test:suite upgrade head >/dev/null
+}
+
+run_backend() {
+  log "Backend: Unit- und Integrationstests"
+  build_images backend-test || return 1
+  fresh_db && migrate || return 1
+  # shellcheck disable=SC2046
+  docker run --rm --network "$NET" --memory "$MEMORY" --cpus "$CPUS" $(python_env) \
+    -e COVERAGE_FILE=/tmp/.coverage -v "$ROOT:/repo" -w /repo/backend --entrypoint sh \
+    codena-backend-test:suite -c "mkdir -p /repos/uploads && python -m coverage run -m pytest -q -p no:cacheprovider tests/ $* && python -m coverage report"
+}
+
+run_parser() {
+  log "Parser: Unit-, Golden-File- und Integrationstests"
+  build_images backend-test parser-test || return 1
+  fresh_db && migrate || return 1
+  # shellcheck disable=SC2046
+  docker run --rm --network "$NET" --memory "$MEMORY" --cpus "$CPUS" $(python_env) \
+    -e COVERAGE_FILE=/tmp/.coverage -v "$ROOT:/repo" -w /repo/parser --entrypoint sh \
+    codena-parser-test:suite -c "python -m coverage run -m pytest -q -p no:cacheprovider tests/ $* && python -m coverage report"
+}
+
+# Läuft auf einer Kopie ohne node_modules mit `npm ci`: hermetisch nach Lockfile, und im Arbeitsverzeichnis
+# entstehen keine Dateien des Container-Nutzers.
+run_frontend() {
+  log "Frontend: Typprüfung, Unit- und Komponententests"
+  docker run --rm --memory "$MEMORY" --cpus "$CPUS" -v "$ROOT/frontend:/src:ro" "$NODE_IMAGE" sh -c "
+    mkdir /work && cd /src && tar --exclude=./node_modules --exclude=./.next --exclude=./coverage -cf - . | tar -xf - -C /work
+    cd /work && npm ci --no-audit --no-fund --loglevel=error
+    npx tsc --noEmit && npx vitest run --maxWorkers=2 --coverage --coverage.reporter=text-summary $*"
+}
+
+run_part() {
+  if "run_$1" "$2"; then :; else FAILED="$FAILED $1"; fi
+}
+
+ARGS="$*"
+case "$PART" in
+  backend|parser|frontend) run_part "$PART" "$ARGS" ;;
+  e2e) sh "$ROOT/scripts/testing/e2e.sh" "$@" || FAILED=" e2e" ;;
+  default) for part in backend parser frontend; do run_part "$part" ""; done ;;
+  all)
+    for part in backend parser frontend; do run_part "$part" ""; done
+    sh "$ROOT/scripts/testing/e2e.sh" || FAILED="$FAILED e2e" ;;
+  *) echo "Unbekannter Teil: $PART (backend|parser|frontend|e2e|all)"; exit 2 ;;
+esac
+
+if [ -n "$FAILED" ]; then
+  log "Fehlgeschlagen:$FAILED"
+  exit 1
+fi
+log "Alles grün"

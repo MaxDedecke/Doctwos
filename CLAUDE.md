@@ -146,8 +146,8 @@ Regeln dafür:
 - **Branch:** `develop`. `main` bleibt stabilen Releases vorbehalten.
 - **Lange Läufe** (Klonen, Parsen, Einbetten) gehören in Celery-Tasks im
   `parser`-Service, nie in einen Request-Handler.
-- **Vor dem Stagen:** `npx tsc --noEmit` in `frontend/`, `pytest` in `backend/`
-  und `parser/`.
+- **Vor dem Stagen:** `scripts/test-suite.sh` (Typprüfung, Backend, Parser, Frontend gegen Wegwerf-DBs;
+  Teile einzeln wählbar, E2E mit `e2e`, siehe `docs/TESTS.md`).
 - **Parser-Änderungen:** Golden-File-Tests unter `parser/tests/cobol_corpus/`
   laufen lassen — Regressionen dort sind blockierend (F-033).
 

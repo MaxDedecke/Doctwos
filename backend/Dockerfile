@@ -25,6 +25,16 @@ RUN pip install --no-cache-dir --user -r requirements.txt
 COPY --from=models . /tmp/codena-models
 RUN pip install --no-cache-dir --user /tmp/codena-models
 
+# Nur für Tests (scripts/test-suite.sh): Quelltext und Tests werden eingehängt. Das Produktivimage ist die
+# letzte Stufe unten und enthält weder pytest noch Tests.
+FROM builder AS dev
+
+RUN apt-get update && apt-get install -y git \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements-dev.txt .
+RUN pip install --no-cache-dir --user -r requirements-dev.txt
+ENV PATH=/root/.local/bin:$PATH
+
 FROM python:3.11-slim@sha256:db3ff2e1800a8581e2c48a27c3995339d47bdf046da21c7627accd3d51053a93
 
 WORKDIR /app

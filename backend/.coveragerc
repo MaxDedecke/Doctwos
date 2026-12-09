@@ -1,0 +1,12 @@
+# Abdeckung der Backend-Suite (scripts/test-suite.sh). Die Untergrenze liegt knapp unter dem Stand vom
+# 09.12.2026 (87 %) und soll Rückschritte melden, nicht Zahlen jagen.
+[run]
+source = .
+omit =
+    tests/*
+    alembic/*
+
+[report]
+fail_under = 85
+skip_covered = true
+sort = cover

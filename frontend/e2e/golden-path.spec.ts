@@ -29,7 +29,7 @@ import os from "node:os";
 import path from "node:path";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-const API_URL = process.env.E2E_API_URL || "http://82.165.216.180:8000";
+const API_URL = process.env.E2E_API_URL || "http://localhost:8000";
 const USERNAME = process.env.E2E_USERNAME || "testuser";
 const PASSWORD = process.env.E2E_PASSWORD || "";
 
@@ -229,6 +229,11 @@ test("goldener Pfad: Chat-Antwort verweist auf die Quelle und öffnet sie an der
   const llmError = /"type":\s*"error"/.test(probeBody) ? probeBody.slice(0, 400) : null;
   test.skip(Boolean(llmError), `Diese Installation hat kein nutzbares LLM: ${llmError}`);
 
+  // Quellen gibt es nur im Evidenzmodus; der Normalmodus recherchiert bewusst nicht und ist die Voreinstellung.
+  await page
+    .getByRole("group", { name: /Chatmodus|Chat mode/ })
+    .getByRole("button", { name: /Evidenz|Evidence/ })
+    .click();
   await page.locator("#chat-textarea").fill(`In welcher Datei und Zeile steht ${FIXTURE_ENTITY}?`);
   await page.locator("#send-chat-message-btn").click();
 

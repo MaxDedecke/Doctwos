@@ -1,0 +1,13 @@
+# Abdeckung der Parser-Suite (scripts/test-suite.sh). Generierte ANTLR-Parser zählen nicht mit; die
+# Untergrenze liegt knapp unter dem Stand vom 09.12.2026 (91 %).
+[run]
+source = .
+omit =
+    tests/*
+    cobol/_antlr/*
+    java/_antlr/*
+
+[report]
+fail_under = 89
+skip_covered = true
+sort = cover
