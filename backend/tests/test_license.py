@@ -24,7 +24,15 @@ NOW = datetime(2026, 12, 5, 10, 0, tzinfo=timezone.utc)
 
 
 def _license(until=date(2026, 12, 31), *, issued=NOW - timedelta(days=1), grace=7, **kwargs) -> str:
-    return sign_license(KEY, KEY_ID, customer="Test GmbH", valid_until=until, issued_at=issued, grace_days=grace, **kwargs)
+    return sign_license(
+        KEY,
+        KEY_ID,
+        customer="Test GmbH",
+        valid_until=until,
+        issued_at=issued,
+        grace_days=grace,
+        **kwargs,
+    )
 
 
 def _eval(text, now=NOW, witness=None, required=False):
@@ -109,13 +117,17 @@ def test_clock_set_back_before_witness_locks():
 
 
 def test_clock_before_issue_date_locks():
-    status = _eval(_license(issued=datetime(2026, 12, 20, tzinfo=timezone.utc), valid_from=date(2026, 12, 1)))
+    status = _eval(
+        _license(issued=datetime(2026, 12, 20, tzinfo=timezone.utc), valid_from=date(2026, 12, 1))
+    )
     assert status.state == "clock_rollback"
 
 
 def test_small_clock_drift_uses_latest_witness():
     witness = datetime(2027, 1, 8, 2, 0, tzinfo=timezone.utc)
-    status = _eval(_license(), now=datetime(2027, 1, 7, 23, 0, tzinfo=timezone.utc), witness=witness)
+    status = _eval(
+        _license(), now=datetime(2027, 1, 7, 23, 0, tzinfo=timezone.utc), witness=witness
+    )
     assert status.state == "expired"
 
 
@@ -142,7 +154,9 @@ def clean_license_row(db_session):
 
 
 def test_admin_installs_license(client, db_session, trusted_test_key, clean_license_row):
-    text = sign_license(KEY, KEY_ID, customer="Test GmbH", valid_until=date.today() + timedelta(days=60))
+    text = sign_license(
+        KEY, KEY_ID, customer="Test GmbH", valid_until=date.today() + timedelta(days=60)
+    )
     response = client.put("/license", json={"license": text})
     assert response.status_code == 200, response.text
     body = response.json()
@@ -156,20 +170,29 @@ def test_admin_installs_license(client, db_session, trusted_test_key, clean_lice
 
 def test_expired_or_forged_license_is_not_installed(client, trusted_test_key, clean_license_row):
     expired = sign_license(
-        KEY, KEY_ID, customer="Alt", valid_from=date(2020, 1, 1), valid_until=date(2020, 1, 31),
-        issued_at=datetime(2020, 1, 1, tzinfo=timezone.utc), grace_days=0,
+        KEY,
+        KEY_ID,
+        customer="Alt",
+        valid_from=date(2020, 1, 1),
+        valid_until=date(2020, 1, 31),
+        issued_at=datetime(2020, 1, 1, tzinfo=timezone.utc),
+        grace_days=0,
     )
     assert client.put("/license", json={"license": expired}).status_code == 422
     assert client.put("/license", json={"license": "{}"}).status_code == 422
 
 
 def test_members_cannot_install_license(member_client, trusted_test_key, clean_license_row):
-    text = sign_license(KEY, KEY_ID, customer="Test GmbH", valid_until=date.today() + timedelta(days=60))
+    text = sign_license(
+        KEY, KEY_ID, customer="Test GmbH", valid_until=date.today() + timedelta(days=60)
+    )
     assert member_client.put("/license", json={"license": text}).status_code == 403
 
 
 def test_high_water_mark_only_rises(db_session, trusted_test_key, clean_license_row):
-    text = sign_license(KEY, KEY_ID, customer="Test GmbH", valid_until=date.today() + timedelta(days=60))
+    text = sign_license(
+        KEY, KEY_ID, customer="Test GmbH", valid_until=date.today() + timedelta(days=60)
+    )
     later = datetime.now(timezone.utc) + timedelta(days=3)
     db_session.add(LicenseState(id=LICENSE_STATE_ID, license_text=text, clock_high_water=later))
     db_session.commit()
@@ -179,11 +202,23 @@ def test_high_water_mark_only_rises(db_session, trusted_test_key, clean_license_
     assert db_session.get(LicenseState, LICENSE_STATE_ID).clock_high_water == later
 
 
-def test_reinstalling_old_license_does_not_reset_clock(client, db_session, trusted_test_key, clean_license_row):
+def test_reinstalling_old_license_does_not_reset_clock(
+    client, db_session, trusted_test_key, clean_license_row
+):
     until = date.today() + timedelta(days=60)
-    old = sign_license(KEY, KEY_ID, customer="Test GmbH", valid_until=until, issued_at=datetime.now(timezone.utc) - timedelta(days=2))
+    old = sign_license(
+        KEY,
+        KEY_ID,
+        customer="Test GmbH",
+        valid_until=until,
+        issued_at=datetime.now(timezone.utc) - timedelta(days=2),
+    )
     db_session.add(
-        LicenseState(id=LICENSE_STATE_ID, license_text=old, clock_high_water=datetime.now(timezone.utc) + timedelta(days=5))
+        LicenseState(
+            id=LICENSE_STATE_ID,
+            license_text=old,
+            clock_high_water=datetime.now(timezone.utc) + timedelta(days=5),
+        )
     )
     db_session.commit()
     assert client.put("/license", json={"license": old}).status_code == 422
@@ -221,5 +256,7 @@ def test_locked_response_keeps_cors_headers(client, monkeypatch):
 
 
 def test_unlocked_license_lets_requests_through(client, monkeypatch):
-    monkeypatch.setattr(license_gate.license_cache, "get", lambda: evaluate(None, now=NOW, required=False))
+    monkeypatch.setattr(
+        license_gate.license_cache, "get", lambda: evaluate(None, now=NOW, required=False)
+    )
     assert client.get("/projects").status_code == 200

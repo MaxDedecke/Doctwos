@@ -26,7 +26,11 @@ def test_locked_license_skips_sync_and_ends_it(monkeypatch):
     ended = []
     calls.clear()
     monkeypatch.setattr(license_gate, "_locked_message", lambda: "Lizenz abgelaufen.")
-    monkeypatch.setattr(tasks.recovery, "end_interrupted_sync", lambda source_id, message: ended.append((source_id, message)))
+    monkeypatch.setattr(
+        tasks.recovery,
+        "end_interrupted_sync",
+        lambda source_id, message: ended.append((source_id, message)),
+    )
     assert fake_sync(7) is None
     assert calls == []
     assert ended == [(7, "Nicht ausgeführt: Lizenz abgelaufen.")]

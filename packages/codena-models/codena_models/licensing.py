@@ -241,7 +241,9 @@ def sign_license(
     }
     # Vor dem Signieren selbst prüfen, damit keine Datei entsteht, die das Backend ablehnt.
     _payload_to_license(payload, key_id)
-    payload_bytes = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    payload_bytes = json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    ).encode("utf-8")
     envelope = {
         "format": FORMAT,
         "key_id": key_id,
@@ -272,7 +274,9 @@ def evaluate(
     required = license_required() if required is None else required
     witness = _aware(witness) if witness else None
 
-    def status(state: str, lic: Optional[License], effective: datetime, message: str) -> LicenseStatus:
+    def status(
+        state: str, lic: Optional[License], effective: datetime, message: str
+    ) -> LicenseStatus:
         return LicenseStatus(state, lic, required, effective, message, witness)
 
     if not license_text:
@@ -296,11 +300,18 @@ def evaluate(
             f"({latest:%d.%m.%Y %H:%M} UTC). Bitte die Uhr korrigieren.",
         )
     if effective.date() < lic.valid_from:
-        return status("not_yet_valid", lic, effective, f"Die Lizenz gilt erst ab {_fmt(lic.valid_from)}.")
+        return status(
+            "not_yet_valid", lic, effective, f"Die Lizenz gilt erst ab {_fmt(lic.valid_from)}."
+        )
     if lic.valid_until is None:
         return status("valid", lic, effective, "")
     if effective >= lic.locks_at:
-        return status("expired", lic, effective, f"Die Lizenz ist am {_fmt(lic.valid_until)} abgelaufen. Codena ist gesperrt.")
+        return status(
+            "expired",
+            lic,
+            effective,
+            f"Die Lizenz ist am {_fmt(lic.valid_until)} abgelaufen. Codena ist gesperrt.",
+        )
     if effective >= lic.expires_at:
         lock_day = (lic.locks_at - timedelta(days=1)).date()
         return status(
@@ -310,5 +321,7 @@ def evaluate(
             f"Die Lizenz ist am {_fmt(lic.valid_until)} abgelaufen. Nach dem {_fmt(lock_day)} wird Codena gesperrt.",
         )
     if lic.expires_at - effective <= timedelta(days=WARN_DAYS):
-        return status("expiring", lic, effective, f"Die Lizenz läuft am {_fmt(lic.valid_until)} ab.")
+        return status(
+            "expiring", lic, effective, f"Die Lizenz läuft am {_fmt(lic.valid_until)} ab."
+        )
     return status("valid", lic, effective, "")

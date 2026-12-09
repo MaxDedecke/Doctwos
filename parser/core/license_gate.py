@@ -15,7 +15,12 @@ from db import SessionLocal
 logger = logging.getLogger(__name__)
 
 ALWAYS_ALLOWED = {"trim_logs", "generate_diagnostics_bundle"}
-SOURCE_TASKS = {"process_local_document", "process_knowledge_source", "process_confluence_source", "process_jira_source"}
+SOURCE_TASKS = {
+    "process_local_document",
+    "process_knowledge_source",
+    "process_confluence_source",
+    "process_jira_source",
+}
 
 license_cache = CachedLicenseStatus(SessionLocal, ttl_seconds=60.0)
 
@@ -34,7 +39,9 @@ class LicensedTask(Task):
         if self.name not in ALWAYS_ALLOWED:
             message = _locked_message()
             if message is not None:
-                logger.warning("Task %s wegen Lizenzsperre nicht ausgeführt: %s", self.name, message)
+                logger.warning(
+                    "Task %s wegen Lizenzsperre nicht ausgeführt: %s", self.name, message
+                )
                 if self.name in SOURCE_TASKS and args:
                     from tasks.recovery import end_interrupted_sync
 

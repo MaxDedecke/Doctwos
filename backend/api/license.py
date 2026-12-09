@@ -49,7 +49,9 @@ def get_license(db: Session = Depends(get_db), _: User = Depends(require_admin))
 
 
 @router.put("")
-def put_license(body: LicenseUpload, db: Session = Depends(get_db), user: User = Depends(require_admin)):
+def put_license(
+    body: LicenseUpload, db: Session = Depends(get_db), user: User = Depends(require_admin)
+):
     if len(body.license.encode("utf-8")) > MAX_LICENSE_BYTES:
         raise HTTPException(status_code=413, detail="Lizenzdatei ist zu groß.")
     try:

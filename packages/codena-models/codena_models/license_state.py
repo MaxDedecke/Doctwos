@@ -27,11 +27,15 @@ def _clock_witness(db: Session, row: Optional[LicenseState]) -> Optional[datetim
         db.query(func.max(User.last_login_at)).scalar(),
         db.query(func.max(KnowledgeSource.last_synced_at)).scalar(),
     ]
-    values = [v if v.tzinfo else v.replace(tzinfo=timezone.utc) for v in candidates if v is not None]
+    values = [
+        v if v.tzinfo else v.replace(tzinfo=timezone.utc) for v in candidates if v is not None
+    ]
     return max(values) if values else None
 
 
-def load_status(db: Session, *, now: Optional[datetime] = None, advance_clock: bool = True) -> LicenseStatus:
+def load_status(
+    db: Session, *, now: Optional[datetime] = None, advance_clock: bool = True
+) -> LicenseStatus:
     now = now or datetime.now(timezone.utc)
     row = db.get(LicenseState, LICENSE_STATE_ID)
     status = evaluate(row.license_text if row else None, now=now, witness=_clock_witness(db, row))
@@ -39,14 +43,18 @@ def load_status(db: Session, *, now: Optional[datetime] = None, advance_clock: b
         db.execute(
             update(LicenseState)
             .where(LicenseState.id == LICENSE_STATE_ID)
-            .where((LicenseState.clock_high_water.is_(None)) | (LicenseState.clock_high_water < now))
+            .where(
+                (LicenseState.clock_high_water.is_(None)) | (LicenseState.clock_high_water < now)
+            )
             .values(clock_high_water=now)
         )
         db.commit()
     return status
 
 
-def install_license(db: Session, text: str, user_id: Optional[int], *, now: Optional[datetime] = None) -> LicenseStatus:
+def install_license(
+    db: Session, text: str, user_id: Optional[int], *, now: Optional[datetime] = None
+) -> LicenseStatus:
     """Speichert eine neue Lizenz. Abgelaufene, ungültige oder noch nicht gültige werden abgelehnt.
 
     Eine später als die bisherige ausgestellte Lizenz setzt die Uhrmarke zurück: Nur Codena kann
@@ -81,7 +89,11 @@ def install_license(db: Session, text: str, user_id: Optional[int], *, now: Opti
 
 def _installed_issued_at(row: Optional[LicenseState]) -> datetime:
     try:
-        return parse_license(row.license_text).issued_at if row and row.license_text else datetime.min.replace(tzinfo=timezone.utc)
+        return (
+            parse_license(row.license_text).issued_at
+            if row and row.license_text
+            else datetime.min.replace(tzinfo=timezone.utc)
+        )
     except LicenseError:
         return datetime.min.replace(tzinfo=timezone.utc)
 

@@ -18,7 +18,14 @@ from core.db_setup import SessionLocal
 logger = logging.getLogger(__name__)
 
 LOCKED_CODE = "license_locked"
-_OPEN_PATHS = {"/", "/health", "/health/live", "/version", "/config/features", "/diagnostics/client-error"}
+_OPEN_PATHS = {
+    "/",
+    "/health",
+    "/health/live",
+    "/version",
+    "/config/features",
+    "/diagnostics/client-error",
+}
 _OPEN_PREFIXES = ("/auth/", "/license", "/config/branding")
 
 license_cache = CachedLicenseStatus(SessionLocal)

@@ -457,7 +457,9 @@ class LicenseState(Base):
     id = Column(Integer, primary_key=True)
     license_text = Column(Text, nullable=True)
     installed_at = Column(DateTime(timezone=True), nullable=True)
-    installed_by_user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    installed_by_user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
     clock_high_water = Column(DateTime(timezone=True), nullable=True)
 
 
