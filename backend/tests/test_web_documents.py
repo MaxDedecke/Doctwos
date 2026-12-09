@@ -8,7 +8,14 @@ import pytest
 import respx
 from fastapi import HTTPException
 
-from codena_models.database import DocumentChunk, KnowledgeSource, Project, Team
+from codena_models.database import (
+    CodeEntity,
+    DocumentChunk,
+    KnowledgeLink,
+    KnowledgeSource,
+    Project,
+    Team,
+)
 from services import web_documents
 from services.web_documents import resolve as web
 from services.web_documents import mentions as web_mentions
@@ -68,7 +75,17 @@ def sources(db_session, monkeypatch):
         attachment_filename="plan.pdf",
     )
     db_session.commit()
-    return SimpleNamespace(jira=jira, wiki=wiki, chunk=chunk, source=source)
+    yield SimpleNamespace(jira=jira, wiki=wiki, chunk=chunk, source=source)
+
+    # Endpunkte committen selbst; ohne Aufräumen zählen spätere Läufe diese Zeilen mit.
+    db_session.rollback()
+    for model in (KnowledgeLink, CodeEntity, DocumentChunk, KnowledgeSource):
+        db_session.query(model).filter(model.project_id == project.id).delete(
+            synchronize_session=False
+        )
+    db_session.query(Project).filter(Project.id == project.id).delete()
+    db_session.query(Team).filter(Team.id == team.id).delete()
+    db_session.commit()
 
 
 def _issue(**fields):
@@ -557,7 +574,6 @@ def test_asset_route_needs_no_session_but_a_genuine_token(db_session, sources):
 
 
 def test_names_in_the_text_become_code_refs_only_when_distinctive(db_session, sources):
-    from codena_models.database import CodeEntity
     from services.web_documents import mentions
     from services.web_documents.mentions import scan_names
 
@@ -623,7 +639,6 @@ def test_names_in_the_text_become_code_refs_only_when_distinctive(db_session, so
 
 @respx.mock
 def test_document_lists_mentioned_code_also_when_falling_back(db_session, sources):
-    from codena_models.database import CodeEntity
 
     db_session.add(
         CodeEntity(
@@ -652,7 +667,6 @@ def test_document_lists_mentioned_code_also_when_falling_back(db_session, source
 def test_page_lists_confirmed_document_links_for_doc_to_doc_navigation(
     db_session, sources, monkeypatch
 ):
-    from codena_models.database import KnowledgeLink
     from services.web_documents import linked_documents as linked
 
     monkeypatch.setattr(linked, "source_visible", lambda db, user, source_id: True)

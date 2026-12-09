@@ -53,7 +53,16 @@ def code(db_session):
         db_session.flush()
 
     entity.edge = edge
-    return entity
+    yield entity
+
+    db_session.rollback()
+    for model in (CodeEdge, CodeEntity):
+        db_session.query(model).filter(model.project_id == project.id).delete(
+            synchronize_session=False
+        )
+    db_session.query(Project).filter(Project.id == project.id).delete()
+    db_session.query(Team).filter(Team.id == team.id).delete()
+    db_session.commit()
 
 
 def _flow(db_session, root):

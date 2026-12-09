@@ -32,21 +32,16 @@ from tests.conftest import TEST_MEMBER_USERNAME
 
 
 @pytest.fixture
-def linked_chunks(db_session, test_project):
+def linked_chunks(client, db_session, test_project):
     """Zwei Chunks im sichtbaren Testprojekt plus Links in allen drei Status.
 
-    Die Tests laufen gegen die konfigurierte Entwicklungs-DB (siehe conftest),
-    in der schon Links liegen können -- deshalb liefert die Fixture die vorher
-    gezählten Bestände mit, und die Tests prüfen die Differenz."""
-    baseline = {
-        status: db_session.query(KnowledgeLink).filter(KnowledgeLink.status == status).count()
-        for status in ("pending", "approved", "rejected")
-    }
-    baseline_high_score = (
-        db_session.query(KnowledgeLink)
-        .filter(KnowledgeLink.status == "pending", KnowledgeLink.score >= 0.95)
-        .count()
-    )
+    Die DB kann schon Links enthalten (Entwicklungs-DB, frühere Läufe). Die Ausgangsbestände misst
+    deshalb derselbe Endpunkt mit denselben Filtern, die Tests prüfen nur die Differenz."""
+
+    def counts(query: str = "") -> dict:
+        return client.get(f"/knowledge-links/counts{query}").json()
+
+    baseline = {"": counts(), "high": counts("?min_score=0.95"), "low": counts("?min_score=0.5")}
     chunks = [
         DocumentChunk(
             project_id=test_project, file_path=f"doc{i}.md", content="x", start_line=1, end_line=2
@@ -76,7 +71,7 @@ def linked_chunks(db_session, test_project):
     db_session.add_all(links)
     db_session.commit()
 
-    yield {"baseline": baseline, "baseline_high_score": baseline_high_score}
+    yield baseline
 
     db_session.query(KnowledgeLink).filter(
         KnowledgeLink.id.in_([link.id for link in links])
@@ -91,7 +86,7 @@ def test_counts_endpoint_liefert_zahlen_je_status(client, linked_chunks):
     res = client.get("/knowledge-links/counts")
     assert res.status_code == 200
     counts = res.json()
-    baseline = linked_chunks["baseline"]
+    baseline = linked_chunks[""]
     assert counts["pending"] == baseline["pending"] + 3
     assert counts["approved"] == baseline["approved"] + 2
     assert counts["rejected"] == baseline["rejected"] + 1
@@ -102,8 +97,8 @@ def test_counts_endpoint_beachtet_min_score(client, linked_chunks):
     # genau wie der Score-Filter der Liste es tut.
     high = client.get("/knowledge-links/counts?min_score=0.95").json()
     low = client.get("/knowledge-links/counts?min_score=0.5").json()
-    assert high["pending"] == linked_chunks["baseline_high_score"]
-    assert low["pending"] == linked_chunks["baseline"]["pending"] + 3
+    assert high["pending"] == linked_chunks["high"]["pending"]
+    assert low["pending"] == linked_chunks["low"]["pending"] + 3
 
 
 def test_counts_endpoint_braucht_anmeldung(unauthenticated_client):
