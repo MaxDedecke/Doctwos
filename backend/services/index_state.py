@@ -121,6 +121,41 @@ def stale_sources(
     return stale
 
 
+# Schwere zuerst: ein abgebrochener Lauf sagt mehr über fehlende Beziehungen als eine überfällige Quelle.
+_SEVERITY = ("interrupted", "incomplete", "updating", "not_indexed", "overdue")
+
+
+def compact_status(stale: list[dict], limit: int = 3) -> Optional[dict]:
+    """Indexstand für ein Belegpaket: Anzahl je Zustand und nur die schwersten Quellen namentlich.
+
+    Ein Projekt mit vielen überfälligen Quellen darf das Zeichenbudget nicht füllen und die Evidenz verdrängen.
+    """
+    if not stale:
+        return None
+    ordered = sorted(stale, key=lambda e: _SEVERITY.index(e["state"]))
+    states: dict[str, int] = {}
+    for entry in ordered:
+        states[entry["state"]] = states.get(entry["state"], 0) + 1
+    shown = []
+    for entry in ordered[:limit]:
+        item = {"source": entry["source"], "state": entry["state"]}
+        if entry.get("indexed_revision"):
+            item["indexed_revision"] = entry["indexed_revision"][:12]
+        if entry.get("indexed_at"):
+            item["indexed_at"] = entry["indexed_at"][:10]
+        if entry.get("error_kind"):
+            item["error_kind"] = entry["error_kind"]
+        shown.append(item)
+    status = {"stale_sources": len(stale), "states": states, "sources": shown}
+    if len(stale) > limit:
+        status["more_sources"] = len(stale) - limit
+    status["notice"] = (
+        "The index is not on one consistent revision for these sources; files may come from different "
+        "revisions and relations to changed files may be missing. Say so in the answer."
+    )
+    return status
+
+
 def answer_notice(stale: list[dict]) -> str:
     """Fester Hinweis für eine Antwort aus einem nicht einheitlichen Index."""
     if not stale:

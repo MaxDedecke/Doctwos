@@ -162,8 +162,10 @@ def compact_builds(builds, limit=5):
     }
 
 
-def fit_result(result, max_chars):
-    """Keep JSON valid under the tool budget; never truncate a serialized JSON string."""
+def fit_result(result, max_chars, keep=()):
+    """Keep JSON valid under the tool budget; never truncate a serialized JSON string.
+
+    Lists at a path in ``keep`` are cut only after every other list, like findings and CI runs."""
     result = copy.deepcopy(result)
 
     def size(value):
@@ -190,7 +192,7 @@ def fit_result(result, max_chars):
         # Preserve the presence/status of findings and CI runs as long as possible.
         def priority(entry):
             path, values = entry
-            protected = path in {("insights",), ("ci_builds", "items")}
+            protected = path in {("insights",), ("ci_builds", "items"), *keep}
             return (not protected, size(values))
 
         path, values = max(candidates, key=priority)

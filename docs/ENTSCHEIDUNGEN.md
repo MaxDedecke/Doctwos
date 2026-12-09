@@ -865,7 +865,8 @@ müssen, während die Tests zeigen, dass jede Datei für sich konsistent bleibt.
 Stattdessen wird ein gemischter Stand **benannt**: `services/index_state.py`
 unterscheidet `current`, `updating`, `interrupted` (Status `syncing` ohne Sync-Sperre),
 `incomplete` und `not_indexed`. Ist eine Quelle im Bereich nicht `current`, trägt
-das Beweispaket `answer_context` ein `index_status`, Chat-Antworten im Evidenzmodus
+das Beweispaket `answer_context` ein verdichtetes `index_status` (Anzahl je Zustand, höchstens drei
+Quellen namentlich; es verdrängt die Evidenz nicht), Chat-Antworten im Evidenzmodus
 erhalten einen festen Hinweis mit dem letzten vollständigen Stand, und das Job-Center
 zeigt einen abgestürzten Lauf als abgebrochen (neu startbar) statt als laufend.
 

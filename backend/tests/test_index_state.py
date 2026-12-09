@@ -8,7 +8,14 @@ import pytest
 
 from services import answer_context
 from api import jobs as jobs_api
-from codena_models.database import ChatSession, KnowledgeSource
+from codena_models.database import (
+    ChatSession,
+    CodeEdge,
+    CodeEntity,
+    DocumentChunk,
+    KnowledgeSource,
+    User,
+)
 from services import index_state
 
 INDEXED = datetime(2026, 10, 1, 8, 30, tzinfo=timezone.utc)
@@ -66,6 +73,22 @@ def test_answer_notice_names_the_last_complete_revision():
     assert index_state.answer_notice([]) == ""
 
 
+def test_compact_status_counts_every_source_but_names_only_the_worst_few():
+    stale = [
+        index_state.describe(_source("completed", interval=60), "overdue") for _ in range(6)
+    ] + [index_state.describe(_source("syncing"), "interrupted")]
+
+    status = index_state.compact_status(stale)
+
+    assert status["stale_sources"] == 7
+    assert status["states"] == {"interrupted": 1, "overdue": 6}
+    assert [s["state"] for s in status["sources"]] == ["interrupted", "overdue", "overdue"]
+    assert status["more_sources"] == 4
+    assert status["sources"][0]["indexed_revision"] == "0123456789ab"
+    assert "note" not in status["sources"][0]
+    assert index_state.compact_status([]) is None
+
+
 @pytest.fixture
 def project_source(db_session, test_project, test_team):
     source = KnowledgeSource(
@@ -102,6 +125,147 @@ def test_evidence_pack_carries_the_index_status_only_when_the_index_is_mixed(
         ("Indexstand-Quelle", "interrupted")
     ]
     assert status["sources"][0]["indexed_revision"] == "feedfacecafe"
+    assert status["stale_sources"] == 1 and "more_sources" not in status
+
+
+# Java wie Eval-Fall E-J6 (Syncope: sieben überfällige Quellen), COBOL über ein gemeinsames Dataset.
+_SHARED_CASES = {
+    "java": {
+        "symbol": "ConsoleITCase",
+        "path": "src/ConsoleITCase.java",
+        "line": '        String value{n} = properties.getProperty("console.setting.{n}", "default-{n}");',
+        "step": "step{k}",
+        "question": "Welche Klassen nutzen dieselbe Ressource?",
+        "members": [
+            ("ConsoleITCase", "class", "load", "method", "src/ConsoleITCase.java"),
+            ("EnduserITCase", "class", "boot", "method", "src/EnduserITCase.java"),
+        ],
+        "target": ("test.properties", "properties_file", "res/test.properties"),
+        "edge": "USES_RESOURCE",
+    },
+    "cobol": {
+        "symbol": "PAYA",
+        "path": "cbl/PAYA.cbl",
+        "line": "           MOVE WS-INPUT-FIELD-{n} TO WS-OUTPUT-FIELD-{n} OF PAY-RECORD-OUT.",
+        "step": "STEP-{k}-PARA",
+        "question": "Welche Programme nutzen dieselbe Datei?",
+        "members": [
+            ("PAYA", "program", "OPEN-PARA", "paragraph", "cbl/PAYA.cbl"),
+            ("PAYB", "program", "READ-PARA", "paragraph", "cbl/PAYB.cbl"),
+        ],
+        "target": ("PAY.MASTER", "jcl_dataset", "jcl/PAY.jcl"),
+        "edge": None,
+    },
+}
+
+
+@pytest.mark.parametrize("language", sorted(_SHARED_CASES))
+def test_many_stale_sources_do_not_push_the_evidence_out_of_the_pack(
+    db_session, test_project, test_team, language
+):
+    case = _SHARED_CASES[language]
+    user = db_session.query(User).filter_by(username="test-fixture-user").one()
+    old = datetime.now(timezone.utc) - timedelta(days=30)
+    sources = [
+        KnowledgeSource(
+            name=f"syncope-langer-quellenname-fuer-den-indexstand-{i:02d}",
+            type="Git",
+            project_id=test_project,
+            team_id=test_team,
+            sync_status="completed",
+            indexed_at=old,
+            sync_interval_minutes=60,
+            sync_cursor={"last_commit": f"{i:02d}" + "ab" * 19},
+        )
+        for i in range(7)
+    ]
+    db_session.add_all(sources)
+    db_session.flush()
+    source_id = sources[0].id
+
+    def entity(name, type_, path, parent=None, start=1, end=2):
+        row = CodeEntity(
+            project_id=test_project,
+            source_id=source_id,
+            file_path=path,
+            name=name,
+            qualified_name=name,
+            type=type_,
+            start_line=start,
+            end_line=end,
+            parent_id=parent.id if parent else None,
+            meta_json={},
+        )
+        db_session.add(row)
+        db_session.flush()
+        return row
+
+    def edge(src, dst, type_, line, meta=None):
+        db_session.add(
+            CodeEdge(
+                project_id=test_project,
+                src_entity_id=src.id,
+                dst_entity_id=dst.id,
+                dst_name=dst.name,
+                type=type_,
+                resolution="resolved",
+                src_start_line=line,
+                src_end_line=line,
+                meta_json=meta or {},
+            )
+        )
+
+    try:
+        target = entity(*case["target"])
+        for i, (unit, unit_type, member, member_type, path) in enumerate(case["members"]):
+            owner = entity(unit, unit_type, path, end=160 if i == 0 else 2)
+            routine = entity(member, member_type, path, owner)
+            for k in range(10 if i == 0 else 0):
+                entity(case["step"].format(k=k), member_type, path, owner, 10 + 15 * k, 24 + 15 * k)
+            if case["edge"]:
+                edge(routine, target, case["edge"], 12 + i)
+            else:
+                fd = entity(f"{unit}-FILE", "file_fd", path, owner)
+                edge(fd, target, "ASSIGNED_DATASET", 2)
+                edge(routine, fd, "USES", 12 + i, {"open_mode": "INPUT"})
+        db_session.add(
+            DocumentChunk(
+                project_id=test_project,
+                source_id=source_id,
+                file_path=case["path"],
+                content="\n".join(case["line"].format(n=n) for n in range(1, 161)),
+                content_hash="fixture",
+                start_line=1,
+                end_line=160,
+            )
+        )
+        db_session.commit()
+
+        pack = answer_context.build_answer_context(
+            db_session,
+            user,
+            test_project,
+            question=case["question"],
+            symbols=[case["symbol"]],
+            use_embeddings=False,
+        )
+
+        assert len(json.dumps(pack, ensure_ascii=False)) <= 8000
+        assert pack["evidence"] and len(pack["evidence"][0]["expanded"]) == 4
+        assert not [p for p in pack.get("truncation", []) if p.startswith("evidence")]
+        users = pack["evidence"][0]["shared_files"]["files"][0]["users"]
+        assert len(users) == 2
+        status = pack["index_status"]
+        assert status["stale_sources"] == 7 and status["states"] == {"overdue": 7}
+        assert len(status.get("sources", [])) <= 3
+    finally:
+        db_session.rollback()
+        db_session.query(DocumentChunk).filter_by(project_id=test_project).delete()
+        db_session.query(CodeEdge).filter_by(project_id=test_project).delete()
+        db_session.query(CodeEntity).filter_by(project_id=test_project).update({"parent_id": None})
+        db_session.query(CodeEntity).filter_by(project_id=test_project).delete()
+        db_session.query(KnowledgeSource).filter_by(project_id=test_project).delete()
+        db_session.commit()
 
 
 def test_a_crashed_sync_is_shown_as_failed_and_can_be_restarted(

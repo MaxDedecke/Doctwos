@@ -7,6 +7,7 @@ from xml.sax.saxutils import escape
 from core.projects import assert_project_visible, assert_knowledge_source_visible
 from codena_models.database import CodeEntity, KnowledgeSource
 from services.ci_builds import matching_builds
+from services.evidence_fit import fit_evidence
 from services.insight_context import current_insights
 from services.reviewed_evidence import (
     NOTICE,
@@ -168,4 +169,13 @@ def augment_answer_context(db, user, project_id, question, result, max_chars):
         if isinstance(entry.get("entity"), dict)
     ]
     extra = project_evidence(db, user, project_id, question, nodes=nodes, max_chars=max_chars // 2)
-    return fit_result({**result, **extra}, max_chars)
+    merged = {**result, **extra}
+    evidence = merged.get("evidence")
+    if evidence:
+        # Code evidence answers the question: it shrinks along its own order into the room the rest leaves,
+        # and the generic cut below takes other lists (e.g. the index status) before it.
+        rest = len(json.dumps(merged, ensure_ascii=False)) - len(
+            json.dumps(evidence, ensure_ascii=False)
+        )
+        fit_evidence(evidence, max(max_chars // 2, max_chars - rest - 50))
+    return fit_result(merged, max_chars, keep={("evidence",)})

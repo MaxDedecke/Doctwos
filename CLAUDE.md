@@ -62,7 +62,7 @@ Regeln dafür:
 3. **Jede belegbare Angabe trägt `cite`** (`pfad/datei.ext:zeile`) und ist als klickbare Quelle auffindbar
    (`services/chat_sources.py::extract_tool_sources`). Unbelegtes wird als Lücke benannt (`unresolved`, `external`, `unknown`),
    nie ergänzt.
-4. **Das Paket bleibt begrenzt** (`max_chars`, `services/answer_context.py::_fit_evidence`) und trägt Bausteine nur, wenn die Frage danach klingt
+4. **Das Paket bleibt begrenzt** (`max_chars`, `services/evidence_fit.py::fit_evidence`; Evidenz geht vor Indexstatus und Zusatzlisten) und trägt Bausteine nur, wenn die Frage danach klingt
    (Intent), damit andere Fragen nichts kosten.
 5. **Messen, nicht annehmen:** Neue Bausteine bekommen Eval-Fälle für COBOL **und** Java (`backend/tests/fixtures/`,
    `scripts/eval_search.py`, `scripts/eval_chat.py`) und einen Unit-Test pro Sprache.
