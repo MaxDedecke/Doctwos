@@ -267,35 +267,6 @@ def process_knowledge_source(
     return {"status": "finished", "source_id": source_id}
 
 
-# ── Backward-Kompatibilität ───────────────────────────────────────────────────
-# Alte Task-Namen bleiben als Aliases erhalten, bis der Backend vollständig auf
-# "process_knowledge_source" umgestellt ist. Danach können diese entfernt werden.
-
-
-@app.task(
-    name="process_confluence_source",
-    bind=True,
-    time_limit=SYNC_TIME_LIMIT + HARD_LIMIT_GRACE,
-)
-def process_confluence_source(task, source_id: int):
-    _register_task_id(KnowledgeSource, source_id, task.request.id)
-    _refresh_worker_ai_settings()
-    _run_source_task(source_id, process_knowledge_source_async(source_id), SYNC_TIME_LIMIT)
-    return {"status": "finished", "source_id": source_id}
-
-
-@app.task(
-    name="process_jira_source",
-    bind=True,
-    time_limit=SYNC_TIME_LIMIT + HARD_LIMIT_GRACE,
-)
-def process_jira_source(task, source_id: int):
-    _register_task_id(KnowledgeSource, source_id, task.request.id)
-    _refresh_worker_ai_settings()
-    _run_source_task(source_id, process_knowledge_source_async(source_id), SYNC_TIME_LIMIT)
-    return {"status": "finished", "source_id": source_id}
-
-
 @app.task(name="compute_entity_links", bind=True)
 def compute_entity_links(
     task,

@@ -1,10 +1,9 @@
 """
 parser/connectors/http_retry.py
 ================================
-Gemeinsamer Retry-Helper für CDE-Connectoren (Autodesk, Dalux).
+Gemeinsamer Retry-Helper der HTTP-Konnektoren (Jira, Confluence, GitLab Issues).
 
-Deckt zwei Fehlerklassen ab, die bei langen Crawls/Downloads gegen Cloud-CDEs
-regelmäßig auftreten:
+Deckt zwei Fehlerklassen ab, die bei langen Crawls/Downloads regelmäßig auftreten:
     - 429/5xx (Rate-Limit / transiente Serverfehler): Retry mit Backoff,
       Retry-After-Header wird respektiert wenn vorhanden.
     - 401 (Token mitten im Sync abgelaufen): optionaler einmaliger

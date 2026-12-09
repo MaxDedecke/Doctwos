@@ -647,7 +647,9 @@ async def retrieve_chat_context(
             )
 
             project_source_results: list[DocumentChunk] = []
-            if project_source_ids and not file_targets:
+            # Git-Code liegt in Quellen-Chunks; eine genannte Datei begrenzt die Suche (`in_file_scope`), statt sie
+            # abzuschalten.
+            if project_source_ids:
                 source_query = in_file_scope(
                     db.query(DocumentChunk).filter(
                         DocumentChunk.source_id.in_(project_source_ids), model_filter

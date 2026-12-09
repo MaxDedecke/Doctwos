@@ -2,3 +2,4 @@
 pytest
 pytest-asyncio
 respx
+coverage==7.13.5

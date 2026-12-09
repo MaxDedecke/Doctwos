@@ -57,7 +57,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
 
   // Wissensquellen local states
-  const [selectedSourceRepoId, setSelectedSourceRepoId] = useState<string>("all");
+  const [selectedSourceRepoId, setSelectedSourceRepoId] = useState<string>(selectedProject ? selectedProject.id.toString() : "all");
   const [sourcesWizardStep, setSourcesWizardStep] = useState(1);
   const [activeSourceType, setActiveSourceType] = useState<string | null>(null);
   const [targetProjectIdForGitSetup, setTargetProjectIdForGitSetup] = useState<number | null>(null);
@@ -156,9 +156,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </nav>
               </div>
 
-              <div className="hidden md:block px-3 py-2 border-t border-ds-zinc-800/50 text-[0.5625rem] text-ds-zinc-500 font-medium">
-                IP Context: 82.165.216.180
-              </div>
             </div>
 
             {/* Right tab contents panel */}

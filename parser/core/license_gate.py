@@ -18,8 +18,6 @@ ALWAYS_ALLOWED = {"trim_logs", "generate_diagnostics_bundle"}
 SOURCE_TASKS = {
     "process_local_document",
     "process_knowledge_source",
-    "process_confluence_source",
-    "process_jira_source",
 }
 
 license_cache = CachedLicenseStatus(SessionLocal, ttl_seconds=60.0)

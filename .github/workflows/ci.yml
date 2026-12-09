@@ -81,9 +81,12 @@ jobs:
       # PermissionError: [Errno 13] Permission denied: '/repos'.
       - name: Prepare /repos for local uploads
         run: sudo mkdir -p /repos/uploads && sudo chown -R "$(whoami)" /repos
+      # Untergrenze knapp unter dem Stand vom 09.12.2026 (87 %); sie soll Rückschritte melden, nicht Zahlen jagen.
       - name: Run tests
         working-directory: backend
-        run: python -m pytest tests/ -v
+        run: |
+          python -m coverage run --source=. --omit='tests/*,alembic/*' -m pytest tests/ -v
+          python -m coverage report --fail-under=85 --skip-covered --sort=cover
 
   parser:
     runs-on: ubuntu-latest
@@ -126,9 +129,12 @@ jobs:
       - name: Run Alembic migrations
         working-directory: backend
         run: alembic upgrade head
+      # Generierte ANTLR-Parser zählen nicht mit; Untergrenze knapp unter dem Stand vom 09.12.2026 (91 %).
       - name: Run tests
         working-directory: parser
-        run: python -m pytest tests/ -v
+        run: |
+          python -m coverage run --source=. --omit='tests/*,cobol/_antlr/*,java/_antlr/*' -m pytest tests/ -v
+          python -m coverage report --fail-under=89 --skip-covered --sort=cover
 
   # F-033: Regression im COBOL-Parser ist blockierend. Läuft ohne DB/Redis -
   # `parse.parse_program()` ist bewusst komplett in-memory (E-6).
@@ -171,7 +177,7 @@ jobs:
         run: npm run lint
       - name: Unit tests
         working-directory: frontend
-        run: npm run test
+        run: npm run test -- --coverage --coverage.reporter=text-summary
 
   # NF-003 OSS-Clearing: nur MIT/BSD/Apache-2.0 (siehe CLAUDE.md), abweichende
   # Lizenzen nur als benannte, begründete Ausnahme in scripts/license_exceptions_*.

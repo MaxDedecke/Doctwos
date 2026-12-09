@@ -101,8 +101,9 @@ kein antiword/catdoc (GPL) und kein LibreOffice (Größe, MPL/LGPL-Mischlizenz) 
 | Paket | Version | Lizenz | Herkunft / Verwendung |
 |---|---|---|---|
 | `ruff` | `0.16.6` | MIT | [Astral / Ruff](https://github.com/astral-sh/ruff), [Release auf PyPI](https://pypi.org/project/ruff/0.16.6/). `License-Expression: MIT` in den installierten Wheel-Metadaten geprüft. Gepinnt in `requirements-lint.txt`; ausschließlich lokales Entwicklungswerkzeug und CI-Job `python-quality`, keine Installation über die Runtime-Requirements. |
+| `coverage` | `7.13.5` | Apache-2.0 | [coveragepy](https://github.com/nedbat/coveragepy), [Release auf PyPI](https://pypi.org/project/coverage/7.13.5/). `License: Apache-2.0` in den Wheel-Metadaten geprüft (09.12.2026). Gepinnt in `backend/requirements-dev.txt` und `parser/requirements-dev.txt`; misst im CI die Testabdeckung, keine Runtime-Abhängigkeit. |
 
-Ruff erfüllt die reguläre Lizenz-Allowlist; keine Ausnahme erforderlich.
+Ruff und coverage erfüllen die reguläre Lizenz-Allowlist; keine Ausnahme erforderlich.
 Die Runtime-Lizenzprüfung bleibt auf die ausgelieferten Abhängigkeiten begrenzt.
 
 ## 3. Node — Frontend (`frontend/package.json`, nur `dependencies`)
@@ -118,7 +119,7 @@ Ausnahme nötig), vier Ausnahmen:
 | `caniuse-lite` | CC-BY-4.0 | akzeptiert | Reine Build-Zeit-Kompatibilitätsdaten (Browserslist/PostCSS), kein Code. Namensnennungspflicht ist mit diesem Eintrag erfüllt. |
 | `codena-frontend` | UNLICENSED | akzeptiert | Das eigene Paket selbst, keine Fremdabhängigkeit. |
 
-`devDependencies` (Playwright, ESLint, Vitest u.a.) werden nicht ausgeliefert
+`devDependencies` (Playwright, ESLint, Vitest samt `@vitest/coverage-v8` 4.1.10, MIT, u.a.) werden nicht ausgeliefert
 und sind hier bewusst ausgenommen (`--production`).
 
 ## 4. Container-Basisimages (`docker-compose.yml`, digest-gepinnt)

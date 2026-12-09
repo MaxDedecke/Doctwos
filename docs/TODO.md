@@ -1,6 +1,6 @@
 # Codena – offene Arbeit
 
-Stand: 08.12.2026
+Stand: 09.12.2026
 
 Je Punkt steht nur, was noch offen ist. Erledigtes wird gelöscht; der Verlauf liegt in der Git-Historie,
 dauerhafte Entscheidungen stehen in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md). Neue Punkte bekommen die nächste
@@ -11,7 +11,7 @@ freie O-Nummer. Das Pilotmodell ist `qwen3-coder:30b` (E-17); „am Pilotmodell 
 
 1. **Lizenz und Sicherheit:** O-390, O-393, O-391, O-392.
 2. **Messung am Pilotmodell:** O-304, O-346/O-347, O-318/O-320/O-322, O-354, O-358, O-279/O-280, O-387.
-3. **Ohne Dritte abschließbar:** O-369, O-349 bis O-351, O-353, O-356, O-186, O-299/O-272/O-302/O-303.
+3. **Ohne Dritte abschließbar:** O-397 bis O-399, O-369, O-349 bis O-351, O-353, O-356, O-186, O-299/O-272/O-302/O-303.
 4. **Braucht Pilotbetrieb oder echte Clients:** O-187/O-259, O-250/O-260 bis O-263, O-251, O-199, O-254, O-258,
    O-312, O-325, Connector-Reste, lokale Deployments, vLLM.
 5. **Braucht Betreiber, Kunde oder Entscheidung:** Mainframe, On-Prem, P3.
@@ -131,6 +131,17 @@ Installation und Betrieb: [DEPLOYMENT.md](DEPLOYMENT.md).
 | O-333 | Helm-Charts für Kubernetes/OpenShift (Non-Root, NetworkPolicies, StorageClasses, Air-Gap). | Kundenbedarf. |
 | O-334 | Delta-Offline-Bundles (nur geänderte Layer, Migrationen, Assets). | Kundenbedarf. |
 | O-335 | Quoten je Nutzer/Team für Platz, Repository-Anzahl und Inferenz-Slots ([DEPLOYMENT.md](DEPLOYMENT.md), Abschnitt 20). | Mehrteam-Betrieb. |
+
+## P2 – Tests
+
+Stand 09.12.2026: Zeilenabdeckung Backend 87 %, Parser 91 % (ohne generierte ANTLR-Parser), Frontend 82 %; das CI
+bricht unter 85/89/80 % ab. Ende-zu-Ende laufen im CI nur Rauchtests.
+
+| ID | Offen | Voraussetzung |
+|---|---|---|
+| O-397 | `e2e/golden-path.spec.ts` (Anmeldung, Projekt, Quelle, Sync, Chat mit Quelle) ins CI holen, mit kleinem COBOL-Fixture und einem Modellserver-Stub statt LLM; die Playwright-Voreinstellung zeigt noch auf den Testserver. | – |
+| O-398 | `scripts/eval_search.py` (deterministisch, ohne LLM) als CI-Schritt gegen die Fixtures; `scripts/eval_chat.py` als nächtlicher Lauf am Pilotmodell mit Ablage der Ergebnisse. | Nächtlicher Lauf: Pilot-GPU. |
+| O-399 | Restlücken der Abdeckung: `app/page.tsx` und `SplitPaneWorkspace` (je ca. 55–60 %), `ConfigSettingsTab` (45 %), `api/graph.py` (67 %), `api/system.py`, `api/knowledge_sources.py`. | – |
 
 ## P3 – Entscheidung oder bestätigter Bedarf
 
