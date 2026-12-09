@@ -1,6 +1,7 @@
 """Belegpaket auf das Zeichenbudget kürzen, ohne die Hauptquelle und die antwortenden Bausteine zuerst zu opfern."""
 
 import json
+import re
 
 
 def _shrink_largest_source(entry: dict) -> bool:
@@ -23,12 +24,44 @@ def _shrink_largest_source(entry: dict) -> bool:
     return True
 
 
+def _shrink_primary_source(entry: dict, floor: int) -> bool:
+    """Cut the last fifth of the unit's own source (at least ``floor`` lines kept); the rest stays readable from
+    ``next_start_line``."""
+    source = entry.get("source")
+    if not isinstance(source, dict) or not source.get("text"):
+        return False
+    lines = source["text"].splitlines()
+    if len(lines) <= floor:
+        return False
+    keep = max(floor, int(len(lines) * 0.8))
+    source["text"] = "\n".join(lines[:keep])
+    source["truncated"] = True
+    last = re.match(r"\s*(\d+)", lines[keep - 1])
+    if last:
+        source["end_line"] = int(last.group(1))
+        source["next_start_line"] = int(last.group(1)) + 1
+    return True
+
+
+def _cut_includes(entry: dict, keep: int) -> bool:
+    block = entry.get("includes")
+    if not block or not any(
+        len(block.get(key) or []) > keep for key in ("resolved", "external", "unresolved")
+    ):
+        return False
+    for key in ("resolved", "external", "unresolved"):
+        del (block.get(key) or [])[keep:]
+    block["truncated"] = True
+    return True
+
+
 def fit_evidence(evidence: list[dict], limit: int) -> None:
     """Shrink an evidence pack in steps until it fits.
 
     Order: redundant extras first (a control-flow block makes ``callees`` and ``callee_chain`` redundant), then lists,
-    never the primary source and last of all the evidence blocks (includes, control flow, data origin) that answer
-    the question directly."""
+    then the primary source down to 30 lines, and last of all the evidence blocks (includes, shared files, control
+    flow, data origin) that answer the question directly. Whatever is still too large afterwards falls to the
+    generic cut, which would drop whole blocks."""
 
     def size() -> int:
         return len(json.dumps(evidence, ensure_ascii=False))
@@ -103,9 +136,17 @@ def fit_evidence(evidence: list[dict], limit: int) -> None:
         lambda e: e.pop("callees", None),
         lambda e: e.pop("callee_chain", None),
         lambda e: e.get("data_origin") and len(e["data_origin"]) > 5 and e["data_origin"].pop(),
+        lambda e: (
+            e.__setitem__("used_by", e["used_by"][:3]) if len(e.get("used_by") or []) > 3 else None
+        ),
+        lambda e: _shrink_primary_source(e, 30),
         trim_shared,
         trim_includes,
         trim_flow,
+        lambda e: e.pop("used_by", None),
+        lambda e: _cut_includes(e, 6),
+        lambda e: _shrink_primary_source(e, 12),
+        lambda e: _cut_includes(e, 3),
     ]
     for step in steps:
         for entry in reversed(evidence):
