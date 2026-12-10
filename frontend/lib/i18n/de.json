@@ -2731,5 +2731,13 @@
       "userHint": "Bitte wenden Sie sich an Ihre Administration. Ihre Daten bleiben erhalten.",
       "logout": "Abmelden"
     }
+  },
+  "mermaidDiagram": {
+    "expand": "Diagramm vergrößern",
+    "dialogLabel": "Diagramm in Großansicht",
+    "dialogTitle": "Diagramm",
+    "close": "Großansicht schließen",
+    "closeHint": "Schließen (Esc)",
+    "renderFailed": "Das Diagramm ließ sich nicht darstellen. Hier sein Quelltext:"
   }
 }

@@ -17,20 +17,23 @@ interface CodeBlockProps {
   theme: string;
   showLineNumbers?: boolean;
   startLine?: number;
+  /** Zeigt auch einen Mermaid-Block als Quelltext (Rückfall, wenn das Diagramm nicht zeichnet). */
+  asSource?: boolean;
 }
 
 /**
  * Reusable CodeBlock component that renders a stylized code window
  * with language badge and copy-to-clipboard functionality.
  */
-export const CodeBlock: React.FC<CodeBlockProps> = ({ language, code, theme, showLineNumbers = false, startLine = 1 }) => {
+export const CodeBlock: React.FC<CodeBlockProps> = ({ language, code, theme, showLineNumbers = false, startLine = 1, asSource = false }) => {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
 
-  if (language.toLowerCase() === 'mermaid') {
+  if (language.toLowerCase() === 'mermaid' && !asSource) {
     // Ein Key erzeugt bei geändertem Diagramm oder Farbschema eine frische
     // Renderer-Instanz; dadurch bleibt kein SVG der vorherigen Antwort sichtbar.
-    return <MermaidDiagram key={`${theme}:${code}`} code={code} theme={theme} />;
+    return <MermaidDiagram key={`${theme}:${code}`} code={code} theme={theme}
+      fallback={<CodeBlock language={language} code={code} theme={theme} asSource />} />;
   }
 
   const handleCopy = async () => {

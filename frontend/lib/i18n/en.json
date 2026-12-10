@@ -2731,5 +2731,13 @@
       "userHint": "Please contact your administrator. Your data is kept.",
       "logout": "Sign out"
     }
+  },
+  "mermaidDiagram": {
+    "expand": "Enlarge diagram",
+    "dialogLabel": "Diagram, large view",
+    "dialogTitle": "Diagram",
+    "close": "Close large view",
+    "closeHint": "Close (Esc)",
+    "renderFailed": "The diagram could not be drawn. Here is its source:"
   }
 }
