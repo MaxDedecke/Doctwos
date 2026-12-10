@@ -16,6 +16,7 @@ sowie im Wissensgraphen verfolgen. Schwerpunkt sind COBOL- und Java-Bestände.
 | Arbeitsleitlinie (dauerhafte Regeln) | [docs/ARBEITSLEITLINIE.md](docs/ARBEITSLEITLINIE.md) |
 | Offene Arbeit, priorisiert | [docs/TODO.md](docs/TODO.md) |
 | Festgelegte Entscheidungen | [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md) |
+| Übergabe-Checkliste | [docs/UEBERGABE.md](docs/UEBERGABE.md) |
 | Installation und Betrieb (inkl. SSO, CI, Ordner, Lizenz) | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
 | Benutzerhandbuch | [docs/benutzerhandbuch-codena.html](docs/benutzerhandbuch-codena.html) |
 | Architektur: Datenmodell, Rechte, Import, Panels, Gestaltung | [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) |
@@ -119,7 +120,7 @@ ide/        VS-Code-Erweiterung und Language Server
 config/     Feature-Konfiguration
 scripts/    Installation, Offline-Paket, Diagnose, Prüf- und Eval-Skripte
 benchmarks/ Benchmark-Zusammenfassung und Harness (Messgrundlage für E-17)
-docs/       Leitlinie, TODO, Entscheidungen, Betrieb, Architektur, Parser, Erkenntnisse, Handbuch
+docs/       Leitlinie, TODO, Entscheidungen, Übergabe, Betrieb, Architektur, Parser, Erkenntnisse, Handbuch
 ```
 
 ## Lizenz
