@@ -6,7 +6,6 @@ import type { AgentCallGraphViewAction, AgentCodeViewAction, AgentDocumentViewAc
 import type { CallFlowData } from '@/lib/callFlow';
 import { extractCallFlowData, extractChangeImpactData } from '@/lib/callFlow';
 import { api } from '@/app/services/api';
-import { CodenaMark } from "@/components/Logo";
 import { RevealedMarkdown } from "@/components/RevealedMarkdown";
 import { useChatFollowScroll } from "@/hooks/useChatFollowScroll";
 import { ProvenanceDisclosure } from "@/components/ProvenanceDisclosure";
@@ -141,7 +140,6 @@ export function ChatView({
   const activeChatMode = sessionChatMode ?? chatMode;
   // Mitscrollen bis höchstens zur letzten Frage, damit eine lange Antwort von ihrem Anfang an lesbar bleibt.
   const messageStreamRef = React.useRef<HTMLDivElement>(null);
-  const { following: followingLatest, scrollToLatest } = useChatFollowScroll(messageStreamRef, chatMessages.length);
   const olderMessages = chatControls?.olderMessages;
   // Bearbeiten der letzten Frage direkt in ihrer Blase (Pfeil hoch im leeren Feld oder Stift neben der Frage).
   const [editingIndex, setEditingIndex] = React.useState<number | null>(null);
@@ -164,6 +162,9 @@ export function ChatView({
     setLiveTurn({ index: chatMessages.length - 1, first: chatMessages[0] });
   }
   const liveIndex = liveTurn && liveTurn.first === chatMessages[0] ? liveTurn.index : -1;
+  // Wurde die letzte Frage hier gestellt, steht sie oben und die Antwort wächst darunter.
+  const { following: followingLatest, scrollToLatest } = useChatFollowScroll(
+    messageStreamRef, chatMessages.length, liveIndex >= 0 && liveIndex >= anchorIndex);
 
   const [originalAnswers, setOriginalAnswers] = React.useState<Set<number | string>>(() => new Set());
   // Angezeigte Fassung je wiederholter Antwort (Index in metadata.versions); ohne Eintrag die aktuelle.
@@ -296,19 +297,13 @@ export function ChatView({
                       isUser ? "justify-end" : "justify-start"
                     )}
                   >
-                    {/* Avatar for Assistant */}
-                    {!isUser && (
-                      <div className="w-7 h-7 flex items-center justify-center shrink-0">
-                        <CodenaMark className="w-[1.125rem] h-[1.125rem]" />
-                      </div>
-                    )}
 
                     {/* Message Bubble */}
                     <div className={cn(
                       "min-w-0 text-sm leading-relaxed",
                       isUser
                         ? "max-w-[calc(100%-3rem)] @md/chat:max-w-[75%] relative group/question rounded-2xl rounded-tr-md px-4 py-2.5"
-                        : "max-w-[calc(100%-3rem)] @md/chat:max-w-[85%]",
+                        : "w-full",
                       isUser
                         ? (theme === 'dark' ? "bg-ds-zinc-800/70 text-ds-zinc-100" : "bg-ds-zinc-100 text-ds-zinc-900")
                         : (theme === 'dark' ? "text-ds-zinc-200" : "text-ds-zinc-800")
@@ -944,6 +939,7 @@ export function ChatView({
               })}
 
 
+              <div data-chat-spacer="" aria-hidden="true" />
               <div ref={chatEndRef} />
             </div>
           )}

@@ -5,21 +5,15 @@ import type { ChatPinnedFocus } from '@/lib/chatFocus';
 import type { ChatAttachment, KnowledgeSource, Project, SearchResult } from '@/types/domain';
 import { ATTACHMENT_ACCEPT, readAttachments } from '@/lib/chatAttachments';
 import { ChatSourceFilterButton, ChatSourceFilterChips } from './ChatSourceFilterMenu';
-import { ChatTopicFilterButton, ChatTopicFilterChips } from './ChatTopicFilter';
+import { ChatTopicFilterChips } from './ChatTopicFilter';
+import { ChatComposerMenu } from './ChatComposerMenu';
 import { useChatTopics } from '@/lib/chatTopicFilter';
 import { SavedQueriesDialog } from './SavedQueriesDialog';
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger
-} from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { cn } from "@/lib/utils";
-import { AtSign, Bookmark, Paperclip, BookOpen, Check, Code, Cpu, FileText, Plus, Send, Square, X } from 'lucide-react';
+import { AtSign, BookOpen, Code, Cpu, FileText, Send, Square, X } from 'lucide-react';
 import { applyMention, useEntityMentions } from '@/hooks/useEntityMentions';
 import { useRef, useState } from 'react';
 import { ChatModeSwitch } from './ChatModeSwitch';
@@ -219,73 +213,15 @@ export function ChatComposer({
           />
           <div className={cn("flex items-center justify-between px-3 pb-2 pt-1 border-t flex-wrap gap-1.5", theme === 'dark' ? "border-ds-zinc-800/40" : "border-ds-zinc-200/60")}>
              <div className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
-                {/* Knowledge-source focus lives behind this "+" by default. Project
-                    focus is chosen centrally in the page header now (see GlobalSearch),
-                    not duplicated here. */}
+                {/* Seltenes steckt im „+“; der Projektfokus wird zentral in der Kopfzeile gewählt. */}
                 <input ref={fileInput} type="file" multiple hidden accept={ATTACHMENT_ACCEPT}
                   onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ''; }} />
-                <button type="button" onClick={() => fileInput.current?.click()}
-                  title={t('chatView.attachFiles')} aria-label={t('chatView.attachFiles')}
-                  className={cn("h-7 w-7 shrink-0 flex items-center justify-center rounded-lg border transition-all disabled:opacity-50",
-                    theme === 'dark' ? "bg-ds-zinc-900/80 border-ds-zinc-800 text-ds-zinc-300 hover:bg-ds-zinc-800/40" : "bg-ds-white border-ds-zinc-200 text-ds-zinc-700 hover:bg-ds-zinc-100")}>
-                  <Paperclip className="w-3.5 h-3.5" />
-                </button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      id="chat-focus-more-btn"
-                      title={t('chatView.moreOptionsTitle')}
-                      className={cn(
-                        "relative h-7 w-7 shrink-0 flex items-center justify-center rounded-lg border transition-all",
-                        theme === 'dark' ? "bg-ds-zinc-900/80 border-ds-zinc-800 text-ds-zinc-300 hover:bg-ds-zinc-800/40" : "bg-ds-white border-ds-zinc-200 text-ds-zinc-700 hover:bg-ds-zinc-50"
-                      )}
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      {selectedSource && (
-                        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-ds-indigo-500 border border-ds-white dark:border-ds-zinc-900" />
-                      )}
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="start"
-                    className={cn("w-64", theme === 'dark' ? "bg-ds-zinc-900 border-ds-zinc-800 text-ds-zinc-200" : "bg-ds-white border-ds-zinc-200 text-ds-zinc-800")}
-                  >
-                    <DropdownMenuLabel className="text-[0.5625rem] font-bold uppercase tracking-wider text-ds-zinc-500">
-                      {selectedProject ? t('chatView.sourcesForProject', { name: selectedProject.name }) : t('chatView.globalSources')}
-                    </DropdownMenuLabel>
-                    <DropdownMenuItem className="text-xs gap-2" onClick={() => handleSourceFocusChange(null)}>
-                      <Check className={cn("w-3.5 h-3.5 shrink-0", !selectedSource ? "opacity-100" : "opacity-0")} />
-                      {t('chatView.noKnowledgeSource')}
-                    </DropdownMenuItem>
-                    {filteredSources && filteredSources.length > 0 ? (
-                      filteredSources.map((src) => (
-                        <DropdownMenuItem
-                          key={src.id}
-                          className="text-xs gap-2"
-                          onClick={() => handleSourceFocusChange(src)}
-                        >
-                          <Check className={cn("w-3.5 h-3.5 shrink-0", selectedSource?.id === src.id ? "opacity-100" : "opacity-0")} />
-                          <span className="truncate">{src.name} ({src.type})</span>
-                        </DropdownMenuItem>
-                      ))
-                    ) : (
-                      <div className="px-2 py-1.5 text-xs text-ds-zinc-500 italic">
-                        {t('chatView.noKnowledgeSource')}
-                      </div>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <ChatComposerMenu theme={theme} selectedProject={selectedProject} selectedSource={selectedSource}
+                  sources={filteredSources ?? []} onSourceChange={handleSourceFocusChange}
+                  onAttach={() => fileInput.current?.click()} onSavedQueries={() => setSavedOpen(true)} />
                 {selectedSource && (
                   <ChatSourceFilterButton theme={theme} source={selectedSource} available={availableFilters} onChange={setSourceFilters} />
                 )}
-                <ChatTopicFilterButton theme={theme} projectId={selectedProject?.id} />
-                <button type="button" id="chat-saved-queries-btn" onClick={() => setSavedOpen(true)}
-                  title={t('savedQueries.title')} aria-label={t('savedQueries.title')}
-                  className={cn("h-7 w-7 shrink-0 flex items-center justify-center rounded-lg border transition-all",
-                    theme === 'dark' ? "bg-ds-zinc-900/80 border-ds-zinc-800 text-ds-zinc-300 hover:bg-ds-zinc-800/40" : "bg-ds-white border-ds-zinc-200 text-ds-zinc-700 hover:bg-ds-zinc-50")}>
-                  <Bookmark className="w-3.5 h-3.5" />
-                </button>
                 {savedOpen && (
                   <SavedQueriesDialog theme={theme} projectId={selectedProject?.id} currentMessage={currentMessage}
                     onRun={question => { if (!isLoading) handleSendChat(undefined, question); }} onClose={() => setSavedOpen(false)} />
@@ -306,7 +242,9 @@ export function ChatComposer({
                 >
                   <SelectTrigger aria-label={t('chatView.selectModel')} className={cn(
                     "h-7 w-7 @sm/chat:w-auto @sm/chat:max-w-[160px] @sm/chat:min-w-[110px] text-xs border focus:ring-0 shrink-0 rounded-lg font-medium shadow-sm transition-all flex items-center justify-center @sm/chat:justify-between gap-1 px-0 @sm/chat:px-2.5 [&>svg]:hidden @sm/chat:[&>svg]:block",
-                    theme === 'dark' ? "bg-ds-zinc-900/80 border-ds-zinc-800 text-ds-zinc-300 hover:bg-ds-zinc-800/40" : "bg-ds-white border-ds-zinc-200 text-ds-zinc-700 hover:bg-ds-zinc-50"
+                    // Ohne Rahmen wie das „+“: die Modellwahl ist eine Angabe, kein Hauptknopf.
+                    "border-transparent bg-transparent shadow-none",
+                    theme === 'dark' ? "text-ds-zinc-400 hover:bg-ds-zinc-800 hover:text-ds-zinc-100" : "text-ds-zinc-600 hover:bg-ds-zinc-100 hover:text-ds-zinc-900"
                   )}>
                     <div className="flex items-center gap-1.5 truncate">
                       <Cpu className="w-3.5 h-3.5 text-ds-indigo-500 shrink-0" />

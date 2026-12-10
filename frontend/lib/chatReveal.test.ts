@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chatScrollTarget, nextRevealLength, REVEAL_MAX_SECONDS } from './chatReveal';
+import { chatScrollTarget, nextRevealLength, REVEAL_MAX_SECONDS, chatSpacerHeight } from './chatReveal';
 
 describe('nextRevealLength', () => {
   it('reveals up to the end of a word, never mid-word', () => {
@@ -42,5 +42,18 @@ describe('chatScrollTarget', () => {
 
   it('goes to the bottom without an anchor', () => {
     expect(chatScrollTarget({ ...view, anchorTop: null, following: true })).toBe(2400);
+  });
+});
+
+describe('chatSpacerHeight', () => {
+  it('hält so viel Platz frei, dass die neue Frage oben stehen kann', () => {
+    // Fenster 600, Frage bei 1000, Platzhalter direkt 80 darunter, 40 Rand danach.
+    const height = chatSpacerHeight({ clientHeight: 600, anchorTop: 1000, spacerTop: 1080, trailing: 40 });
+    const scrollHeight = 1080 + height + 40;
+    expect(scrollHeight - 600).toBe(1000 - 12);
+  });
+
+  it('braucht keinen Platz mehr, sobald die Antwort das Fenster füllt', () => {
+    expect(chatSpacerHeight({ clientHeight: 600, anchorTop: 1000, spacerTop: 1900, trailing: 40 })).toBe(0);
   });
 });

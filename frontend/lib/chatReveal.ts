@@ -41,5 +41,20 @@ export function chatScrollTarget({ scrollTop, scrollHeight, clientHeight, anchor
   return target > scrollTop + 1 ? target : null;
 }
 
+/**
+ * Höhe des Platzhalters unter der zuletzt gestellten Frage: so viel, dass die Frage oben im Bild
+ * stehen kann, solange die Antwort darunter noch kürzer als das Fenster ist. Alle Lagen relativ
+ * zum Inhalt; `trailing` ist der Abstand vom Platzhalter bis zum Ende des Inhalts.
+ */
+export function chatSpacerHeight({ clientHeight, anchorTop, spacerTop, trailing, margin = 12 }: {
+  clientHeight: number;
+  anchorTop: number;
+  spacerTop: number;
+  trailing: number;
+  margin?: number;
+}): number {
+  return Math.max(0, Math.round(clientHeight - margin - (spacerTop - anchorTop) - trailing));
+}
+
 /** Gilt als „unten“, wer höchstens so weit über dem Ende steht. */
 export const FOLLOW_THRESHOLD_PX = 80;
