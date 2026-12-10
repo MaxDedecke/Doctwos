@@ -76,15 +76,19 @@ Diese Dateien sind groß und laut Arbeitsleitlinie (Regel 4) dort zu zerlegen, w
 
 | Datei | Zeilen |
 |---|---|
-| `frontend/components/SplitPaneWorkspace.tsx` | 2.308 |
-| `frontend/components/KnowledgeGraphView.tsx` | 1.992 |
-| `backend/api/graph.py` | 1.883 |
 | `parser/connectors/git.py` | 1.727 |
+| `frontend/components/KnowledgeGraphView.tsx` | 1.641 |
 | `parser/java/resolution.py` | 1.608 |
-| `parser/tasks/link_builder.py` | 1.423 |
+| `frontend/components/SplitPaneWorkspace.tsx` | 1.405 |
 | `parser/cobol/parse.py` | 1.310 |
-| `frontend/app/page.tsx` | 1.301 |
 | `backend/mcp_server.py` | 1.276 |
+| `parser/java/relationships.py` | 1.246 |
+| `parser/tasks/link_builder.py` | 1.218 |
 
-Insgesamt haben 24 Quelldateien ohne generierten Code und ohne Tests mehr als 800 Zeilen. Der Kern des Produkts, das
+Insgesamt haben 22 Quelldateien ohne generierten Code und ohne Tests mehr als 800 Zeilen. Am 10.12.2026 wurden die
+größten Brocken ohne Verhaltensänderung zerlegt: Wissensgraph-API (Knoten und Nachbarschaft in
+`backend/services/graph_nodes.py`, `graph_neighborhood.py`), Chat-Retrieval (`chat_retrieval_scopes.py`,
+`chat_code_focus.py`), Link-Builder (`link_entity_context.py`, `link_run_lock.py`), `app/page.tsx` (Hooks unter
+`frontend/hooks/`), Code-/Dokument-Panel (`frontend/components/workspace/`) und Wissensgraph-Inspektor
+(`frontend/components/graph/`). Der Kern des Produkts, das
 Beweispaket, liegt in `backend/services/answer_context.py` und wird von Chat und MCP gemeinsam genutzt.
