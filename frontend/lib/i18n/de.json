@@ -1477,7 +1477,11 @@
   "agentSteps": {
     "hideThoughts": "Arbeitsschritte ausblenden",
     "showThoughts": "Arbeitsschritte anzeigen",
-    "toolsStepsCount": "{{tools}} Tools • {{steps}} Schritte",
+    "title": "Arbeitsschritte",
+    "toolCount": "{{count}} Werkzeugaufrufe",
+    "toolCountOne": "1 Werkzeugaufruf",
+    "stepCount": "{{count}} Schritte",
+    "stepCountOne": "1 Schritt",
     "toolCalled": "Tool aufgerufen:",
     "resultFrom": "Ergebnis von",
     "hide": "Ausblenden",

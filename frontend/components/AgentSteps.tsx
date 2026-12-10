@@ -8,7 +8,6 @@ import {
   Archive,
   Brain,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
   Database,
   Eye,
@@ -98,70 +97,57 @@ export function AgentSteps({ steps, theme, isLive }: AgentStepsProps) {
     const failedCount = steps.filter(s => s.type === 'tool_result' && s.status === 'error').length;
     const answeredCallIds = new Set(steps.flatMap(s => (s.type === 'tool_result' && s.id ? [s.id] : [])));
 
+    const summary = [
+        t(toolCallCount === 1 ? 'agentSteps.toolCountOne' : 'agentSteps.toolCount', { count: toolCallCount }),
+        t(steps.length === 1 ? 'agentSteps.stepCountOne' : 'agentSteps.stepCount', { count: steps.length }),
+    ].join(' · ');
+    const activity = isLive ? currentActivity(steps, t) : null;
+
     return (
-        <div className={cn(
-            "mb-3 border rounded-lg overflow-hidden transition-all duration-300",
-            theme === 'dark'
-                ? "bg-ds-zinc-950/40 border-ds-zinc-800/80 hover:border-ds-zinc-700/80"
-                : "bg-ds-zinc-50 border-ds-zinc-200 hover:border-ds-zinc-300"
-        )}>
-            {/* Header Accordion Trigger */}
-            <button
-                type="button"
-                onClick={() => setIsOpen(!isOpen)}
-                className={cn(
-                    "w-full px-4 py-2.5 flex items-center justify-between text-xs font-semibold transition-colors cursor-pointer",
-                    theme === 'dark'
-                        ? "text-ds-zinc-300 hover:bg-ds-zinc-900/50"
-                        : "text-ds-zinc-700 hover:bg-ds-zinc-100"
-                )}
-            >
-                <div className="flex items-center gap-2.5">
-                    <Brain className={cn("w-3.5 h-3.5 text-ds-indigo-500", isLive && "animate-pulse")} />
-                    <span className="font-semibold tracking-wide">
-                        {isOpen ? t('agentSteps.hideThoughts') : t('agentSteps.showThoughts')}
+        <div className="mb-3">
+            {/* Eine dünne Zeile statt einer Karte: live der aktuelle Schritt, danach eine Zusammenfassung. */}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-label={`${t(isOpen ? 'agentSteps.hideThoughts' : 'agentSteps.showThoughts')}: ${activity ?? summary}`}
+                    onClick={() => setIsOpen(!isOpen)}
+                    className={cn(
+                        "group/steps inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-md py-0.5 transition-colors",
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-indigo-500",
+                        theme === 'dark' ? "text-ds-zinc-500 hover:text-ds-zinc-200" : "text-ds-zinc-500 hover:text-ds-zinc-800"
+                    )}
+                >
+                    {isLive
+                        ? <Loader2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0 animate-spin text-ds-indigo-500" />
+                        : <Brain aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
+                    <span className={cn("shrink-0 font-medium", isLive && (theme === 'dark' ? "text-ds-zinc-300" : "text-ds-zinc-700"))}>
+                        {t('agentSteps.title')}
                     </span>
-                    {isLive && (
-                        <span className="truncate max-w-[22rem] font-normal italic text-ds-zinc-500" aria-live="polite">
-                            {currentActivity(steps, t)}
-                        </span>
-                    )}
-                    {!isOpen && !isLive && (
-                        <span className={cn(
-                            "px-1.5 py-0.5 rounded-sm text-[0.5625rem] font-bold tracking-wide opacity-80",
-                            theme === 'dark' ? "bg-ds-zinc-900 text-ds-zinc-400" : "bg-ds-zinc-200/80 text-ds-zinc-600"
-                        )}>
-                            {t('agentSteps.toolsStepsCount', { tools: toolCallCount, steps: steps.length })}
-                        </span>
-                    )}
-                    {truncatedCount > 0 && (
-                        <span
-                            title={t('agentSteps.contextTrimmedTooltip')}
-                            className="flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[0.5625rem] font-bold tracking-wide border border-ds-amber-500/30 bg-ds-amber-500/10 text-ds-amber-500"
-                        >
-                            <AlertTriangle className="w-3 h-3 shrink-0" />
-                            {t('agentSteps.contextTrimmed', { count: truncatedCount })}
-                        </span>
-                    )}
-                    {failedCount > 0 && (
-                        <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[0.5625rem] font-bold tracking-wide border border-ds-red-500/30 bg-ds-red-500/10 text-ds-red-500">
-                            <XCircle className="w-3 h-3 shrink-0" />
-                            {t('agentSteps.toolsFailed', { count: failedCount })}
-                        </span>
-                    )}
-                </div>
-                {isOpen ? <ChevronDown className="w-3.5 h-3.5 text-ds-zinc-500" /> : <ChevronRight className="w-3.5 h-3.5 text-ds-zinc-500" />}
-            </button>
+                    <span aria-hidden="true" className="shrink-0 opacity-60">·</span>
+                    <span className="min-w-0 truncate" aria-live={isLive ? 'polite' : undefined}>{activity ?? summary}</span>
+                    <ChevronRight aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0 transition-transform motion-reduce:transition-none", isOpen && "rotate-90")} />
+                </button>
+                {truncatedCount > 0 && (
+                    <span title={t('agentSteps.contextTrimmedTooltip')} className="inline-flex items-center gap-1 text-[0.6875rem] font-medium text-ds-amber-500">
+                        <AlertTriangle aria-hidden="true" className="h-3 w-3 shrink-0" />
+                        {t('agentSteps.contextTrimmed', { count: truncatedCount })}
+                    </span>
+                )}
+                {failedCount > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[0.6875rem] font-medium text-ds-red-500">
+                        <XCircle aria-hidden="true" className="h-3 w-3 shrink-0" />
+                        {t('agentSteps.toolsFailed', { count: failedCount })}
+                    </span>
+                )}
+            </div>
 
             {/* Steps Timeline Area */}
             {isOpen && (
-                <div className={cn(
-                    "p-4 border-t text-xs space-y-4 relative",
-                    theme === 'dark' ? "border-ds-zinc-800/60" : "border-ds-zinc-200"
-                )}>
-                    {/* Vertical line timeline helper */}
+                <div className="relative mt-2 space-y-4 py-1 text-xs">
+                    {/* Senkrechte Linie der Zeitleiste, mittig unter den Schritt-Symbolen */}
                     <div className={cn(
-                        "absolute left-6 top-6 bottom-6 w-0.5 pointer-events-none",
+                        "absolute left-[0.5625rem] top-3 bottom-3 w-0.5 pointer-events-none",
                         theme === 'dark' ? "bg-ds-zinc-800" : "bg-ds-zinc-200"
                     )} />
 

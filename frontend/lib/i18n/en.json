@@ -1477,7 +1477,11 @@
   "agentSteps": {
     "hideThoughts": "Hide work steps",
     "showThoughts": "Show work steps",
-    "toolsStepsCount": "{{tools}} tools • {{steps}} steps",
+    "title": "Steps",
+    "toolCount": "{{count}} tool calls",
+    "toolCountOne": "1 tool call",
+    "stepCount": "{{count}} steps",
+    "stepCountOne": "1 step",
     "toolCalled": "Tool called:",
     "resultFrom": "Result from",
     "hide": "Hide",

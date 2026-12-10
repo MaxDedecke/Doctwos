@@ -77,4 +77,27 @@ describe('AgentSteps', () => {
 
     expect(screen.getByText(/agentSteps\.attachmentTrimmed/).textContent).toContain('"percent":16');
   });
+
+  it('zeigt eingeklappt nur eine dünne Zeile mit Zusammenfassung, ohne Kartenrahmen', () => {
+    const { container } = render(<AgentSteps theme="dark" steps={[
+      { type: 'tool_call', name: 'read_file', arguments: { file_path: 'app/cbl/A.cbl' }, id: 'c1' },
+      { type: 'tool_result', name: 'read_file', result: 'x', id: 'c1' },
+    ]} />);
+    const toggle = screen.getByRole('button', { name: /agentSteps\.showThoughts/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toContain('agentSteps.toolCountOne:{"count":1}');
+    expect(toggle.textContent).toContain('agentSteps.stepCount:{"count":2}');
+    expect(container.firstElementChild?.className).not.toContain('border');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('zeigt live statt der Zusammenfassung den aktuellen Schritt', () => {
+    render(<AgentSteps theme="dark" isLive steps={[{ type: 'tool_call', name: 'read_file', arguments: { file_path: 'app/cbl/A.cbl' }, id: 'c1' }]} />);
+    const toggle = screen.getByRole('button', { name: /agentSteps\.showThoughts/ });
+    expect(toggle.textContent).toContain('agentSteps.live.toolWithHint');
+    expect(toggle.textContent).toContain('app/cbl/A.cbl');
+    expect(toggle.textContent).not.toContain('agentSteps.stepCount');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
 });
