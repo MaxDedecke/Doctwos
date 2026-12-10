@@ -16,7 +16,7 @@ services:
     volumes: !reset []
 
   model-stub:
-    image: python:3.11-slim@sha256:db3ff2e1800a8581e2c48a27c3995339d47bdf046da21c7627accd3d51053a93
+    image: python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
     container_name: codena-e2e-model-stub
     command: ["python", "-u", "/stub/model_stub.py"]
     volumes:

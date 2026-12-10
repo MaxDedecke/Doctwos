@@ -1,8 +1,10 @@
-FROM python:3.11-slim@sha256:db3ff2e1800a8581e2c48a27c3995339d47bdf046da21c7627accd3d51053a93
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+# setuptools/wheel des Basisimages: zur Laufzeit unnötig, vendored LGPL-3.0 (O-390).
+RUN pip uninstall -y --no-cache-dir setuptools wheel
 COPY engines.py app.py ./
 
 # Läuft als root im Container, weil der Docker-Socket des Hosts eingehängt wird. Das Risiko

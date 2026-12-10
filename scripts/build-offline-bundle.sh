@@ -27,6 +27,13 @@ export GIT_SHA BUILD_TIME
 # Testlizenz-Build: CODENA_LICENSE_REQUIRED=1 macht eine gültige Lizenzdatei zur Pflicht
 # (docs/DEPLOYMENT.md, Abschnitt 19). Ohne den Schalter laufen die Images wie bisher auch ohne Lizenz.
 CODENA_LICENSE_REQUIRED="${CODENA_LICENSE_REQUIRED:-0}"
+
+# Kontakt fuer das GPL-/LGPL-Quellcode-Angebot in THIRD-PARTY-NOTICES.txt (O-391). Frueh pruefen, nicht erst
+# nach dem langen Bauen und Speichern der Images.
+if [ -z "${CODENA_NOTICE_CONTACT:-}" ]; then
+    echo "CODENA_NOTICE_CONTACT setzen: Postanschrift oder E-Mail fuer Quellcode-Anfragen (docs/DEPLOYMENT.md, 4.2)." >&2
+    exit 1
+fi
 case "$CODENA_LICENSE_REQUIRED" in 0|1) ;; *) echo "CODENA_LICENSE_REQUIRED must be 0 or 1" >&2; exit 1 ;; esac
 export CODENA_LICENSE_REQUIRED
 
@@ -149,8 +156,11 @@ cp scripts/lib/env-bootstrap.sh "$bundle_dir/scripts/lib/"
 cp docs/DEPLOYMENT.md "$bundle_dir/"
 [ -f docs/OSS-CLEARING.md ] && cp docs/OSS-CLEARING.md "$bundle_dir/"
 # GPL-Pflichten (Lizenztext, Version, Quellcode-Angebot) fuer die Debian-Pakete in den Images.
-scripts/gen-third-party-notices.sh "$bundle_dir/THIRD-PARTY-NOTICES.txt" \
-    "codena-backend-api:${CODENA_VERSION}" "codena-parser-worker:${CODENA_VERSION}"
+# Alle ausgelieferten Images, auch DB/Valkey/Ollama: die Quellcode-Pflicht gilt fuer jedes GPL-/LGPL-Paket darin (O-391).
+set -- "codena-backend-api:${CODENA_VERSION}" "codena-parser-worker:${CODENA_VERSION}" "codena-frontend:${CODENA_VERSION}" \
+    "codena-db:${CODENA_VERSION}" "codena-redis:${CODENA_VERSION}"
+[ -z "$ollama_image" ] || set -- "$@" "$ollama_image"
+scripts/gen-third-party-notices.sh "$bundle_dir/THIRD-PARTY-NOTICES.txt" "$@"
 
 # Pin CODENA_VERSION and LLM_MODEL in the shipped .env.example to whatever was
 # actually built/pulled, so the customer's generated .env can't drift from the

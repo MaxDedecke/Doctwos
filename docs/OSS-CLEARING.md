@@ -220,8 +220,10 @@ Runtime-Abhängigkeiten begrenzt.
   CycloneDX-SBOM und per `grype` einen Schwachstellenbericht je Image (Ergebnisse und Bewertung liegen
   außerhalb des Repos in `~/codena-berichte/`). Lizenzbefund: Die Debian-/Alpine-Basis der Images enthält
   erwartungsgemäß GPL-/LGPL-Systempakete (bash, coreutils, glibc, libgmp, busybox …), die Codena nicht
-  linkt; hinzu kommen in den Python-Images `autocommand` (LGPL-3.0, von `setuptools/_vendor` mitgebracht,
-  von `pip-licenses` nicht erfasst, nicht von Codena genutzt). Im Frontend-Image liegen die
+  linkt; hinzu kamen in den Python-Images `autocommand` (LGPL-3.0, von `setuptools/_vendor` mitgebracht,
+  von `pip-licenses` nicht erfasst, nicht von Codena genutzt). Seit 10.12.2026 (O-390) entfernen die Laufzeit-Stages
+  von Backend, Parser und Deployer `setuptools` und `wheel` des Basisimages, das Python-Basisimage steht auf 3.11.18;
+  der Scan findet weder `autocommand` noch `jaraco.context` mehr. Im Frontend-Image liegen die
   `devDependencies` (u. a. `@axe-core/playwright`, `axe-core` MPL-2.0), weil die Runner-Stage das komplette
   `node_modules` kopiert — das widerspricht der Aussage in Abschnitt 3, dass sie nicht ausgeliefert werden.
   Schwachstellen mit verfügbarem Fix: `pypdf` 6.16.1 → ≥ 6.19.0, `axios` 1.18.1 → ≥ 1.20.0, `next` 16.3.3 →
@@ -237,10 +239,13 @@ Runtime-Abhängigkeiten begrenzt.
   im Codena-Code. Im Backend seit 03.10.2026, weil die Änderungsfolgenanalyse im Git-Diff-Modus
   (O-273) Revisionen auflöst. Die Einordnung als „Aufruf eines separaten GPL-Programms" ist
   vor produktiver Auslieferung vom Lizenzverantwortlichen zu bestätigen.
-  Die GPL-Weitergabepflichten für das Offline-Bundle (NF-002) sind umgesetzt: `scripts/build-offline-bundle.sh`
-  erzeugt über `scripts/gen-third-party-notices.sh` eine `THIRD-PARTY-NOTICES.txt` im Bundle (git-Version und
-  Copyright-Datei aus den gebauten Images, GPL-2-Volltext, schriftliches Quellcode-Angebot für drei Jahre).
-  Kommt ein weiteres GPL-Paket in ein Image, muss es in `gpl_packages` des Skripts ergänzt werden.
+  Die GPL-/LGPL-Weitergabepflichten für das Offline-Bundle (NF-002, O-391) sind umgesetzt: `scripts/build-offline-bundle.sh`
+  erzeugt über `scripts/gen-third-party-notices.sh` eine `THIRD-PARTY-NOTICES.txt` im Bundle. Seit 10.12.2026 listet
+  sie für **jedes** ausgelieferte Image (eigene Images, pgvector, Valkey, ggf. Ollama) alle Systempakete mit GPL-,
+  LGPL- oder AGPL-Anteil samt Version und Lizenzkennung (Debian über `dpkg`, Alpine über `apk`), hängt die
+  Debian-Copyright-Dateien und die Volltexte GPL-2/GPL-3/LGPL-2.1/LGPL-3 an und enthält ein schriftliches
+  Quellcode-Angebot für drei Jahre. Die Kontaktadresse dafür kommt aus `CODENA_NOTICE_CONTACT`; ohne sie bricht der
+  Bundle-Build ab. Neue GPL-Pakete in einem Image werden automatisch erfasst.
 - **Betriebssystempaket `tesseract-ocr`** im Parser-Image (Debian 13 „trixie", Lizenzen aus
   `/usr/share/doc/*/copyright` geprüft am 06.10.2026): `tesseract-ocr` 5.5.0 samt
   `tesseract-ocr-deu` (Apache-2.0, vereinzelt MIT) — unkritisch. `poppler-utils` (GPL) ist seit

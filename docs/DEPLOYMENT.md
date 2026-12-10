@@ -111,6 +111,9 @@ Die Build-Maschine braucht Internet, dieses Repository und Docker; der Zielhost 
 LLM_MODEL=qwen3-coder:30b ./scripts/build-offline-bundle.sh <version>   # mit lokalem Chatmodell (~20 GB mehr)
 ```
 
+Pflicht ist `CODENA_NOTICE_CONTACT` (Postanschrift oder E-Mail des Lieferanten für Quellcode-Anfragen); der Wert
+steht im Quellcode-Angebot der `THIRD-PARTY-NOTICES.txt`, ohne ihn bricht der Build sofort ab.
+
 `<version>` ist ohne Angabe der kurze Commit. Ergebnis ist `dist/codena-offline-bundle-<version>/` mit:
 
 - `images.tar.gz`: die eigenen Images und die per Digest gepinnten Basisimages (pgvector, Valkey, ohne
@@ -121,7 +124,8 @@ LLM_MODEL=qwen3-coder:30b ./scripts/build-offline-bundle.sh <version>   # mit lo
 - Compose-Dateien (offline, GPU, Remote-Inferenz), `.env.example` mit der passenden `CODENA_VERSION`,
   `install-offline.sh`, Prüfskripte (`test-remote-inference.sh`, `check_remote_inference.py`,
   `check_confluence.py`), `generate_diagnostics.py`, dieses Dokument, `OSS-CLEARING.md`,
-  CI-Runner mit Beispielen, `THIRD-PARTY-NOTICES.txt`, `BUILD_MANIFEST.txt` und `SHA256SUMS` über alle Dateien.
+  CI-Runner mit Beispielen, `THIRD-PARTY-NOTICES.txt` (alle GPL-/LGPL-Systempakete aller ausgelieferten Images mit
+  Version, Copyright-Datei, Lizenztexten und Quellcode-Angebot), `BUILD_MANIFEST.txt` und `SHA256SUMS` über alle Dateien.
 
 Das Verzeichnis als ZIP oder tar über einen sicheren Kanal übertragen. Keine echte `.env`, Datenbank oder
 Zugangsdaten beilegen. Build- und Zielmaschine müssen dieselbe Architektur haben; für eine andere vor dem Build

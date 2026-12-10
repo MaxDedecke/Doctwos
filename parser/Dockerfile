@@ -1,4 +1,4 @@
-FROM python:3.11-slim@sha256:db3ff2e1800a8581e2c48a27c3995339d47bdf046da21c7627accd3d51053a93 AS builder
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS builder
 
 WORKDIR /app
 
@@ -28,9 +28,13 @@ COPY requirements-dev.txt .
 RUN pip install --no-cache-dir --user -r requirements-dev.txt
 ENV PATH=/root/.local/bin:$PATH
 
-FROM python:3.11-slim@sha256:db3ff2e1800a8581e2c48a27c3995339d47bdf046da21c7627accd3d51053a93
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 
 WORKDIR /app
+
+# Python 3.11.18 (O-390). setuptools/wheel des Basisimages braucht zur Laufzeit niemand; setuptools bringt
+# vendored LGPL-3.0-Pakete (autocommand) mit, die sonst im ausgelieferten Image lägen.
+RUN pip uninstall -y --no-cache-dir setuptools wheel
 
 # git/tesseract are used at runtime (Git-Connector per Subprozess,
 # OCR-Pfad; PDF-Rendering macht pypdfium2, kein poppler mehr) und bleiben deshalb in dieser Stage - anders als build-essential/
