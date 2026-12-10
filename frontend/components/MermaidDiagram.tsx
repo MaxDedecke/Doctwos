@@ -114,7 +114,7 @@ export function MermaidDiagram({ code, theme, fallback }: MermaidDiagramProps) {
   const isDark = theme === 'dark';
   if (failed) {
     return (
-      <div className="my-4">
+      <div className="my-4 [&>div]:mb-0 [&>div]:mt-2">
         <p className={cn('flex items-center gap-1.5 text-xs', isDark ? 'text-ds-amber-300' : 'text-ds-amber-700')}>
           <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />{t('mermaidDiagram.renderFailed')}
         </p>

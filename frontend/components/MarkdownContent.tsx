@@ -568,6 +568,12 @@ const renderTextBlock = (
   let paragraphEndLine = baseLine;
 
   const flushParagraph = (idx: number) => {
+    // Leerzeilen vor einem Codeblock oder Diagramm gehören nicht in den Absatz; mit whitespace-pre-wrap
+    // stünden sie sonst als leere Zeilen im Bild.
+    while (paragraphBuffer.length > 0 && paragraphBuffer[paragraphBuffer.length - 1].trim() === '') {
+      paragraphBuffer.pop();
+      paragraphEndLine -= 1;
+    }
     if (paragraphBuffer.length === 0) return;
     const text = paragraphBuffer.join('\n');
     elements.push(
@@ -704,6 +710,7 @@ const renderTextBlock = (
       continue;
     }
 
+    if (paragraphBuffer.length === 0 && line.trim() === '') { i++; continue; }
     if (paragraphBuffer.length === 0) paragraphStartLine = baseLine + i;
     paragraphBuffer.push(line);
     paragraphEndLine = baseLine + i;

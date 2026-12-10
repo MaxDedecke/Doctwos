@@ -241,6 +241,20 @@ describe('MarkdownContent — Blockstruktur', () => {
     expect(paragraph.textContent).toBe('Zeile 1\nZeile 2');
   });
 
+  it('lässt Leerzeilen um Codeblöcke und Diagramme nicht als leere Zeilen stehen', () => {
+    const content = 'Gültig:\n\n```text\nA\n```\n\nKaputt:\n\n```text\nB\n```\n';
+    const { container } = render(<MarkdownContent content={content} onFileClick={vi.fn()} theme="dark" />);
+    const paragraphs = [...container.querySelectorAll('[data-markdown-root] > p')];
+    expect(paragraphs.map(p => p.textContent)).toEqual(['Gültig:', 'Kaputt:']);
+    expect(paragraphs.map(p => p.getAttribute('data-document-line-start'))).toEqual(['1', '7']);
+    expect(paragraphs.map(p => p.getAttribute('data-document-line-end'))).toEqual(['1', '7']);
+  });
+
+  it('keeps a blank line inside a paragraph', () => {
+    const { container } = render(<MarkdownContent content={'Eins\n\nZwei'} onFileClick={vi.fn()} theme="dark" />);
+    expect(container.querySelector('p')!.textContent).toBe('Eins\n\nZwei');
+  });
+
   it('renders nothing for empty content', () => {
     const { container } = render(<MarkdownContent content="" onFileClick={vi.fn()} theme="dark" />);
     expect(container.innerHTML).toBe('');
