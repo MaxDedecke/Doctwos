@@ -939,7 +939,9 @@ export function ChatView({
               })}
 
 
-              <div data-chat-spacer="" aria-hidden="true" />
+              {/* Ohne eigenen Außenabstand: sonst fällt der Abstand der Liste bei Höhe 0 durch den Platzhalter
+                  zusammen, ab 1 px nicht mehr, und Höhe und Mitscrollen pendeln endlos zwischen 0 und 1 px. */}
+              <div data-chat-spacer="" aria-hidden="true" className="!m-0" />
               <div ref={chatEndRef} />
             </div>
           )}
