@@ -4,10 +4,12 @@ import { isCitationRow, LIST_ITEM_RE, parseMarkdownList, type MarkdownListNode }
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { cn, copyToClipboard } from "@/lib/utils";
 import { MermaidDiagram } from '@/components/MermaidDiagram';
+import { MarkdownImage } from '@/components/MarkdownImage';
+import { MarkdownLinkContext, resolveRelativePath } from '@/lib/markdownLinkContext';
 import { HighlightedCode } from '@/components/HighlightedCode';
 import { highlightLanguage } from '@/lib/codeHighlight';
-import { Check, Image as ImageIcon, Layers } from 'lucide-react';
-import React, { createContext, useContext, useState } from 'react';
+import { Check, Layers } from 'lucide-react';
+import React, { useContext, useState } from 'react';
 
 interface CodeBlockProps {
   language: string;
@@ -151,27 +153,7 @@ const renderPlainKnownSources = (
   return nodes.length > 0 ? nodes : [segment];
 };
 
-/** Wohin relative Links eines Dokuments zeigen: Pfad des Dokuments und seine Wissensquelle. */
-interface MarkdownLinkBase {
-  basePath?: string;
-  sourceId?: string;
-  onFileClick?: (filePath: string, line?: number, sourceId?: string) => void;
-}
-const MarkdownLinkContext = createContext<MarkdownLinkBase>({});
-
 const SAFE_URL_RE = /^(https?:|mailto:)/i;
-
-/** Löst einen relativen Link gegen den Ordner des Dokuments auf (`../a/b.md` → `docs/a/b.md`). */
-export const resolveRelativePath = (basePath: string | undefined, target: string): string => {
-  const clean = target.replace(/^\.\//, '');
-  if (clean.startsWith('/')) return clean.replace(/^\/+/, '');
-  const parts = (basePath || '').split('/').slice(0, -1);
-  for (const segment of clean.split('/')) {
-    if (segment === '..') parts.pop();
-    else if (segment && segment !== '.') parts.push(segment);
-  }
-  return parts.join('/');
-};
 
 const MarkdownLink: React.FC<{ href: string; title?: string; theme: string; children: React.ReactNode }> = ({ href, title, theme, children }) => {
   const { basePath, sourceId, onFileClick } = useContext(MarkdownLinkContext);
@@ -219,28 +201,6 @@ const MarkdownLink: React.FC<{ href: string; title?: string; theme: string; chil
   }
   // Unbekanntes Schema (etwa javascript:) wird nicht verlinkt.
   return <span title={title}>{children}</span>;
-};
-
-/**
- * Bilder werden nicht geladen: externe Adressen verließen das eigene Netz (On-Premise),
- * relative Pfade kennt der Viewer nicht als abrufbare Datei. Stattdessen ein beschrifteter Platzhalter.
- */
-const MarkdownImage: React.FC<{ alt: string; src: string; theme: string }> = ({ alt, src, theme }) => {
-  const label = alt || src.split('/').pop() || src;
-  return (
-    <span
-      role="img"
-      aria-label={label}
-      title={src}
-      className={cn(
-        "inline-flex items-center gap-1 px-1.5 py-0.5 mx-0.5 rounded border align-middle text-xs",
-        theme === 'dark' ? "border-ds-zinc-700 bg-ds-zinc-900 text-ds-zinc-300" : "border-ds-zinc-200 bg-ds-zinc-100 text-ds-zinc-650"
-      )}
-    >
-      <ImageIcon aria-hidden="true" className="w-3 h-3 shrink-0" />
-      {label}
-    </span>
-  );
 };
 
 // Bild oder Link (eine Klammerebene im Linktext, damit [![Badge](bild)](ziel) passt), <Autolink> oder nackte URL.

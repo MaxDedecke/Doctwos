@@ -72,6 +72,7 @@ from core.projects import (
 from core.tracing import get_trace_id
 from services import document_filters
 from services.job_control import send_tracked_task
+from services.raw_media import raw_inline_headers, raw_media_type
 from services.source_file_text import indexed_text, read_source_text
 from services.web_documents import is_web_source
 
@@ -660,15 +661,7 @@ def get_knowledge_source_raw(
         raise HTTPException(status_code=404, detail="Datei existiert nicht auf dem Server")
 
     ext = os.path.splitext(file_path)[1].lower()
-    media_types = {
-        ".pdf": "application/pdf",
-        ".png": "image/png",
-        ".jpg": "image/jpeg",
-        ".jpeg": "image/jpeg",
-        ".txt": "text/plain",
-        ".md": "text/markdown",
-    }
-    media_type = media_types.get(ext, "application/octet-stream")
+    media_type = raw_media_type(ext)
 
     if ext == ".pdf" and not download:
         try:
@@ -804,7 +797,7 @@ def get_knowledge_source_raw(
     if download:
         filename_to_use = os.path.basename(file_path) if path else db_source.name
         return FileResponse(file_path, media_type=media_type, filename=filename_to_use)
-    return FileResponse(file_path, media_type=media_type, headers={"Content-Disposition": "inline"})
+    return FileResponse(file_path, media_type=media_type, headers=raw_inline_headers(ext))
 
 
 # Wurzel, unterhalb der Ordnerquellen liegen dürfen (Mount WATCHED_FOLDER, siehe docker-compose.yml).

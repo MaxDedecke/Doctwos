@@ -223,3 +223,30 @@ def test_merged_pieces_of_one_line_become_that_line():
 
 def test_lines_without_chunk_stay_empty_so_numbers_do_not_shift():
     assert assemble_chunks([("eins", 1, 1), ("drei", 3, 3)]) == "eins\n\ndrei"
+
+
+def test_images_of_a_markdown_document_are_served_from_their_source(client, make_source):
+    """Die Dokumentansicht lädt relative Bilder eines Markdown-Dokuments über den Raw-Endpunkt seiner Quelle."""
+    source = make_source("Git", "repo")
+    images = make_source.repos / "wt" / f"ks_{source.id}" / "docs" / "bilder"
+    images.mkdir(parents=True)
+    (images / "ablauf.webp").write_bytes(b"RIFF\x00\x00\x00\x00WEBP")
+    (images / "ablauf.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+    )
+
+    webp = client.get(
+        f"/knowledge-sources/{source.id}/raw", params={"path": "docs/bilder/ablauf.webp"}
+    )
+    svg = client.get(
+        f"/knowledge-sources/{source.id}/raw", params={"path": "docs/bilder/ablauf.svg"}
+    )
+    outside = client.get(
+        f"/knowledge-sources/{source.id}/raw", params={"path": "docs/../../../etc/passwd"}
+    )
+
+    assert webp.status_code == 200 and webp.headers["content-type"] == "image/webp"
+    assert webp.headers["x-content-type-options"] == "nosniff"
+    assert svg.headers["content-type"].startswith("image/svg+xml")
+    assert "sandbox" in svg.headers["content-security-policy"]
+    assert outside.status_code in (400, 403, 404)
