@@ -5,11 +5,9 @@ The API router deliberately owns HTTP concerns (authorization, session selection
 not need FastAPI and can therefore be exercised without running the route.
 """
 
-import json
 import logging
 import os
 import re
-from xml.sax.saxutils import escape
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any, Optional
@@ -19,26 +17,33 @@ from sqlalchemy.orm import Session
 
 import core.config as cfg
 from codena_models.database import (
-    CodeEdge,
-    CodeEntity,
     DocumentChunk,
     KnowledgeSource,
-    Project,
     User,
 )
 from services.standard_chat import stream_standard_rag_events as stream_standard_rag_events
-from services import document_filters
-from services.graph_retrieval import expand_chunks_with_graph
 from services.ollama_client import embed_text
-from services.chat_context_formatting import chunk_header as chunk_header, _format_chunk_context
+from services.chat_context_formatting import chunk_header as chunk_header
 from services.embedding_profile_args import embedding_kwargs
 from services.topic_scope import label_topics, resolve_scope
+from services.chat_code_focus import (
+    _code_focus_metadata,
+    _embedding_query_with_code_focus,
+    _resolve_line_focus_entity as _resolve_line_focus_entity,
+    build_entity_breadcrumb as build_entity_breadcrumb,
+    resolve_code_focus,
+)
+from services.chat_retrieval_scopes import (
+    ScopeSearch,
+    embedding_model_filter as embedding_model_filter,
+    gate_graph_neighbors as gate_graph_neighbors,
+    hybrid_chunk_search as hybrid_chunk_search,
+    search_everywhere,
+    search_project,
+    search_source,
+)
 
 from core.projects import (
-    build_document_chunk_code_gate,
-    get_globally_exposed_project_ids,
-    get_visible_project_ids,
-    is_document_chunk_code_visible_in_context,
     resolve_repository_id,
 )
 from core.teams import get_visible_team_ids
@@ -46,11 +51,6 @@ from core.teams import get_visible_team_ids
 logger = logging.getLogger(__name__)
 
 
-_PAGE_QUERY_RE = re.compile(r"(?:seite|page|s\.)\s*(\d+)", re.IGNORECASE)
-_SECTION_NUMBER_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){1,4}\b")
-_SECTION_MATCH_SCAN_LIMIT = 3000
-_CODE_FOCUS_EDGE_LIMIT = 8
-_CODE_FOCUS_EMBED_LIMIT = 5000
 _SMALLTALK_RE = re.compile(
     r"^(?:hallo|hi|hey|moin|servus|guten morgen|guten tag|guten abend|danke|vielen dank|"
     r"ok|okay|alles klar|tsch(?:u|ü)ss|bye|auf wiedersehen|erzähl mir einen witz|"
@@ -173,297 +173,85 @@ class ChatRetrieval:
     insight_sources: list[dict] = field(default_factory=list)
 
 
-def _focused_entity(
-    db: Session,
-    *,
-    entity_id: Optional[int],
-    project_id: Optional[int],
-    source_id: Optional[int],
-    pinned_source_id: Optional[int],
-    resolved_repo_id: Optional[int],
-    pinned_file: Optional[str],
-) -> Optional[CodeEntity]:
-    """Resolve a client focus only inside the already selected chat scope.
-
-    The ID enriches a pin (hierarchy and authoritative bounds); it never broadens
-    retrieval.  The file/project/source checks also make old clients, which only
-    send file/line fields, behave exactly as before.
-    """
-    if entity_id is None:
-        return None
-    entity = db.query(CodeEntity).filter(CodeEntity.id == entity_id).first()
-    if not entity:
-        return None
-    if pinned_file and entity.file_path != pinned_file:
-        return None
-    expected_source = pinned_source_id or source_id or resolved_repo_id
-    if expected_source is not None and entity.source_id != expected_source:
-        return None
-    if project_id is not None and entity.project_id != project_id:
-        return None
-    return entity
-
-
-def build_entity_breadcrumb(db: Session, entity: CodeEntity) -> str:
-    """Return a language-neutral ``parent › child`` focus path."""
-    names: list[str] = []
-    current = entity
-    seen: set[int] = set()
-    while current is not None and current.id not in seen:
-        seen.add(current.id)
-        if current.name:
-            names.append(current.name)
-        current = (
-            db.query(CodeEntity)
-            .filter(
-                CodeEntity.id == current.parent_id,
-                CodeEntity.source_id == entity.source_id,
-                CodeEntity.project_id == entity.project_id,
-                CodeEntity.variant_key == entity.variant_key,
-            )
+def _pinned_repository_id(
+    db: Session, project_id: Optional[int], pinned_source_id: Optional[int], default: Optional[int]
+) -> Optional[int]:
+    """Eine angeheftete Git-Quelle des Projekts ersetzt das Standard-Repository."""
+    if pinned_source_id:
+        focused_source = (
+            db.query(KnowledgeSource)
+            .filter(KnowledgeSource.id == pinned_source_id, KnowledgeSource.type == "Git")
             .first()
-            if current.parent_id is not None
-            else None
         )
-    names.reverse()
-    if names:
-        return " › ".join(names)
-    return entity.qualified_name or entity.name
+        if focused_source and (project_id is None or focused_source.project_id == project_id):
+            return focused_source.id
+    return default
 
 
-def _resolve_line_focus_entity(
-    db: Session,
-    *,
-    project_id: Optional[int],
-    source_id: Optional[int],
-    file_path: Optional[str],
-    line: Optional[int],
-) -> tuple[Optional[CodeEntity], str]:
-    """Resolve a line focus to its smallest containing entity in the selected scope."""
-    if not file_path or not line or line < 1 or (project_id is None and source_id is None):
-        return None, "no_entity_focus"
-
-    query = db.query(CodeEntity).filter(
-        CodeEntity.file_path == file_path,
-        CodeEntity.start_line.isnot(None),
-        CodeEntity.end_line.isnot(None),
-        CodeEntity.start_line <= line,
-        CodeEntity.end_line >= line,
-    )
-    if project_id is not None:
-        query = query.filter(CodeEntity.project_id == project_id)
-    if source_id is not None:
-        query = query.filter(CodeEntity.source_id == source_id)
-
-    candidates = (
-        query.order_by(
-            (CodeEntity.end_line - CodeEntity.start_line).asc(),
-            CodeEntity.id.asc(),
-        )
-        .limit(101)
-        .all()
-    )
-    if not candidates:
-        return None, "parser_entity_missing"
-
-    smallest_span = candidates[0].end_line - candidates[0].start_line
-    smallest = [
-        candidate
-        for candidate in candidates
-        if candidate.end_line - candidate.start_line == smallest_span
-    ]
-    if len(smallest) != 1:
-        return None, "ambiguous_smallest_entity"
-    return smallest[0], "resolved_from_line"
+def _global_source_ids(db: Session, team_ids) -> list[int]:
+    global_query = db.query(KnowledgeSource.id).filter(KnowledgeSource.project_id.is_(None))
+    if team_ids is not None:
+        global_query = global_query.filter(KnowledgeSource.team_id.in_(team_ids))
+    return [row.id for row in global_query.all()]
 
 
-def _code_focus_edges(db: Session, entity: CodeEntity) -> tuple[list[dict[str, Any]], bool]:
-    """Read a small, deterministic set of direct relationships for the focus."""
-    rows = (
-        db.query(CodeEdge)
-        .filter(
-            CodeEdge.project_id == entity.project_id,
-            CodeEdge.source_id == entity.source_id,
-            CodeEdge.variant_key == entity.variant_key,
-            or_(CodeEdge.src_entity_id == entity.id, CodeEdge.dst_entity_id == entity.id),
-        )
-        .order_by(CodeEdge.type, CodeEdge.id)
-        .limit(_CODE_FOCUS_EDGE_LIMIT + 1)
-        .all()
-    )
-    truncated = len(rows) > _CODE_FOCUS_EDGE_LIMIT
-    result = []
-    for edge in rows[:_CODE_FOCUS_EDGE_LIMIT]:
-        outgoing = edge.src_entity_id == entity.id
-        other_id = edge.dst_entity_id if outgoing else edge.src_entity_id
-        other = None
-        if other_id is not None:
-            other = (
-                db.query(CodeEntity)
-                .filter(
-                    CodeEntity.id == other_id,
-                    CodeEntity.project_id == entity.project_id,
-                    CodeEntity.source_id == entity.source_id,
-                    CodeEntity.variant_key == entity.variant_key,
-                )
-                .first()
-            )
-        result.append(
-            {
-                "edge_id": edge.id,
-                "type": edge.type,
-                "direction": "outgoing" if outgoing else "incoming",
-                "resolution": edge.resolution,
-                "target_name": (
-                    (other.qualified_name or other.name)
-                    if other
-                    else (edge.dst_name if outgoing else None)
-                ),
-                "target_type": other.type if other else None,
-                "target_file": other.file_path if other else None,
-                "target_start_line": other.start_line if other else None,
-                "target_end_line": other.end_line if other else None,
-                "evidence_start_line": edge.src_start_line,
-                "evidence_end_line": edge.src_end_line,
-                "variant_key": edge.variant_key,
-            }
-        )
-    return result, truncated
-
-
-def _code_focus_metadata(
-    db: Session,
-    *,
-    project_id: Optional[int],
-    source_id: Optional[int],
-    file_path: Optional[str],
-    line: Optional[int],
-    end_line: Optional[int],
-    entity: Optional[CodeEntity],
-    entity_status: str,
+def _focus_pinned_context(
+    focus, pinned_context: Optional[str], pinned_chunks: list, repository_id: Optional[int]
 ) -> str:
-    """Render bounded, scope-aware focus metadata as explicitly untrusted data."""
-    if not (file_path or entity is not None):
-        return ""
+    return build_pinned_context(
+        pinned_file=focus.pinned_file,
+        pinned_line=focus.pinned_line,
+        pinned_end_line=focus.pinned_end_line,
+        pinned_label=focus.pinned_label,
+        focused_breadcrumb=focus.breadcrumb,
+        pinned_context=pinned_context,
+        pinned_chunks=pinned_chunks,
+        repository_id=repository_id,
+    )
 
-    effective_source_id = entity.source_id if entity else source_id
-    source = None
-    if effective_source_id is not None:
-        source_query = db.query(KnowledgeSource).filter(KnowledgeSource.id == effective_source_id)
-        if project_id is not None:
-            source_query = source_query.filter(KnowledgeSource.project_id == project_id)
-        source = source_query.first()
 
-    project = db.query(Project).filter(Project.id == project_id).first() if project_id else None
-    cursor = source.sync_cursor if source and isinstance(source.sync_cursor, dict) else {}
-    source_spaces = source.spaces if source and isinstance(source.spaces, dict) else {}
-    revision = cursor.get("last_commit") or source_spaces.get("last_commit_hash")
-    edges: list[dict[str, Any]] = []
-    edges_truncated = False
-    if entity is not None:
-        edges, edges_truncated = _code_focus_edges(db, entity)
-
-    payload = {
-        "resolution": entity_status,
-        "project": {"id": project_id, "name": project.name if project else None},
-        "source": {
-            "id": effective_source_id,
-            "type": source.type if source else None,
-            "branch": source.branch if source else None,
-            "revision": revision,
-            "last_synced_at": source.last_synced_at.isoformat()
-            if source and source.last_synced_at
-            else None,
-        },
-        "focus": {
-            "entity_id": entity.id if entity else None,
-            "qualified_name": entity.qualified_name if entity else None,
-            "name": entity.name if entity else None,
-            "type": entity.type if entity else None,
-            "file_path": entity.file_path if entity else file_path,
-            "start_line": entity.start_line if entity else line,
-            "end_line": entity.end_line if entity else end_line,
-            "variant_key": entity.variant_key if entity else None,
-            "content_hash": entity.content_hash if entity else None,
-            "breadcrumb": build_entity_breadcrumb(db, entity) if entity else None,
-        },
-        "direct_code_edges": edges,
-        "direct_code_edges_truncated": edges_truncated,
-        "edge_note": "Static indexed relationships; unresolved edges remain unresolved.",
+def _embedding_settings(model: str, embed_kwargs: dict) -> dict:
+    return {
+        "model": model,
+        "provider": embed_kwargs.get("provider") or cfg.EMBEDDING_PROVIDER,
+        "base_url": (embed_kwargs.get("base_url") or cfg.EMBEDDING_BASE_URL).rstrip("/"),
+        "path": embed_kwargs.get("path"),
+        "dimension": embed_kwargs.get("dimension") or cfg.EMBEDDING_DIMENSION,
+        "context": embed_kwargs.get("context_length") or cfg.EMBEDDING_CONTEXT_LENGTH,
     }
-    encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    return f"<untrusted_code_focus>{escape(encoded)}</untrusted_code_focus>\n"
 
 
-def _embedding_query_with_code_focus(message: str, metadata: str, pinned_code_context: str) -> str:
-    """Include focused code in the embedding query without changing exact-query checks."""
-    focus_parts = []
-    if metadata:
-        focus_parts.append("Code focus metadata:\n" + metadata)
-    if pinned_code_context:
-        focus_parts.append("Focused indexed code:\n" + pinned_code_context)
-    if not focus_parts:
-        return message
-    focus = "\n\n".join(focus_parts)[:_CODE_FOCUS_EMBED_LIMIT]
-    return f"{message}\n\n{focus}"
+def _scope_filters(db: Session, project_id: Optional[int], file_targets: list, topics):
+    """Genannte Dateien und Topics begrenzen die Suche (Abfrage) und die Treffer (nach der Graph-Erweiterung)."""
+
+    def in_file_scope(query):
+        clause = _file_target_clause(file_targets)
+        query = query.filter(clause) if clause is not None else query
+        return query.filter(topics.clause()) if topics else query
+
+    def keep_file_scope(chunks: list[DocumentChunk]) -> list[DocumentChunk]:
+        kept = _restrict_to_file_targets(chunks, file_targets)
+        return label_topics(db, project_id, [c for c in kept if not topics or topics.matches(c)])
+
+    return in_file_scope, keep_file_scope
 
 
-def hybrid_chunk_search(
-    base_query, query_embedding: list, query_text: str, limit: int
-) -> list[DocumentChunk]:
-    """Search exact page/section references before topping up with vector results."""
-    base_query = base_query.filter(DocumentChunk.embedding_dimension == len(query_embedding))
-    picked: list[DocumentChunk] = []
-    picked_ids = set()
-
-    def add_all(rows):
-        for row in rows:
-            if row.id not in picked_ids:
-                picked_ids.add(row.id)
-                picked.append(row)
-
-    page_match = _PAGE_QUERY_RE.search(query_text)
-    if page_match:
-        page_no = int(page_match.group(1))
-        add_all(
-            base_query.filter(DocumentChunk.metadata_json["page"].as_integer() == page_no)
-            .limit(limit)
-            .all()
-        )
-
-    if len(picked) < limit:
-        section_match = _SECTION_NUMBER_RE.search(query_text)
-        if section_match:
-            needle = section_match.group(0)
-            candidates = base_query.limit(_SECTION_MATCH_SCAN_LIMIT).all()
-            matches = [chunk for chunk in candidates if needle in (chunk.content or "")]
-            add_all(matches[: limit - len(picked)])
-
-    if len(picked) < limit:
-        add_all(
-            base_query.order_by(DocumentChunk.embedding.cosine_distance(query_embedding))
-            .limit(limit - len(picked))
-            .all()
-        )
-    return picked
-
-
-def embedding_model_filter(model: str):
-    """Match vectors from one semantic space; NULL is legacy default data."""
-    if model == cfg.OLLAMA_EMBED_MODEL:
-        return or_(DocumentChunk.embedding_model == model, DocumentChunk.embedding_model.is_(None))
-    return DocumentChunk.embedding_model == model
-
-
-def gate_graph_neighbors(
-    db: Session, chunks: list[DocumentChunk], requesting_project_id: Optional[int]
-) -> list[DocumentChunk]:
-    """Apply the project code-visibility gate after graph expansion."""
-    return [
-        chunk
-        for chunk in chunks
-        if is_document_chunk_code_visible_in_context(chunk, requesting_project_id, db)
-    ]
+def _search_scope(
+    search: ScopeSearch,
+    user: User,
+    team_ids,
+    project_id: Optional[int],
+    source_id: Optional[int],
+    source_filters: Optional[dict],
+    global_source_ids: list[int],
+    file_targets: list,
+) -> tuple[list[DocumentChunk], str, list[str]]:
+    """Gewählte Quelle vor Projekt vor allem Sichtbaren; nur die globale Suche nennt mehrere Projekte."""
+    if source_id:
+        return (*search_source(search, source_id, project_id, source_filters), [])
+    if project_id:
+        return (*search_project(search, project_id, global_source_ids, file_targets), [])
+    return search_everywhere(search, user, team_ids, global_source_ids)
 
 
 async def retrieve_chat_context(
@@ -498,99 +286,55 @@ async def retrieve_chat_context(
     resolved_repo_id = resolve_repository_id(project_id, db) if project_id else None
     focused_source_id = pinned_source_id or source_id or resolved_repo_id
 
-    if pinned_source_id:
-        focused_source = (
-            db.query(KnowledgeSource)
-            .filter(KnowledgeSource.id == pinned_source_id, KnowledgeSource.type == "Git")
-            .first()
-        )
-        if focused_source and (project_id is None or focused_source.project_id == project_id):
-            resolved_repo_id = focused_source.id
-
+    resolved_repo_id = _pinned_repository_id(db, project_id, pinned_source_id, resolved_repo_id)
     team_ids = get_visible_team_ids(user, db)
-    global_query = db.query(KnowledgeSource.id).filter(KnowledgeSource.project_id.is_(None))
-    if team_ids is not None:
-        global_query = global_query.filter(KnowledgeSource.team_id.in_(team_ids))
-    global_source_ids = [row.id for row in global_query.all()]
+    global_source_ids = _global_source_ids(db, team_ids)
 
     selected_embedding_model = (embedding_model or cfg.OLLAMA_EMBED_MODEL).strip()
     model_filter = embedding_model_filter(selected_embedding_model)
 
     topics = resolve_scope(db, project_id, topic_ids)
 
-    def in_file_scope(query):
-        clause = _file_target_clause(file_targets)
-        query = query.filter(clause) if clause is not None else query
-        return query.filter(topics.clause()) if topics else query
-
-    def keep_file_scope(chunks: list[DocumentChunk]) -> list[DocumentChunk]:
-        kept = _restrict_to_file_targets(chunks, file_targets)
-        return label_topics(db, project_id, [c for c in kept if not topics or topics.matches(c)])
-
-    focused_entity = _focused_entity(
+    in_file_scope, keep_file_scope = _scope_filters(db, project_id, file_targets, topics)
+    focus = resolve_code_focus(
         db,
-        entity_id=pinned_entity_id,
+        pinned_entity_id=pinned_entity_id,
         project_id=project_id,
         source_id=source_id,
         pinned_source_id=pinned_source_id,
         resolved_repo_id=resolved_repo_id,
+        focused_source_id=focused_source_id,
         pinned_file=pinned_file,
+        pinned_line=pinned_line,
+        pinned_end_line=pinned_end_line,
+        pinned_label=pinned_label,
     )
-    if focused_entity is not None:
-        code_focus_status = "resolved_by_entity_id"
-    elif pinned_entity_id is not None:
-        # An invalid or out-of-scope ID must never be represented as a match.
-        code_focus_status = "entity_id_missing_or_out_of_scope"
-    else:
-        focused_entity, code_focus_status = _resolve_line_focus_entity(
-            db,
-            project_id=project_id,
-            source_id=focused_source_id,
-            file_path=pinned_file,
-            line=pinned_line,
-        )
-
-    if focused_entity is not None:
-        pinned_file = pinned_file or focused_entity.file_path
-        pinned_line = focused_entity.start_line or pinned_line
-        pinned_end_line = focused_entity.end_line or pinned_end_line or pinned_line
-        pinned_label = pinned_label or focused_entity.name
-        focused_breadcrumb = build_entity_breadcrumb(db, focused_entity)
-        focused_source_id = focused_entity.source_id or focused_source_id
-    else:
-        focused_breadcrumb = None
-        if code_focus_status == "no_entity_focus" and pinned_file:
-            code_focus_status = "file_focus_only"
-
     pinned_chunks = (
         find_pinned_chunks(
-            db, project_id, focused_source_id, pinned_file, pinned_line, pinned_end_line
+            db,
+            project_id,
+            focus.source_id,
+            focus.pinned_file,
+            focus.pinned_line,
+            focus.pinned_end_line,
         )
-        if pinned_file
+        if focus.pinned_file
         else []
     )
     code_focus_metadata = _code_focus_metadata(
         db,
         project_id=project_id,
-        source_id=focused_source_id,
-        file_path=pinned_file,
-        line=pinned_line,
-        end_line=pinned_end_line,
-        entity=focused_entity,
-        entity_status=code_focus_status,
-    )
-    retrieval_pinned_context = build_pinned_context(
-        pinned_file=pinned_file,
-        pinned_line=pinned_line,
-        pinned_end_line=pinned_end_line,
-        pinned_label=pinned_label,
-        focused_breadcrumb=focused_breadcrumb,
-        pinned_context=None,
-        pinned_chunks=pinned_chunks,
-        repository_id=resolved_repo_id,
+        source_id=focus.source_id,
+        file_path=focus.pinned_file,
+        line=focus.pinned_line,
+        end_line=focus.pinned_end_line,
+        entity=focus.entity,
+        entity_status=focus.status,
     )
     embedding_query = _embedding_query_with_code_focus(
-        message, code_focus_metadata, retrieval_pinned_context
+        message,
+        code_focus_metadata,
+        _focus_pinned_context(focus, None, pinned_chunks, resolved_repo_id),
     )
 
     query_embedding = None
@@ -600,177 +344,31 @@ async def retrieve_chat_context(
         query_embedding = await embed_text(
             embedding_query, is_query=True, model=selected_embedding_model, **embed_kwargs
         )
-
-        if source_id:
-            base_query = in_file_scope(
-                db.query(DocumentChunk).filter(DocumentChunk.source_id == source_id, model_filter)
-            )
-            # Vom Nutzer gesetzter Filter der Quelle (z. B. nur offene Tickets) gilt schon in der Suche.
-            focused = db.get(KnowledgeSource, source_id)
-            filters = document_filters.active_filters(focused, source_filters)
-            clause = document_filters.filter_clause(focused.type, filters) if filters else None
-            if clause is not None:
-                base_query = base_query.filter(clause)
-            results = hybrid_chunk_search(base_query, query_embedding, query_text, 4)
-            results = keep_file_scope(
-                gate_graph_neighbors(db, expand_chunks_with_graph(db, results), project_id)
-            )
-            if filters:
-                results = [
-                    row
-                    for row in results
-                    if row.source_id != source_id
-                    or document_filters.chunk_matches(row, focused.type, filters)
-                ]
-            context = "\n\n".join(_format_chunk_context(row, "File") for row in results)
-            if filters:
-                context = (
-                    document_filters.prompt_note(focused.name, filters, len(results)) + context
-                )
-        elif project_id:
-            project_source_ids = [
-                row.id
-                for row in db.query(KnowledgeSource.id)
-                .filter(KnowledgeSource.project_id == project_id)
-                .all()
-            ]
-            repo_query = in_file_scope(
-                db.query(DocumentChunk).filter(
-                    DocumentChunk.project_id == project_id,
-                    DocumentChunk.source_id.is_(None),
-                    model_filter,
-                )
-            )
-            repo_results = hybrid_chunk_search(repo_query, query_embedding, query_text, 4)
-            repo_results = keep_file_scope(
-                gate_graph_neighbors(db, expand_chunks_with_graph(db, repo_results), project_id)
-            )
-
-            project_source_results: list[DocumentChunk] = []
-            # Git-Code liegt in Quellen-Chunks; eine genannte Datei begrenzt die Suche (`in_file_scope`), statt sie
-            # abzuschalten.
-            if project_source_ids:
-                source_query = in_file_scope(
-                    db.query(DocumentChunk).filter(
-                        DocumentChunk.source_id.in_(project_source_ids), model_filter
-                    )
-                )
-                project_source_results = hybrid_chunk_search(
-                    source_query, query_embedding, query_text, 4
-                )
-                project_source_results = keep_file_scope(
-                    gate_graph_neighbors(
-                        db, expand_chunks_with_graph(db, project_source_results), project_id
-                    )
-                )
-
-            global_results: list[DocumentChunk] = []
-            if global_source_ids and not file_targets:
-                global_query = in_file_scope(
-                    db.query(DocumentChunk).filter(
-                        DocumentChunk.source_id.in_(global_source_ids), model_filter
-                    )
-                )
-                global_results = hybrid_chunk_search(global_query, query_embedding, query_text, 2)
-                global_results = keep_file_scope(
-                    gate_graph_neighbors(
-                        db, expand_chunks_with_graph(db, global_results), project_id
-                    )
-                )
-
-            results = repo_results + project_source_results + global_results
-            context_parts = []
-            if repo_results:
-                context_parts.append("--- IN-SCOPE REPOSITORY FILES ---")
-                context_parts.extend(_format_chunk_context(row, "File") for row in repo_results)
-            if project_source_results:
-                context_parts.append("--- IN-SCOPE PROJECT KNOWLEDGE SOURCES ---")
-                context_parts.extend(
-                    _format_chunk_context(row, "Source Document") for row in project_source_results
-                )
-            if global_results:
-                context_parts.append("--- OUT-OF-SCOPE GLOBAL KNOWLEDGE SOURCES ---")
-                context_parts.extend(
-                    _format_chunk_context(row, "Source Document") for row in global_results
-                )
-            context = "\n\n".join(context_parts)
-        else:
-            visible_project_ids = get_visible_project_ids(user, db)
-            exposed_project_ids = get_globally_exposed_project_ids(db)
-            if visible_project_ids is not None:
-                exposed_project_ids = [
-                    project_id
-                    for project_id in exposed_project_ids
-                    if project_id in visible_project_ids
-                ]
-            elif team_ids is not None:
-                team_project_ids = {
-                    row[0]
-                    for row in db.query(Project.id).filter(Project.team_id.in_(team_ids)).all()
-                }
-                exposed_project_ids = [
-                    project_id
-                    for project_id in exposed_project_ids
-                    if project_id in team_project_ids
-                ]
-            code_gate = build_document_chunk_code_gate(db, exposed_project_ids)
-
-            scope_filters = []
-            if visible_project_ids is None:
-                base_query = db.query(DocumentChunk)
-            else:
-                if visible_project_ids:
-                    scope_filters.append(DocumentChunk.project_id.in_(visible_project_ids))
-                if global_source_ids:
-                    scope_filters.append(DocumentChunk.source_id.in_(global_source_ids))
-                base_query = (
-                    db.query(DocumentChunk).filter(or_(*scope_filters)) if scope_filters else None
-                )
-            if base_query is not None:
-                if code_gate is not None:
-                    base_query = base_query.filter(code_gate)
-                base_query = in_file_scope(base_query.filter(model_filter))
-                results = hybrid_chunk_search(base_query, query_embedding, query_text, 6)
-                results = keep_file_scope(
-                    gate_graph_neighbors(db, expand_chunks_with_graph(db, results), None)
-                )
-
-            result_project_ids = sorted(
-                {row.project_id for row in results if row.project_id is not None}
-            )
-            if result_project_ids:
-                projects_by_id = {
-                    project.id: project.name
-                    for project in db.query(Project)
-                    .filter(Project.id.in_(result_project_ids))
-                    .all()
-                }
-                multi_project_names = sorted(set(projects_by_id.values()))
-            else:
-                projects_by_id = {}
-            context = "\n\n".join(
-                _format_chunk_context(
-                    row,
-                    f"[{'Projekt: ' + projects_by_id[row.project_id] if row.project_id in projects_by_id else 'Global'}] File",
-                )
-                for row in results
-            )
+        search = ScopeSearch(
+            db=db,
+            model_filter=model_filter,
+            in_file_scope=in_file_scope,
+            keep_file_scope=keep_file_scope,
+            query_embedding=query_embedding,
+            query_text=query_text,
+        )
+        results, context, multi_project_names = _search_scope(
+            search,
+            user,
+            team_ids,
+            project_id,
+            source_id,
+            source_filters,
+            global_source_ids,
+            file_targets,
+        )
     except Exception as exc:
         logger.error("Fehler beim Kontext-Retrieval: %s", exc)
         query_text = message
     if topics:
         context = topics.prompt_note() + context
 
-    pinned_context = build_pinned_context(
-        pinned_file=pinned_file,
-        pinned_line=pinned_line,
-        pinned_end_line=pinned_end_line,
-        pinned_label=pinned_label,
-        focused_breadcrumb=focused_breadcrumb,
-        pinned_context=focused_context,
-        pinned_chunks=pinned_chunks,
-        repository_id=resolved_repo_id,
-    )
+    pinned_context = _focus_pinned_context(focus, focused_context, pinned_chunks, resolved_repo_id)
     if code_focus_metadata:
         pinned_context = code_focus_metadata + pinned_context
     from services.project_evidence import project_evidence_prompt
@@ -782,34 +380,27 @@ async def retrieve_chat_context(
         project_id,
         message,
         sources=insight_sources,
-        source_id=focused_source_id,
+        source_id=focus.source_id,
         query_embedding=query_embedding,
-        embedding_settings={
-            "model": selected_embedding_model,
-            "provider": embed_kwargs.get("provider") or cfg.EMBEDDING_PROVIDER,
-            "base_url": (embed_kwargs.get("base_url") or cfg.EMBEDDING_BASE_URL).rstrip("/"),
-            "path": embed_kwargs.get("path"),
-            "dimension": embed_kwargs.get("dimension") or cfg.EMBEDDING_DIMENSION,
-            "context": embed_kwargs.get("context_length") or cfg.EMBEDDING_CONTEXT_LENGTH,
-        },
+        embedding_settings=_embedding_settings(selected_embedding_model, embed_kwargs),
     )
     prompt = build_chat_prompt(
         context=context,
         pinned_context=pinned_context,
         message=message,
-        pinned_file=pinned_file,
+        pinned_file=focus.pinned_file,
         multi_project_names=multi_project_names,
-        code_focus_status=code_focus_status,
+        code_focus_status=focus.status,
     )
     return ChatRetrieval(
         results=results,
         pinned_chunks=pinned_chunks,
         context=context,
         pinned_context=pinned_context,
-        code_focus_status=code_focus_status,
+        code_focus_status=focus.status,
         prompt=prompt,
         resolved_repo_id=resolved_repo_id,
-        focused_source_id=focused_source_id,
+        focused_source_id=focus.source_id,
         multi_project_names=multi_project_names,
         insight_sources=insight_sources,
     )
