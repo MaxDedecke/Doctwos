@@ -26,6 +26,15 @@ import { Toast, type ToastState } from "@/components/Toast";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { SettingsProvider } from "@/components/settings/SettingsContext";
 import { useAiSettings } from '@/hooks/useAiSettings';
+import { useAuthSession } from '@/hooks/useAuthSession';
+import { useChatMode } from '@/hooks/useChatMode';
+import { useChatUrlSync } from '@/hooks/useChatUrlSync';
+import { useFileSelection } from '@/hooks/useFileSelection';
+import { useIdeLink } from '@/hooks/useIdeLink';
+import { useOpenCallFlow } from '@/hooks/useOpenCallFlow';
+import { useSearchResultNavigation } from '@/hooks/useSearchResultNavigation';
+import { useSettingsContextValue } from '@/hooks/useSettingsContextValue';
+import { applyAgentViewAction, type AgentViewActionOutcome } from '@/lib/agentViewActions';
 import { useChatController } from '@/hooks/useChatController';
 import { useChatSessions } from '@/hooks/useChatSessions';
 import { useDisplaySettings } from '@/hooks/useDisplaySettings';
@@ -57,63 +66,14 @@ function AppContent() {
   const { t } = useLanguage();
   const features = useFeatures();
 
-  // --- Authentication States ---
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isLoginInitialized, setIsLoginInitialized] = useState(false);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    // Session läuft über eine httpOnly-Cookie (lokale Anmeldung, siehe backend/api/auth.py)
-    api.getMe()
-      .then((res) => { setIsLoggedIn(true); setCurrentUser(res.data); })
-      .catch(() => setIsLoggedIn(false))
-      .finally(() => setIsLoginInitialized(true));
-
-  }, []);
-
-  // Session abgelaufen/ungültig (401 an irgendeinem Request): der axios-Interceptor
-  // in app/services/api.ts feuert dieses Event. Zurück auf die LoginView statt einer
-  // still fehlschlagenden, leeren UI. isLoginInitialized bleibt true, damit direkt
-  // die LoginView statt des Splash-Screens erscheint.
-  useEffect(() => {
-    const onUnauthorized = () => {
-      setIsLoggedIn(false);
-      setCurrentUser(null);
-    };
-    window.addEventListener('codena:unauthorized', onUnauthorized);
-    return () => window.removeEventListener('codena:unauthorized', onUnauthorized);
-  }, []);
-
-  const handleLogout = useCallback(async () => {
-    try {
-      await api.logout();
-    } catch (error) {
-      // Auch wenn der Logout-Request scheitert: lokal ausloggen, damit der Nutzer
-      // nicht in einer Sitzung festhängt, die er für beendet hält. Ohne dieses
-      // catch würde die Ablehnung als unhandled rejection weitergereicht, da
-      // der Aufrufer (Sidebar-Button) das zurückgegebene Promise nicht abwartet.
-      console.error('Logout request failed:', error);
-    } finally {
-      setIsLoggedIn(false);
-      setCurrentUser(null);
-    }
-  }, []);
+  const { isLoggedIn, isLoginInitialized, currentUser, handleLogout, handleAuthenticated } = useAuthSession();
 
   const [toast, setToast] = useState<ToastState | null>(null);
 
   // --- Settings & Design (Workspace Split) ---
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isOpenGraphDialogOpen, setIsOpenGraphDialogOpen] = useState(false);
-  const [chatMode, setChatMode] = useState<'normal' | 'evidence'>('normal');
-  useEffect(() => {
-    if (window.localStorage.getItem('codena-chat-mode') === 'evidence') {
-      queueMicrotask(() => setChatMode('evidence'));
-    }
-  }, []);
-  const changeChatMode = useCallback((mode: 'normal' | 'evidence') => {
-    setChatMode(mode);
-    window.localStorage.setItem('codena-chat-mode', mode);
-  }, []);
+  const { chatMode, changeChatMode } = useChatMode();
   const isEditorNavigatingRef = useRef(false);
   const aiSettings = useAiSettings({ isLoggedIn, t });
   const displaySettings = useDisplaySettings();
@@ -241,17 +201,6 @@ function AppContent() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const chatUuidParam = searchParams.get('chat');
-  const ideLink = searchParams.get('ide_project') && searchParams.get('ide_source')
-    ? {
-        projectId: Number(searchParams.get('ide_project')),
-        sourceId: Number(searchParams.get('ide_source')),
-        path: searchParams.get('ide_path') || '',
-        line: Number(searchParams.get('ide_line') || '1'),
-        variant: searchParams.get('ide_variant') || '',
-      }
-    : null;
-  const ideLinkKey = ideLink ? `${ideLink.projectId}:${ideLink.sourceId}:${ideLink.path}:${ideLink.line}:${ideLink.variant}` : null;
-  const openedIdeLinkRef = useRef<string | null>(null);
 
   // Source state and loading live in useKnowledgeSources.
 
@@ -259,61 +208,19 @@ function AppContent() {
 
   // Mobile-tab synchronization lives in useWorkspaceLayout.
 
-  // Initial connection check and repository loading
-  useEffect(() => {
-    // Monaco's harmless "Canceled" error is already suppressed globally by the
-    // capture-phase <script> in app/layout.tsx, which runs in <head> before
-    // this component ever mounts — a second copy of the same listeners here
-    // was dead weight (layout's stopImmediatePropagation() fires first).
-    (() => {
-
-    })();
-  }, []);
-
-  // Handle chat UUID from URL
-  useEffect(() => {
-    if (!isSessionsLoaded) return;
-
-    if (ignoreUrlSyncRef.current) {
-      const activeSession = sessions.find(s => s.id === activeSessionId);
-      if (!chatUuidParam || (activeSession && chatUuidParam === activeSession.uuid)) {
-        ignoreUrlSyncRef.current = false;
-      }
-      return;
-    }
-
-    if (chatUuidParam) {
-      const session = sessions.find(s => s.uuid === chatUuidParam);
-      if (session) {
-        if (session.id !== activeSessionId) {
-          handleSessionSelectRef.current(session);
-        }
-      } else {
-        // Fetch shared session by UUID from backend (for other users accessing the shared link)
-        api.getChatSessionByUuid(chatUuidParam)
-          .then(res => {
-            const fetchedSession = res.data;
-            if (fetchedSession) {
-              setSessions(prev => {
-                if (!prev.some(s => s.id === fetchedSession.id)) {
-                  return [fetchedSession, ...prev];
-                }
-                return prev;
-              });
-              handleSessionSelectRef.current(fetchedSession);
-            }
-          })
-          .catch(err => {
-            console.error("Shared session fetch failed:", err);
-            // Clear invalid chat UUID from URL
-            const params = new URLSearchParams(window.location.search);
-            params.delete('chat');
-            router.push(`${pathname}?${params.toString()}`);
-            showToast(t('page.toast.sharedChatNotFound'), "error", err);
-          });
-      }
-    }
-  }, [chatUuidParam, sessions, activeSessionId, isSessionsLoaded, pathname, router, t, setSessions, showToast]);
+  useChatUrlSync({
+    chatUuidParam,
+    sessions,
+    setSessions,
+    activeSessionId,
+    isSessionsLoaded,
+    ignoreUrlSyncRef,
+    handleSessionSelectRef,
+    pathname,
+    router,
+    t,
+    showToast,
+  });
 
   // Resets just the chat/session identity — used internally whenever the app
   // auto-starts a fresh conversation as a side effect of something else (switching
@@ -382,181 +289,28 @@ function AppContent() {
   // Eine geladene Sitzung bringt ihr Projekt mit; ihr Chat bleibt.
   const selectSessionProject = useCallback((project: ProjectChoice) => changeProject(project, { chat: 'keep' }), [changeProject]);
 
-  useEffect(() => {
-    if (!isLoggedIn || !ideLink || !ideLinkKey || projects.length === 0 || openedIdeLinkRef.current === ideLinkKey) return;
-    openedIdeLinkRef.current = ideLinkKey;
-    const project = projects.find(item => item.id === ideLink.projectId);
-    if (!project || !Number.isSafeInteger(ideLink.sourceId) || ideLink.sourceId <= 0 ||
-        !Number.isSafeInteger(ideLink.line) || ideLink.line <= 0 || !ideLink.path) {
-      // Der Effekt darf den Toast-State nicht synchron setzen (Render-Kaskade).
-      queueMicrotask(() => showToast('IDE-Link ist ungültig oder das Projekt ist nicht zugänglich.', 'error'));
-      return;
-    }
-    let cancelled = false;
-    void (async () => {
-      try {
-        if (project.url && project.status !== 'completed') {
-          showToast('Das Projekt ist noch nicht fertig indiziert.', 'warning');
-          return;
-        }
-        const response = await api.getProjectEntities(project.id, ideLink.path);
-        if (cancelled) return;
-        const candidates = response.data.filter(entity =>
-          entity.source_id === ideLink.sourceId && entity.file_path === ideLink.path &&
-          (!ideLink.variant || entity.variant_key === ideLink.variant) &&
-          entity.start_line != null && entity.start_line <= ideLink.line &&
-          (entity.end_line ?? entity.start_line) >= ideLink.line);
-        const entity = candidates.sort((a, b) =>
-          ((a.end_line ?? a.start_line ?? 0) - (a.start_line ?? 0)) -
-          ((b.end_line ?? b.start_line ?? 0) - (b.start_line ?? 0)))[0] ??
-          response.data.find(item => item.source_id === ideLink.sourceId && item.file_path === ideLink.path &&
-            (!ideLink.variant || item.variant_key === ideLink.variant));
-        if (!entity) {
-          showToast('Die Datei aus dem IDE-Link ist in diesem Projekt nicht indiziert.', 'error');
-          return;
-        }
-        await selectProject(project);
-        if (cancelled) return;
-        setSelectedFile(ideLink.path);
-        setSelectedLine(ideLink.line);
-        setSelectedEntity(entity);
-        const encodedPath = encodeURIComponent(ideLink.path).replace(/[!'()*]/g, character =>
-          `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
-        const graphNeighborhood = {
-          focus_id: `file:${project.id}:${ideLink.sourceId}:${encodedPath}`,
-          focus_label: ideLink.path,
-          direction: 'both' as const,
-          hops: 1 as const,
-          limit: 150,
-          relationships: ['code_dependency', 'documented', 'manual'] as Array<'code_dependency' | 'documented' | 'manual'>,
-        };
-        setPanelConfigs(['graph']);
-        setPanelSelections([{ selectedFile: ideLink.path, selectedDoc: null, selectedEntity: entity,
-          selectedLine: ideLink.line, graphNeighborhood }]);
-        setActiveRightTab('graph');
-        setActiveMobileTab('graph');
-      } catch (error) {
-        if (!cancelled) showToast('IDE-Link konnte nicht geöffnet werden.', 'error', error);
-      }
-    })();
-    return () => { cancelled = true; };
-  // The URL key is the navigation boundary; state setters do not change its target.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ideLinkKey, isLoggedIn, projects]);
+  useIdeLink({
+    searchParams,
+    isLoggedIn,
+    projects,
+    showToast,
+    selectProject,
+    setSelectedFile,
+    setSelectedLine,
+    setSelectedEntity,
+    setPanelConfigs,
+    setPanelSelections,
+    setActiveRightTab,
+    setActiveMobileTab,
+  });
 
   const agentViewActionHandlerRef = useRef<(
     action: AgentViewAction,
     flow?: CallFlowData,
-  ) => Exclude<AgentViewActionStatus, 'requested'>>((_action, _flow) => 'rejected');
+  ) => AgentViewActionOutcome>((_action, _flow) => 'rejected');
   useLayoutEffect(() => {
-    agentViewActionHandlerRef.current = (action, flow) => {
-      if (action.project_id !== null && (!selectedProject || Number(selectedProject.id) !== action.project_id)) return 'rejected';
-      if (action.project_id === null && action.view !== 'document') return 'rejected';
-      if (action.view === 'graph') {
-        if (!(action.target.focus_id.startsWith('file:') || action.target.focus_id.startsWith('doc:'))) return 'rejected';
-        const selection: PanelSelection = {
-          selectedFile: null,
-          selectedDoc: null,
-          selectedEntity: null,
-          selectedLine: null,
-          customCallFlow: null,
-          graphNeighborhood: action.target,
-        };
-        const liveGraphIndex = panelConfigs.findIndex((type, index) => type === 'graph' && !panelFrozen[index]);
-        if (liveGraphIndex !== -1) {
-          setPanelSelections(previous => {
-            const next = [...previous];
-            next[liveGraphIndex] = { ...next[liveGraphIndex], ...selection };
-            return next;
-          });
-          return 'updated';
-        }
-        if (panelConfigs.length >= 4) return 'no_space';
-        return addPanel('graph', selection) ? 'opened' : 'no_space';
-      }
-      if (action.view === 'callgraph') {
-        if (!flow || flow.root.id !== action.target.entity_id) return 'rejected';
-        let graphFlow = flow;
-        if (action.target.focus_entity_id !== undefined || action.target.highlighted_edge_id !== undefined) {
-          const focusId = action.target.focus_entity_id;
-          const edgeId = action.target.highlighted_edge_id;
-          const edge = flow.edges.find(candidate => candidate.id === edgeId);
-          const focusNode = flow.nodes.find(candidate => candidate.id === focusId);
-          if (
-            focusId === undefined || edgeId === undefined || !focusNode ||
-            edge?.resolution !== 'resolved' || edge.target !== focusId ||
-            !flow.nodes.some(candidate => candidate.id === edge.source)
-          ) return 'rejected';
-          graphFlow = { ...flow, focus_entity_id: focusId, highlighted_edge_id: edgeId };
-        }
-        const liveGraphIndex = panelConfigs.findIndex((type, index) => type === 'callgraph' && !panelFrozen[index]);
-        const entity = flow.root as unknown as CodeEntity;
-
-        if (liveGraphIndex !== -1) {
-          setPanelSelections(previous => {
-            const next = [...previous];
-            next[liveGraphIndex] = { ...next[liveGraphIndex], selectedEntity: entity, customCallFlow: graphFlow };
-            return next;
-          });
-          return 'updated';
-        }
-
-        if (panelConfigs.length >= 4) return 'no_space';
-        return addPanel('callgraph', { selectedEntity: entity, customCallFlow: graphFlow }) ? 'opened' : 'no_space';
-      }
-      if (action.view === 'document') {
-        const sourceType = action.target.source_type?.toLowerCase() || '';
-        const document = {
-          id: action.target.source_id,
-          name: action.target.file_path,
-          url: action.target.url || undefined,
-          type: action.target.source_type || undefined,
-          chunkId: action.target.chunk_id,
-          excerpt: action.target.excerpt,
-          page: action.target.page,
-          section: action.target.section,
-          indexedExcerpt: sourceType === 'confluence' || sourceType === 'jira',
-        };
-        const selection = {
-          selectedFile: null,
-          selectedDoc: document,
-          selectedEntity: null,
-          selectedLine: null,
-          customCallFlow: null,
-        };
-        const liveDocIndex = panelConfigs.findIndex((type, index) => type === 'doc' && !panelFrozen[index]);
-        if (liveDocIndex !== -1) {
-          setPanelSelections(previous => {
-            const next = [...previous];
-            next[liveDocIndex] = { ...next[liveDocIndex], ...selection };
-            return next;
-          });
-          return 'updated';
-        }
-        if (panelConfigs.length >= 4) return 'no_space';
-        return addPanel('doc', selection) ? 'opened' : 'no_space';
-      }
-      if (action.view === 'walkthrough') return 'rejected';
-
-      const liveCodeIndex = panelConfigs.findIndex((type, index) => type === 'code' && !panelFrozen[index]);
-      const selection = {
-        selectedFile: action.target.file_path,
-        selectedDoc: null,
-        selectedEntity: null,
-        selectedLine: action.target.start_line,
-        customCallFlow: null,
-      };
-      if (liveCodeIndex !== -1) {
-        setPanelSelections(previous => {
-          const next = [...previous];
-          next[liveCodeIndex] = { ...next[liveCodeIndex], ...selection };
-          return next;
-        });
-        return 'updated';
-      }
-      if (panelConfigs.length >= 4) return 'no_space';
-      return addPanel('code', selection) ? 'opened' : 'no_space';
-    };
+    agentViewActionHandlerRef.current = (action, flow) =>
+      applyAgentViewAction(action, flow, { selectedProject, panelConfigs, panelFrozen, setPanelSelections, addPanel });
   }, [addPanel, panelConfigs, panelFrozen, selectedProject, setPanelSelections]);
   const handleOpenAgentViewAction = useCallback((action: AgentViewAction, flow?: CallFlowData) => {
     const outcome = agentViewActionHandlerRef.current(action, flow);
@@ -616,133 +370,33 @@ function AppContent() {
 
   // File-reference loading lives in useKnowledgeSources.
 
-  const handleFileSelect = useCallback(async (path: string | null, line: number | null = null, sourceId: string | number | null = null, projectOverride: Project | null = null) => {
-    if (!path) return;
-    // Chunks einer Datei liegen unter "<pfad>#<suffix>" — für die Dateiauswahl
-    // zählt nur der Pfad davor.
-    const cleanPath = path && path.includes('#') ? path.split('#')[0] : path;
-
-    const project = projectOverride || selectedProject;
-    if (!isEditorNavigatingRef.current) {
-      setFileNavStack([]);
-      setIsEditorMaximized(false);
-    }
-    isEditorNavigatingRef.current = false;
-    setActiveMobileTab('editor');
-    setIsReferencesDropdownOpen(false); // Close dropdown when opening a new file
-    if (!line) {
-      setSelectedEntity(null);
-    }
-
-    // Ensure we are in a session compatible with the selected project.
-    // If the active session belongs to a different project than our current focus, start a new chat.
-    const activeSession = sessions.find(s => s.id === activeSessionId);
-    if (activeSessionId && activeSession && project && activeSession.project_id !== project.id) {
-      resetChatSession();
-    }
-
-    const { isDoc, isWebOrigin, resolvedSourceId } = resolveReferenceTarget(cleanPath, sourceId, connectedSources);
-
-    // ensureLivePanelType statt ensurePanelType: ein eingefrorenes Panel des
-    // Zieltyps zeigt diese Auswahl nicht an (D-1), taugt hier also nicht als
-    // "ist schon da". Der Rückgabewert meldet die Panel-Obergrenze (D-2).
-    let hasPanelForSelection = true;
-    if (resolvedSourceId && (isWebOrigin || isDoc)) {
-      if (isWebOrigin) {
-        const webSourceType = connectedSources.find(source => String(source.id) === String(resolvedSourceId))?.type;
-        setSelectedDoc({ id: resolvedSourceId, name: cleanPath, isWebOrigin: true, url: cleanPath, type: webSourceType, startLine: line });
-        setSelectedFile(null);
-        setSelectedLine(null);
-        setActiveRightTab('weborigin');
-        hasPanelForSelection = ensureLivePanelType('webview');
-      } else {
-        setSelectedDoc({ id: resolvedSourceId, name: cleanPath });
-        setSelectedFile(null);
-        setSelectedLine(null);
-        setActiveRightTab('doc');
-        hasPanelForSelection = ensureLivePanelType('doc');
-      }
-    } else {
-      setSelectedFile(cleanPath);
-      setSelectedDoc(resolvedSourceId ? { id: resolvedSourceId, name: cleanPath } : null);
-      setSelectedLine(line);
-      setActiveRightTab('code');
-      hasPanelForSelection = ensureLivePanelType('code');
-    }
-    if (!hasPanelForSelection) showToast(t('page.toast.noPanelSpace'), "error");
-    // Nur die zuletzt angeforderte Datei setzt ihren Inhalt; ein Projektwechsel entwertet alle.
-    const isCurrent = fileContentGate.begin();
-    try {
-      setIsLoadingFile(true);
-      setFileContent("");
-      let content = "";
-      if (resolvedSourceId) {
-        if (isWebOrigin) {
-          // Die Webansicht lädt den Eintrag selbst, passend zu ihrem Panel.
-          setFileContentFormat("html");
-        } else {
-          const res = await api.getKnowledgeSourceContent(resolvedSourceId, cleanPath);
-          if (!isCurrent()) return;
-          content = res.data.content;
-          setFileContentFormat(res.data.format || (cleanPath.endsWith(".md") ? "markdown" : "text"));
-          showToast(t('page.toast.documentLoaded', { name: cleanPath.split('/').pop() || t('page.fallbackContent') }), "success");
-        }
-      } else {
-        // project.repo_id ist die KnowledgeSource-id der Git-Quelle (siehe
-        // serialize_project in backend/api/serializers.py) -- es gibt keinen
-        // eigenen "/repositories/.../file-content"-Endpunkt, der Git-Worktree
-        // wird über den Knowledge-Source-Content-Endpunkt gelesen (siehe
-        // get_knowledge_source_content in backend/api/knowledge_sources.py).
-        if (!project?.repo_id) throw new Error('No source selected for file content');
-        const res = await api.getKnowledgeSourceContent(project.repo_id, cleanPath);
-        if (!isCurrent()) return;
-        content = res.data.content;
-        setFileContentFormat(res.data.format || (cleanPath.endsWith(".md") ? "markdown" : "text"));
-        showToast(t('page.toast.fileLoaded', { name: cleanPath.split('/').pop() || t('page.fallbackContent') }), "success");
-      }
-      setFileContent(content);
-
-      // Load references
-      if (!line || resolvedSourceId) {
-        loadFileReferences(path, null, projectOverride);
-      }
-
-      if (line) {
-        setTimeout(() => {
-          if (editorRef.current) {
-            editorRef.current.revealLineInCenter(line);
-            editorRef.current.setPosition({ lineNumber: line, column: 1 });
-            if (editorRef.current.deltaDecorations) {
-              const range = {
-                startLineNumber: line,
-                startColumn: 1,
-                endLineNumber: line,
-                endColumn: 100
-              };
-              let decs = editorRef.current.deltaDecorations([], [
-                {
-                  range: range,
-                  options: {
-                    isWholeLine: true,
-                    className: 'bg-ds-indigo-500/20 border-y border-ds-indigo-500/30'
-                  }
-                }
-              ]);
-              setTimeout(() => {
-                if (editorRef.current) {
-                  editorRef.current.deltaDecorations(decs, []);
-                }
-              }, 4000);
-            }
-          }
-        }, 150);
-      }
-    } catch (err) {
-      if (isCurrent()) showToast(t('page.toast.fileLoadFailed'), "error", err);
-    } finally {
-      if (isCurrent()) setIsLoadingFile(false);
-    }
-  }, [activeSessionId, connectedSources, ensureLivePanelType, fileContentGate, loadFileReferences, resetChatSession, selectedProject, sessions, setActiveMobileTab, setActiveRightTab, setFileContent, setFileContentFormat, setFileNavStack, setIsEditorMaximized, setIsLoadingFile, setIsReferencesDropdownOpen, setSelectedDoc, setSelectedEntity, setSelectedFile, setSelectedLine, showToast, theme, t]);
+  const handleFileSelect = useFileSelection({
+    t,
+    showToast,
+    theme,
+    selectedProject,
+    sessions,
+    activeSessionId,
+    connectedSources,
+    resetChatSession,
+    fileContentGate,
+    editorRef,
+    isEditorNavigatingRef,
+    loadFileReferences,
+    setIsReferencesDropdownOpen,
+    ensureLivePanelType,
+    setActiveMobileTab,
+    setActiveRightTab,
+    setFileContent,
+    setFileContentFormat,
+    setFileNavStack,
+    setIsEditorMaximized,
+    setIsLoadingFile,
+    setSelectedDoc,
+    setSelectedEntity,
+    setSelectedFile,
+    setSelectedLine,
+  });
 
   const {
     pinFileFocus,
@@ -786,70 +440,20 @@ function AppContent() {
     loadFileReferences,
   });
 
-  const handleSearchResultSelect = useCallback(async (result: SearchResult) => {
-    const meta = result.node_meta || {};
-    const targetProjectId = result.node_type === 'project' ? result.node_id : meta.project_id;
-
-    let targetProject = selectedProject;
-    if (targetProjectId && targetProjectId !== selectedProject?.id) {
-      const found = projects.find((p) => p.id === targetProjectId);
-      if (found) {
-        await handleProjectSelect(found);
-        targetProject = found;
-      }
-    }
-
-    if (result.node_type === 'entity') {
-      await handleEntitySelect({
-        id: result.node_id,
-        file_path: meta.file_path || result.node_label,
-        start_line: meta.start_line ?? 1,
-        name: result.node_label,
-        type: meta.type,
-        source_id: meta.source_id,
-      }, targetProject);
-    } else if (result.node_type === 'document') {
-      const filePath = meta.file_path || result.node_label;
-      pinFileFocus(filePath, null, meta.source_id ?? null);
-      await handleFileSelect(filePath, meta.start_line ?? null, meta.source_id, targetProject);
-    } else if (result.node_type === 'knowledge_source') {
-      setSelectedSource({ id: result.node_id, name: result.node_label, project_id: meta.project_id, type: meta.type });
-      showToast(t('page.toast.sourceFocused', { name: result.node_label }), "success");
-    }
-  }, [handleEntitySelect, handleFileSelect, handleProjectSelect, pinFileFocus, projects, selectedProject, setSelectedSource, showToast, t]);
-
-  // Suchtreffer im bereits geöffneten Wissensgraph fokussieren (nur wenn eine Graph-Ansicht offen ist).
-  const handleSearchResultFocusInGraph = useCallback(async (result: SearchResult) => {
-    const graphIndex = panelConfigs.indexOf('graph');
-    if (graphIndex === -1) return;
-    const meta = result.node_meta || {};
-    const targetProjectId = meta.project_id;
-    if (targetProjectId && targetProjectId !== selectedProject?.id) {
-      const found = projects.find((p) => p.id === targetProjectId);
-      if (found) await handleProjectSelect(found);
-    }
-    if (result.node_type === 'entity') {
-      updatePanelEntitySelection(graphIndex, {
-        id: result.node_id,
-        file_path: meta.file_path || result.node_label,
-        start_line: meta.start_line ?? 1,
-        name: result.node_label,
-        type: meta.type,
-        source_id: meta.source_id,
-      });
-    } else if (result.node_type === 'document') {
-      setPanelSelections(prev => {
-        const next = [...prev];
-        next[graphIndex] = {
-          ...next[graphIndex],
-          selectedEntity: null,
-          selectedFile: null,
-          selectedDoc: { id: meta.source_id ?? result.node_id, name: result.node_label, url: meta.file_path },
-        };
-        return next;
-      });
-    }
-  }, [handleProjectSelect, panelConfigs, projects, selectedProject, setPanelSelections, updatePanelEntitySelection]);
+  const { handleSearchResultSelect, handleSearchResultFocusInGraph } = useSearchResultNavigation({
+    t,
+    showToast,
+    projects,
+    selectedProject,
+    handleProjectSelect,
+    handleEntitySelect,
+    handleFileSelect,
+    pinFileFocus,
+    setSelectedSource,
+    panelConfigs,
+    setPanelSelections,
+    updatePanelEntitySelection,
+  });
 
   const openGraphView = useCallback(() => {
     setActiveRightTab('graph');
@@ -874,13 +478,7 @@ function AppContent() {
     return handleFileSelect(path, line, sourceId);
   }, [handleFileSelect, pinFileFocus]);
 
-  // Keep the context identity stable while unrelated workspace/chat state
-  // changes. Settings tabs subscribe to this value, so an inline object here
-  // would otherwise rerender the complete settings tree on every keystroke or
-  // streamed chat chunk.
-  const settingsContextValue = useMemo(() => ({
-    theme,
-    setTheme,
+  const settingsContextValue = useSettingsContextValue(aiSettings, displaySettings, {
     projects,
     setProjects,
     selectedProject,
@@ -888,35 +486,6 @@ function AppContent() {
     setFiles,
     showToast,
     backendStatus,
-    activeLlmModel,
-    setActiveLlmModel,
-    activeEmbeddingModel,
-    setActiveEmbeddingModel,
-    availableModels,
-    temperature,
-    setTemperature,
-    systemPrompt,
-    setSystemPrompt,
-    llmProfiles,
-    setLlmProfiles,
-    activeProfileId,
-    setActiveProfileId,
-    embeddingProfiles,
-    setEmbeddingProfiles,
-    activeEmbeddingProfileId,
-    setActiveEmbeddingProfileId,
-    embeddingDimension,
-    setEmbeddingDimension,
-    embeddingContextLength,
-    setEmbeddingContextLength,
-    llmContextLength,
-    setLlmContextLength,
-    editorFontSize,
-    setEditorFontSize,
-    editorMinimap,
-    setEditorMinimap,
-    editorFontFamily,
-    setEditorFontFamily,
     workspaceSplit,
     setWorkspaceSplit,
     connectedSources,
@@ -925,86 +494,11 @@ function AppContent() {
     pinnedSourceIds,
     togglePinSource,
     currentUser,
-  }), [
-    activeEmbeddingModel,
-    activeLlmModel,
-    activeProfileId,
-    availableModels,
-    backendStatus,
-    connectedSources,
-    currentUser,
-    editorFontFamily,
-    editorFontSize,
-    editorMinimap,
-    llmProfiles,
-    activeEmbeddingModel,
-    pinnedSourceIds,
-    projectStats,
-    projects,
-    selectedProject,
-    showToast,
-    systemPrompt,
-    temperature,
-    theme,
-    togglePinSource,
-    workspaceSplit,
-    setConnectedSources,
-    setFiles,
-    setProjects,
-    setSelectedProject,
-    setActiveEmbeddingModel,
-    setActiveLlmModel,
-    setActiveProfileId,
-    setEmbeddingDimension,
-    setEmbeddingContextLength,
-    setEditorFontFamily,
-    setEditorFontSize,
-    setEditorMinimap,
-    setLlmContextLength,
-    setLlmProfiles,
-    setSystemPrompt,
-    setTemperature,
-    setTheme,
-    setWorkspaceSplit,
-  ]);
+  });
 
   // Divider interaction lives in useWorkspaceLayout.
 
-  const handleOpenCallFlow = useCallback((flowData: CallFlowData): boolean => {
-    const existingCallGraphIndex = panelConfigs.findIndex((cfg, idx) => cfg === 'callgraph' && !panelFrozen[idx]);
-
-    const entity = flowData.root as unknown as CodeEntity;
-
-    if (existingCallGraphIndex !== -1) {
-      setPanelSelections(prev => {
-        const next = [...prev];
-        next[existingCallGraphIndex] = {
-          ...next[existingCallGraphIndex],
-          selectedEntity: entity,
-          customCallFlow: flowData,
-        };
-        return next;
-      });
-      setActiveMobileTab('graph');
-      showToast(t('callGraphView.flowLoadedToast', { name: flowData.root.name }), 'success');
-      return true;
-    }
-
-    if (panelConfigs.length >= 4) {
-      showToast(t('chatView.callGraphNoSpace'), 'warning');
-      return false;
-    }
-
-    const added = addPanel('callgraph', {
-      selectedEntity: entity,
-      customCallFlow: flowData,
-    });
-    if (added) {
-      setActiveMobileTab('graph');
-      showToast(t('callGraphView.flowLoadedToast', { name: flowData.root.name }), 'success');
-    }
-    return added;
-  }, [addPanel, panelConfigs, panelFrozen, setActiveMobileTab, setPanelSelections, showToast, t]);
+  const handleOpenCallFlow = useOpenCallFlow({ t, showToast, panelConfigs, panelFrozen, setPanelSelections, addPanel, setActiveMobileTab });
 
   const renderPanelContent = (index: number, contentType: string, selection: PanelSelection) => {
     const panelId = panelIds[index] ?? `panel-${index}`;
@@ -1141,11 +635,7 @@ function AppContent() {
     return (
       <LoginView
         theme={theme}
-        onAuthenticated={() => {
-          api.getMe()
-            .then((res) => { setIsLoggedIn(true); setCurrentUser(res.data); })
-            .catch(() => setIsLoggedIn(false));
-        }}
+        onAuthenticated={handleAuthenticated}
       />
     );
   }
