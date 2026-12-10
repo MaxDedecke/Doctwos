@@ -155,7 +155,8 @@ export function useProjects({ isLoggedIn, isSettingsOpen, t, showToast }: UsePro
    * Select a project and load its file list. Session reset decisions stay in
    * the page because they cross the project/chat/workspace domain boundary.
    */
-  const selectProject = useCallback(async (project: Project | null) => {
+  // `announce: false`, wenn das Projekt nur mitkommt (geladener Chat): dann ohne Meldung.
+  const selectProject = useCallback(async (project: Project | null, { announce = true }: { announce?: boolean } = {}) => {
     const isCurrent = filesGate.begin();
     if (!project) {
       setSelectedProject(null);
@@ -181,7 +182,7 @@ export function useProjects({ isLoggedIn, isSettingsOpen, t, showToast }: UsePro
       const res = await api.getProjectFiles(project.id);
       if (!isCurrent()) return;
       setFiles(res.data);
-      showToast(t('page.toast.projectSelected', { name: project.name }), 'success');
+      if (announce) showToast(t('page.toast.projectSelected', { name: project.name }), 'success');
     } catch (error) {
       if (!isCurrent()) return;
       console.error('Failed to load project files:', error);

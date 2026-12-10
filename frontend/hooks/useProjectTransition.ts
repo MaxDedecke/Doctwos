@@ -16,7 +16,7 @@ type Options = {
   selectedProject: ProjectChoice | null;
   sessions: ChatSession[];
   activeSessionId: number | null;
-  selectProject: (project: Project | null) => Promise<void>;
+  selectProject: (project: Project | null, options?: { announce?: boolean }) => Promise<void>;
   startNewChat: () => void;
   resetChatSession: () => void;
   clearSelection: () => void;
@@ -57,8 +57,10 @@ export function useProjectTransition(options: Options) {
     invalidateFileContent();
     clearFileReferences();
     clearSelection();
-    await selectProject(project as Project | null);
-    if (!project) onGeneralContext();
+    // Ein geladener Chat bringt sein Projekt nur mit, dafür gibt es keine Meldung.
+    const announce = chat !== 'keep';
+    await selectProject(project as Project | null, { announce });
+    if (!project && announce) onGeneralContext();
   }, [activeSessionId, clearFileReferences, clearSelection, invalidateFileContent, onGeneralContext, onStillAnalyzing,
     resetChatSession, selectProject, selectedProject, sessions, startNewChat]);
 }

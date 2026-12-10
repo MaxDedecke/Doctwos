@@ -194,6 +194,19 @@ describe('useProjects', () => {
       expect(showToast).toHaveBeenCalledWith(`page.toast.projectSelected:${JSON.stringify({ name: local.name })}`, 'success');
     });
 
+    it('selects silently when asked not to announce (a loaded chat brings its project)', async () => {
+      const local = project({ status: null, url: null });
+      mockedApi.getProjectFiles.mockResolvedValue(axiosResponse(['LOCAL.cbl']));
+      const { result } = renderHook(() => useProjects({ isLoggedIn: false, isSettingsOpen: false, t, showToast }));
+
+      await act(async () => {
+        await result.current.selectProject(local, { announce: false });
+      });
+
+      expect(result.current.files).toEqual(['LOCAL.cbl']);
+      expect(showToast).not.toHaveBeenCalledWith(`page.toast.projectSelected:${JSON.stringify({ name: local.name })}`, 'success');
+    });
+
     it('shows an error toast when loading the newly selected project files fails', async () => {
       const failure = new Error('network down');
       mockedApi.getProjectFiles.mockRejectedValue(failure);

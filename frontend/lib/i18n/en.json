@@ -36,7 +36,6 @@
       "traceIdHint": "Error ID: {{id}} — please quote this when asking for support",
       "sourceFocused": "Knowledge source \"{{name}}\" focused",
       "aiQueryFailed": "AI query failed",
-      "sessionLoaded": "Session \"{{title}}\" loaded",
       "sessionLoadFailed": "Could not load session contents",
       "sessionRemoved": "Session removed",
       "sessionDeleteFailed": "Could not delete session",

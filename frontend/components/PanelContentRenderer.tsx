@@ -141,6 +141,7 @@ export function PanelContentRenderer({
     return (
       <ChatView
         theme={theme}
+        currentUser={currentUser}
         isSidebarOpen={isSidebarOpen}
         selectedProject={selectedProject}
         onProjectSelect={handleProjectSelect}

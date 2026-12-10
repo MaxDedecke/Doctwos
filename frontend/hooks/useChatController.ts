@@ -705,7 +705,6 @@ export function useChatController({
       if (generation !== chatGenerationRef.current) return;
       setChatMessages(fromStoredMessages(res.data.messages, !res.data.has_more));
       setOlderPages({ hasMore: res.data.has_more, loading: false });
-      showToast(t('page.toast.sessionLoaded', { title: session.title }), 'success');
     } catch (error) {
       console.error(error);
       showToast(t('page.toast.sessionLoadFailed'), 'error', error);

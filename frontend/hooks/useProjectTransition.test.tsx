@@ -68,4 +68,18 @@ describe('useProjectTransition', () => {
     await act(async () => { await change(null, { chat: 'reset-if-foreign' }); });
     expect(calls).toEqual(['resetChatSession', 'invalidateFileContent', 'clearFileReferences', 'clearSelection', 'selectProject', 'onGeneralContext']);
   });
+
+  it('announces a project only when the user switches, not when a loaded chat brings it along', async () => {
+    const switched = setup();
+    await act(async () => { await switched.change({ id: 2, name: 'B' }, { chat: 'new' }); });
+    expect(switched.options.selectProject).toHaveBeenCalledWith({ id: 2, name: 'B' }, { announce: true });
+
+    const loaded = setup();
+    await act(async () => { await loaded.change({ id: 2, name: 'B' }, { chat: 'keep' }); });
+    expect(loaded.options.selectProject).toHaveBeenCalledWith({ id: 2, name: 'B' }, { announce: false });
+
+    const general = setup();
+    await act(async () => { await general.change(null, { chat: 'keep' }); });
+    expect(general.calls).not.toContain('onGeneralContext');
+  });
 });

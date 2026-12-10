@@ -36,7 +36,6 @@
       "traceIdHint": "Fehler-ID: {{id}} — bitte bei Rückfragen angeben",
       "sourceFocused": "Wissensquelle \"{{name}}\" fokussiert",
       "aiQueryFailed": "Fehler bei AI-Abfrage",
-      "sessionLoaded": "Sitzung \"{{title}}\" geladen",
       "sessionLoadFailed": "Sitzungsinhalte konnten nicht geladen werden",
       "sessionRemoved": "Sitzung entfernt",
       "sessionDeleteFailed": "Sitzung konnte nicht gelöscht werden",

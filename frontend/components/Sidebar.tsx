@@ -16,7 +16,7 @@ import {
   Search,
   X
 } from 'lucide-react';
-import Image from 'next/image';
+import { UserAvatar } from './UserAvatar';
 import React, { useCallback, useEffect, useState } from 'react';
 import { KnowledgeNodeIcon } from './KnowledgeNodeIcon';
 import { LazySourceTree } from './sidebar/LazySourceTree';
@@ -432,20 +432,7 @@ export function Sidebar({
                     theme === 'dark' ? "hover:bg-ds-zinc-800" : "hover:bg-ds-zinc-200/50"
                   )}
                 >
-                  {/* Avatar */}
-                  <div className={cn(
-                    "h-8 w-8 rounded-full overflow-hidden border shadow-md shrink-0",
-                    theme === 'dark' ? "border-ds-zinc-800 bg-ds-zinc-900" : "border-ds-zinc-200 bg-ds-white"
-                  )}>
-                    <Image
-                      src="/avatars/demo-employee.png"
-                      alt={t('chatView.userAvatarAlt')}
-                      width={32}
-                      height={32}
-                      unoptimized
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+                  <UserAvatar seed={currentUser?.username || 'local'} label={t('chatView.userAvatarAlt')} className="h-8 w-8" />
                   {/* User info */}
                   <div className="min-w-0">
                     <p className={cn("text-xs font-semibold truncate leading-none mb-1", theme === 'dark' ? "text-ds-zinc-200" : "text-ds-zinc-800")}>

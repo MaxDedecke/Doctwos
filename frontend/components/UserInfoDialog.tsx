@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import Image from 'next/image';
+import { UserAvatar } from './UserAvatar';
 import type { ReactNode } from 'react';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import type { User } from '@/types/domain';
@@ -38,9 +38,7 @@ export function UserInfoDialog({ user, open, onOpenChange }: Props) {
       <Dialog.Content data-testid="user-info-dialog"
         className="fixed left-1/2 top-1/2 z-[111] w-[calc(100%_-_2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-background p-5 text-foreground shadow-2xl">
         <div className="flex items-start gap-3">
-          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-border">
-            <Image src="/avatars/demo-employee.png" alt={t('chatView.userAvatarAlt')} width={48} height={48} unoptimized className="h-full w-full object-cover" />
-          </div>
+          <UserAvatar seed={user?.username || 'local'} label={t('chatView.userAvatarAlt')} className="h-12 w-12" />
           <div className="min-w-0 flex-1">
             <Dialog.Title className="truncate text-base font-semibold">{displayName}</Dialog.Title>
             <Dialog.Description className="mt-0.5 text-xs text-muted-foreground">{t('sidebar.userInfo.description')}</Dialog.Description>

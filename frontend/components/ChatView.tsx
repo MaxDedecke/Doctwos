@@ -2,7 +2,7 @@
 import type { ShowToast } from './Toast';
 import type { LlmProfile } from '@/hooks/useAiSettings';
 import type { ChatPinnedFocus } from '@/lib/chatFocus';
-import type { AgentCallGraphViewAction, AgentCodeViewAction, AgentDocumentViewAction, AgentGraphViewAction, AgentStep, AgentViewAction, AgentViewActionStatus, AgentWalkthroughViewAction, ChatMessage, ChatMetadata, ChatAttachment, ChatControls, FeedbackReason, KnowledgeSource, Project, WorkspaceDocument } from '@/types/domain';
+import type { AgentCallGraphViewAction, AgentCodeViewAction, AgentDocumentViewAction, AgentGraphViewAction, AgentStep, AgentViewAction, AgentViewActionStatus, AgentWalkthroughViewAction, ChatMessage, ChatMetadata, ChatAttachment, ChatControls, FeedbackReason, KnowledgeSource, Project, User, WorkspaceDocument } from '@/types/domain';
 import type { CallFlowData } from '@/lib/callFlow';
 import { extractCallFlowData, extractChangeImpactData } from '@/lib/callFlow';
 import { api } from '@/app/services/api';
@@ -53,7 +53,7 @@ import {
   Sparkles,
   X
 } from 'lucide-react';
-import Image from 'next/image';
+import { UserAvatar } from './UserAvatar';
 import React from 'react';
 import { AgentSteps, HistoryCompactedNotice } from "./AgentSteps";
 import { ChatComposer } from "./ChatComposer";
@@ -63,6 +63,8 @@ import { lockedChatMode } from "@/lib/chatMode";
 
 interface ChatViewProps {
   theme: string;
+  /** Angemeldete Person; ihr Benutzername bestimmt den Avatar an den Fragen. */
+  currentUser?: User | null;
   isSidebarOpen: boolean;
   selectedProject: Project | null;
   onProjectSelect: (project: Project | null) => void | Promise<void>;
@@ -110,6 +112,7 @@ const legacyViewPromptsEnabled = false;
 
 export function ChatView({
   theme,
+  currentUser,
   isSidebarOpen,
   selectedProject,
   onProjectSelect,
@@ -298,25 +301,25 @@ export function ChatView({
                     key={i}
                     data-chat-anchor={i === anchorIndex ? 'true' : undefined}
                     className={cn(
-                      "flex gap-4 animate-in fade-in slide-in-from-bottom-2 duration-300",
+                      "flex gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300",
                       isUser ? "justify-end" : "justify-start"
                     )}
                   >
                     {/* Avatar for Assistant */}
                     {!isUser && (
-                      <div className="w-7 h-7 @sm/chat:w-8 @sm/chat:h-8 rounded-lg flex items-center justify-center shrink-0 border border-ds-blue-500/20 bg-ds-blue-500/10 shadow-lg shadow-ds-blue-500/10">
-                        <CodenaMark className="w-4 h-4" />
+                      <div className="w-7 h-7 flex items-center justify-center shrink-0">
+                        <CodenaMark className="w-[1.125rem] h-[1.125rem]" />
                       </div>
                     )}
 
                     {/* Message Bubble */}
                     <div className={cn(
-                      "max-w-[calc(100%-3rem)] @md/chat:max-w-[85%] min-w-0 text-sm leading-relaxed",
-                      isUser && "relative group/question",
+                      "min-w-0 text-sm leading-relaxed",
                       isUser
-                        ? (theme === 'dark'
-                            ? "bg-ds-zinc-900/95 border border-ds-zinc-800/80 text-ds-zinc-100 rounded-lg px-5 py-3 shadow-lg"
-                            : "bg-ds-white border border-ds-zinc-200 text-ds-zinc-900 rounded-lg px-5 py-3 shadow-md shadow-ds-zinc-100")
+                        ? "max-w-[calc(100%-3rem)] @md/chat:max-w-[75%] relative group/question rounded-2xl rounded-tr-md px-4 py-2.5"
+                        : "max-w-[calc(100%-3rem)] @md/chat:max-w-[85%]",
+                      isUser
+                        ? (theme === 'dark' ? "bg-ds-zinc-800/70 text-ds-zinc-100" : "bg-ds-zinc-100 text-ds-zinc-900")
                         : (theme === 'dark' ? "text-ds-zinc-200" : "text-ds-zinc-800")
                     )}>
                       {isUser ? (
@@ -985,19 +988,7 @@ export function ChatView({
 
                     {/* User Avatar */}
                     {isUser && (
-                      <div className={cn(
-                        "w-7 h-7 @sm/chat:w-8 @sm/chat:h-8 rounded-full overflow-hidden shrink-0 border shadow-md transition-colors",
-                        theme === 'dark' ? "border-ds-zinc-800 bg-ds-zinc-900" : "border-ds-zinc-200 bg-ds-white"
-                      )}>
-                        <Image
-                          src="/avatars/demo-employee.png"
-                          alt={t('chatView.userAvatarAlt')}
-                          width={32}
-                          height={32}
-                          unoptimized
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
+                      <UserAvatar seed={currentUser?.username || 'local'} label={t('chatView.userAvatarAlt')} className="h-7 w-7" />
                     )}
                   </div>
                 );
