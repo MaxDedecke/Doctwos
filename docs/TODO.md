@@ -9,7 +9,7 @@ freie O-Nummer. Das Pilotmodell ist `qwen3-coder:30b` (E-17); „am Pilotmodell 
 
 ## Reihenfolge
 
-1. **Lizenz und Sicherheit:** O-391, O-400, O-392.
+1. **Lizenz und Sicherheit:** O-391, O-401, O-392.
 2. **Messung am Pilotmodell:** O-304, O-346/O-347, O-318/O-320/O-322, O-354, O-358, O-279/O-280, O-387.
 3. **Ohne Dritte abschließbar:** O-397 bis O-399, O-369, O-349 bis O-351, O-353, O-356, O-186, O-299/O-272/O-302/O-303.
 4. **Braucht Pilotbetrieb oder echte Clients:** O-187/O-259, O-250/O-260 bis O-263, O-251, O-199, O-254, O-258,
@@ -31,7 +31,7 @@ freie O-Nummer. Das Pilotmodell ist `qwen3-coder:30b` (E-17); „am Pilotmodell 
 | ID | Offen | Abnahme |
 |---|---|---|
 | O-391 | Quellcode-Angebot und GPL-/LGPL-Liste aller ausgelieferten Images erzeugt `scripts/gen-third-party-notices.sh` seit 10.12.; die Kontaktadresse kommt beim Bundle-Build aus `CODENA_NOTICE_CONTACT` (ohne sie bricht der Build ab). Offen: verbindliche Adresse festlegen und die Einordnung bestätigen. | Lizenzverantwortlicher. |
-| O-400 | Schwachstellen mit verfügbarem Fix aus dem Scan vom 10.12. beheben: `Pillow` 12.3.0 (Backend, Parser), `diskcache`, `joserfc` und `pypdf` (Backend), `pip` 24.0 (Deployer). Python 3.11.18 meldet weitere CVEs ohne 3.11-Fix; Wechsel auf 3.12/3.13 bewerten. | `scripts/sbom-scan.sh` ohne diese Funde, Suite grün. |
+| O-401 | Python 3.11 auf 3.12 oder 3.13 heben: Der Scan vom 10.12. meldet für 3.11.18 noch 15 CVEs (Medium/Low, u. a. `base64`, `tarfile`, `http.cookies`, `imaplib`), korrigiert erst ab 3.12.15/3.13. Abhängigkeiten (ANTLR-Runtime, pypdfium2, Celery) und Golden Files prüfen. Mit demselben Schritt `katex` (Low, über `mermaid` 11) per Mermaid 12 heben. | Suite und E2E grün, Scan ohne diese Funde. |
 | O-392 | Optional: CI-Job für `scripts/sbom-scan.sh` mit SBOMs als Artefakt. | Entscheidung, ob Funde den Build blockieren. |
 
 ## P1 – Antwortqualität und MCP

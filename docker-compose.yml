@@ -431,7 +431,7 @@ services:
     # `next start` has no file-logging option of its own — tee its stdout
     # (server-side render errors, request logs) into the shared mount above
     # instead of building a custom logger into the app.
-    command: ["sh", "-c", "npm run start 2>&1 | tee -a /var/log/codena/frontend/frontend.log"]
+    command: ["sh", "-c", "node_modules/.bin/next start 2>&1 | tee -a /var/log/codena/frontend/frontend.log"]
     healthcheck:
       test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000', r => process.exit(r.statusCode < 500 ? 0 : 1)).on('error', () => process.exit(1))"]
       interval: 30s

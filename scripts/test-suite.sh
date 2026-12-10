@@ -23,7 +23,7 @@ RUN_ID=$$
 NET=codena-suite-$RUN_ID
 PG_IMAGE=pgvector/pgvector:0.8.6-pg16-trixie@sha256:c8483555ce48101872f888c1df8a895ff689d6c7c7a5f7ac266475f9dfe89e0b
 REDIS_IMAGE=valkey/valkey:8-alpine@sha256:77643d152547b446fc15cbafaff22004545663fcd40c6b28038ad283837baa75
-NODE_IMAGE=node:20-slim@sha256:2cf067cfed83d5ea958367df9f966191a942351a2df77d6f0193e162b5febfc0
+NODE_IMAGE=node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 # Nur für Tests; derselbe Wegwerf-Schlüssel wie im CI.
 TEST_KEY=x5-ultuv9RrV04e76WyYNYktgr56SIOWAvSwCuR0M1o=
 FAILED=""

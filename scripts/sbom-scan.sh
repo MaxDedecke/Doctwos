@@ -28,7 +28,9 @@ for image in "$@"; do
     echo "==> $image"
     docker run --rm -v /var/run/docker.sock:/var/run/docker.sock anchore/syft:latest \
         -q "$image" -o cyclonedx-json > "$out/$name.cdx.json"
-    docker run --rm -v "$out:/s:ro" anchore/grype:latest \
+    # Datenbank im Volume behalten: bricht der Download ab, prüft grype gegen den letzten Stand statt
+    # ohne Datenbank leer auszusteigen.
+    docker run --rm -v codena-grype-db:/db -e GRYPE_DB_CACHE_DIR=/db -v "$out:/s:ro" anchore/grype:latest \
         -q "sbom:/s/$name.cdx.json" -o json > "$out/$name.grype.json"
 done
 echo "Fertig: $out"

@@ -326,7 +326,7 @@ services:
     command:
     - sh
     - -c
-    - npm run start 2>&1 | tee -a /var/log/codena/frontend/frontend.log
+    - node_modules/.bin/next start 2>&1 | tee -a /var/log/codena/frontend/frontend.log
     healthcheck:
       test:
       - CMD

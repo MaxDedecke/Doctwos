@@ -9,7 +9,7 @@ pydantic==2.13.4
 pydantic-settings==2.14.2
 python-multipart==0.0.32
 pgvector==0.5.0
-pypdf==6.21.2
+pypdf==6.21.4
 python-docx==1.2.0
 mammoth==1.12.0
 cryptography==50.0.0
@@ -21,8 +21,8 @@ argon2-cffi==25.1.0
 # ohnehin schon Abhängigkeit ist. (Nicht `Authlib` selbst: dessen `authlib.jose`-
 # Submodul ist zugunsten von `joserfc`, demselben Autor/Projekt, als deprecated
 # markiert.)
-joserfc==1.7.5
-Pillow==12.3.0
+joserfc==1.7.6
+Pillow==13.0.0
 markdown==3.10.2
 # MIT-Shim fuer die GPL-2.0-or-later "Unidecode"-Transitivabhaengigkeit von
 # mcp-atlassian (docs/ENTSCHEIDUNGEN.md E-7, backend/vendor/unidecode_shim/README.md).

@@ -230,6 +230,15 @@ Runtime-Abhängigkeiten begrenzt.
   Schwachstellen mit verfügbarem Fix: `pypdf` 6.16.1 → ≥ 6.19.0, `axios` 1.18.1 → ≥ 1.20.0, `next` 16.3.3 →
   ≥ 16.3.6 (kritisch), `fastmcp` 2.14.7 → 3.2.0 (transitiv über `mcp-atlassian`; seit 10.12.2026 3.4.13, O-393), Python-Basisimage 3.11.15 →
   ≥ 3.11.17. Für die Debian-Basis ist ein Großteil „wont-fix". Vor Auslieferung bewerten und beheben.
+- **Schwachstellen-Nachzug (10.12.2026, O-400):** Python-Pakete `Pillow` 13.0.0, `pypdf` 6.21.4, `joserfc` 1.7.6;
+  Frontend auf Node 24 LTS (Node 20 ist seit April 2026 ohne Korrekturen), `next` 16.4.6, `sharp` 0.35.6,
+  `dompurify` 3.5.1, per Override `follow-redirects`, `source-map-js`, `postcss-selector-parser`. Die
+  Laufzeit-Images enthalten kein `pip` und kein `npm`/`npx` mehr (deren gebündelte Pakete trugen die übrigen
+  Funde); das Frontend startet Next direkt, ein Ersatzskript für `npm run start` hält ältere Compose-Dateien
+  lauffähig. Alle Laufzeit-Stages ziehen beim Bau die Debian-Sicherheitsupdates (`apt-get upgrade`), die neuer
+  sind als das gepinnte Basisimage; der Bau ist damit nicht mehr bitgleich wiederholbar, der Stand steht im
+  SBOM. Nach dem Lauf bleiben nur Funde ohne verfügbare Korrektur (Debian „wont-fix"/„not-fixed"), `katex`
+  (Low, über `mermaid` 11) und CVEs von Python 3.11 ohne Backport (O-401).
 - **Container-Basisimages**: keine automatisierte Lizenzprüfung der
   Image-Inhalte in der CI (nur manueller Lauf, siehe oben). Ein Rohscan der Distribution-Basis und der darin enthaltenen
   Systembibliotheken kann zusätzliche LGPL-/GPL-Befunde liefern; bis dieser
