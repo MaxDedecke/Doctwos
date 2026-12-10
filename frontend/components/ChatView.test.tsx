@@ -269,7 +269,7 @@ describe('ChatView', () => {
 
       renderChat({ chatMessages, handleFileSelect, isLoading: false });
 
-      expect(screen.getByText('Referenzierte Quellen:')).toBeTruthy();
+      expect(screen.getByText('Quellen · 1')).toBeTruthy();
       expect(screen.getByText('L10-20')).toBeTruthy();
       fireEvent.click(screen.getByText('DISPATCHER.cbl'));
 
@@ -282,7 +282,7 @@ describe('ChatView', () => {
         kind: 'insight', file: 'insight:10', insight_id: 10, title: 'Zahlungsregel',
         content: 'Zahlung wird geprüft.', evidence: [{ file: 'PAY.cbl', start_line: 15, source_id: 7 }],
       }] }] });
-      expect(screen.getByText('Referenzierte Quellen:')).toBeTruthy();
+      expect(screen.getByText('Quellen · 1')).toBeTruthy();
       fireEvent.click(screen.getByText('Erkenntnis: Zahlungsregel'));
       expect(screen.getByText('Zahlung wird geprüft.')).toBeTruthy();
       fireEvent.click(screen.getByText('1 Beleg(e)'));

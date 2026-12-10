@@ -47,9 +47,9 @@ from services.profile_capabilities import (
     requests_reasoning_summary,
     supports_tools,
 )
+from services.chat_source_meta import attach_analysis_status
 from services.chat_sources import (
     append_agent_source_fallback,
-    attach_analysis_status,
     build_candidate_sources,
     merge_candidate_sources,
     resolve_cited_sources,

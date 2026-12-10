@@ -517,3 +517,20 @@ describe('MarkdownContent — Links im Dokument', () => {
     expect(onFileClick).toHaveBeenCalledWith('app/diagrams/flow.md', 12, '7');
   });
 });
+
+describe('Zitatlisten', () => {
+  it('zeigt eine Liste, die nur aus Zitaten besteht, als Chip-Reihe', () => {
+    const { container } = render(<MarkdownContent content={'Gelesen:\n- `app/cbl/A.cbl:1`\n- `app/cpy/B.cpy:22`\n- `jcl/C.jcl:3`\n- `app/proc/D.prc:1`\n- `OPS/884211:4`'} onFileClick={vi.fn()} theme="dark" />);
+    const row = container.querySelector('ul[data-citation-row]');
+    expect(row).not.toBeNull();
+    expect(row!.className).not.toContain('list-disc');
+    expect(row!.querySelectorAll('li')).toHaveLength(5);
+  });
+
+  it('lässt gemischte Listen als normale Aufzählung', () => {
+    const { container } = render(<MarkdownContent content={'- `app/cbl/A.cbl:1` ruft B\n- `app/cpy/B.cpy:22`'} onFileClick={vi.fn()} theme="dark" />);
+    expect(container.querySelector('ul[data-citation-row]')).toBeNull();
+    expect(container.querySelector('ul.list-disc')).not.toBeNull();
+  });
+});
+

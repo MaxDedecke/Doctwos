@@ -11,7 +11,7 @@ import { RevealedMarkdown } from "@/components/RevealedMarkdown";
 import { useChatFollowScroll } from "@/hooks/useChatFollowScroll";
 import { ProvenanceDisclosure } from "@/components/ProvenanceDisclosure";
 import { ChatMessageActions } from '@/components/ChatMessageActions';
-import { ChatReviewedSource } from '@/components/ChatReviewedSource';
+import { ChatSourceList } from '@/components/ChatSourceList';
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -39,7 +39,6 @@ import {
   Code,
   Cpu,
   Database,
-  Folder,
   GitBranch,
   History,
   Loader2,
@@ -96,14 +95,6 @@ interface ChatViewProps {
   onOpenCallFlow?: (flow: CallFlowData) => boolean;
   onApplyAgentViewAction?: (action: AgentViewAction, flow?: CallFlowData) => Exclude<AgentViewActionStatus, 'requested'>;
   onAgentViewActionOutcome?: (actionId: string, status: Exclude<AgentViewActionStatus, 'requested'>) => void;
-}
-
-/** Renders a `[start, end]` line pair as "43" for a single line, "43-50" otherwise. */
-function formatLineRange(lines?: Array<number | null> | null): string {
-  const [start, end] = lines ?? [];
-  if (start == null) return '';
-  if (end == null || end === start) return String(start);
-  return `${start}-${end}`;
 }
 
 // Historical messages can contain one view proposal for every tool read. They
@@ -901,50 +892,8 @@ export function ChatView({
                             );
                           })}
 
-                          {/* Sources display if returned from query context */}
                           {m.sources && m.sources.length > 0 && (!isLoading || i !== chatMessages.length - 1) && (
-                            <div className={cn(
-                              "mt-4 pt-3 border-t flex flex-wrap gap-2 items-center transition-colors",
-                              theme === 'dark' ? "border-ds-zinc-800/50" : "border-ds-zinc-200"
-                            )}>
-                              <span className="text-[0.625rem] text-ds-zinc-500 font-bold uppercase tracking-wider">{t('chatView.referencedSources')}</span>
-                              {m.sources.map((src, sIdx) => {
-                                if (src.kind === 'insight' || src.kind === 'ci_build') return <ChatReviewedSource key={`${src.kind}-${src.insight_id ?? src.ci_build_id}`} source={src} onOpenFile={(path, line, sourceId) => handleFileSelect(path, line ?? undefined, sourceId == null ? undefined : String(sourceId))} />;
-                                const filename = src.file.split('/').pop();
-                                return (
-                                  <span key={sIdx} className="inline-flex max-w-full items-center gap-0.5">
-                                    <button
-                                      type="button"
-                                      id={`chat-source-link-${sIdx}`}
-                                      onClick={() => handleFileSelect(src.file, src.lines?.[0] ?? undefined, src.source_id != null ? String(src.source_id) : undefined)}
-                                      className={cn(
-                                        "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs transition-all shadow-inner font-medium cursor-pointer whitespace-nowrap max-w-full",
-                                        theme === 'dark'
-                                          ? "bg-ds-zinc-900/80 border-ds-zinc-800 hover:border-ds-zinc-700 text-ds-zinc-400 hover:text-ds-zinc-200"
-                                          : "bg-ds-zinc-100/50 border-ds-zinc-200 hover:border-ds-zinc-300 text-ds-zinc-600 hover:text-ds-zinc-900"
-                                      )}
-                                      title={t('chatView.sourceFileTitle', { file: src.file, lines: formatLineRange(src.lines) })}
-                                    >
-                                      <Folder className="w-3 h-3 text-ds-indigo-400 shrink-0" />
-                                      <span className="font-mono text-[0.6875rem] font-semibold truncate min-w-0">{filename}</span>
-                                      <span className="text-[0.5625rem] text-ds-zinc-500 font-mono shrink-0">L{formatLineRange(src.lines)}</span>
-                                    </button>
-                                    {m.metadata?.chat_mode === 'evidence' && (
-                                      <ProvenanceDisclosure
-                                        theme={theme}
-                                        variant="dialog"
-                                        provenance={src.provenance ?? {
-                                          kind: 'unknown',
-                                          verification_status: 'unavailable',
-                                          verification_note: t('provenance.historicalSourceNote'),
-                                          locator: { file: src.file, lines: src.lines },
-                                        }}
-                                      />
-                                    )}
-                                  </span>
-                                );
-                              })}
-                            </div>
+                            <ChatSourceList sources={m.sources} theme={theme} evidence={m.metadata?.chat_mode === 'evidence'} onOpenFile={handleFileSelect} />
                           )}
 
                           {m.content && (!isLoading || i !== chatMessages.length - 1) && (

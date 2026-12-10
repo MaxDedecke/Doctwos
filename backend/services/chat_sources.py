@@ -21,11 +21,9 @@ from typing import Iterable, List, Optional
 
 from sqlalchemy.orm import Session
 
-from core.analysis_status import load_analysis_status
 from core.projects import resolve_repository_id
-from codena_models.database import DocumentChunk, KnowledgeSource
+from codena_models.database import DocumentChunk
 from services.commit_diff import diff_source_ranges
-from services.provenance import build_provenance
 
 logger = logging.getLogger(__name__)
 
@@ -779,64 +777,6 @@ def validate_answer_sources(
             )
         )
     return answer, True
-
-
-def attach_analysis_status(db: Session, sources: list[dict]) -> list[dict]:
-    """O-120: eine zitierte Datei kann strukturell nur teilweise/gar nicht
-    analysiert worden sein (COBOL-Diagnosen, F-029-Textfallback) oder beim
-    Import ganz übersprungen worden sein — ein Zitat allein sagt darüber
-    nichts. Ergänzt `analysis_status`/`analysis_reasons` nur dort, wo das der
-    Fall ist (siehe core.analysis_status.load_analysis_status); die meisten
-    Quellen bleiben unverändert. MarkdownContent.tsx rendert daraus eine
-    Warnmarkierung am Zitat statt es unkommentiert wie eine uneingeschränkt
-    verlässliche Quelle darzustellen (O-120-Abnahme)."""
-    status_by_key = load_analysis_status(
-        db, {(source.get("source_id"), source.get("file")) for source in sources}
-    )
-    source_ids = {
-        source.get("source_id") for source in sources if isinstance(source.get("source_id"), int)
-    }
-    source_by_id = (
-        {
-            source.id: source
-            for source in db.query(KnowledgeSource).filter(KnowledgeSource.id.in_(source_ids)).all()
-        }
-        if source_ids
-        else {}
-    )
-    for source in sources:
-        info = status_by_key.get((source.get("source_id"), source.get("file")))
-        if info:
-            source["analysis_status"] = info["status"]
-            source["analysis_reasons"] = info["reasons"]
-        knowledge_source = source_by_id.get(source.get("source_id"))
-        is_code_source = bool(
-            knowledge_source and (knowledge_source.type or "").casefold() == "git"
-        )
-        source["provenance"] = build_provenance(
-            knowledge_source,
-            kind="code_fact"
-            if is_code_source
-            else "document_claim"
-            if knowledge_source
-            else "unknown",
-            verification_status="indexed_unreviewed"
-            if is_code_source
-            else "unverified"
-            if knowledge_source
-            else "unavailable",
-            detail=(
-                "Die Verknüpfung belegt die Fundstelle, nicht die fachliche Richtigkeit der Aussage."
-                if knowledge_source and not is_code_source
-                else "Code wurde automatisch aus dem Index gelesen; eine fachliche Freigabe ist nicht hinterlegt."
-                if is_code_source
-                else "Quellenmetadaten sind für diese Fundstelle nicht verfügbar."
-            ),
-            locator={"file": source.get("file"), "lines": source.get("lines")},
-            analysis_status=info.get("status") if info else None,
-            analysis_reasons=info.get("reasons", []) if info else [],
-        )
-    return sources
 
 
 def build_candidate_sources(

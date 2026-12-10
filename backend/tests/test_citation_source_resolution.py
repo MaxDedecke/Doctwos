@@ -7,8 +7,8 @@ frontend to fall back to. See `resolve_citation_source_id` in services/chat_sour
 from types import SimpleNamespace
 
 import services.chat_sources as chat_module
+from services.chat_source_meta import attach_analysis_status
 from services.chat_sources import (
-    attach_analysis_status,
     append_agent_source_fallback,
     extract_tool_edge_pairs,
     extract_tool_sources,
@@ -16,7 +16,7 @@ from services.chat_sources import (
     resolve_citation_source_id,
     validate_answer_sources,
 )
-from codena_models.database import KnowledgeSource, SourceScanFile
+from codena_models.database import DocumentChunk, KnowledgeSource, SourceScanFile
 
 
 def test_repo_chunk_without_source_id_resolves_to_the_projects_git_source(
@@ -259,6 +259,55 @@ def test_attach_analysis_status_tolerates_a_source_without_source_id(db_session)
     assert "analysis_status" not in result[0]
     assert result[0]["provenance"]["kind"] == "unknown"
     assert result[0]["provenance"]["verification_status"] == "unavailable"
+
+
+def test_attach_analysis_status_names_a_document_source_by_its_title(
+    db_session, test_project, test_team
+):
+    """Eine Confluence-Seite steht im Index als `SPACE/Seiten-ID`; die Quelle trägt den Seitentitel,
+    damit der Chat nicht nur die Nummer zeigt. Code-Quellen bleiben ohne Titel."""
+    wiki = KnowledgeSource(
+        project_id=test_project, team_id=test_team, type="Confluence", name="wiki"
+    )
+    git_source = KnowledgeSource(
+        project_id=test_project, team_id=test_team, type="Git", name="repo"
+    )
+    db_session.add_all([wiki, git_source])
+    db_session.commit()
+    db_session.add_all(
+        [
+            DocumentChunk(
+                project_id=test_project,
+                source_id=wiki.id,
+                file_path="OPS/884211",
+                content="Ablauf der Nachtverarbeitung",
+                start_line=1,
+                end_line=4,
+                metadata_json={"title": "Runbook Nachtverarbeitung", "page_id": "884211"},
+            ),
+            DocumentChunk(
+                project_id=test_project,
+                source_id=git_source.id,
+                file_path="PAY.cbl",
+                content="PROCEDURE DIVISION.",
+                start_line=1,
+                end_line=1,
+                metadata_json={"title": "PAY.cbl"},
+            ),
+        ]
+    )
+    db_session.commit()
+
+    sources = [
+        {"file": "OPS/884211", "lines": [1, 4], "source_id": wiki.id},
+        {"file": "PAY.cbl", "lines": [1, 1], "source_id": git_source.id},
+        {"file": "OPS/unbekannt", "lines": [1, 1], "source_id": wiki.id},
+    ]
+    result = attach_analysis_status(db_session, sources)
+
+    assert result[0]["title"] == "Runbook Nachtverarbeitung"
+    assert "title" not in result[1]
+    assert "title" not in result[2]
 
 
 def test_rejected_answer_still_lists_the_lines_the_tools_really_read():
