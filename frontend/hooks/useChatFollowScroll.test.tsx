@@ -25,10 +25,29 @@ describe('useChatFollowScroll', () => {
     expect(result.current.following).toBe(false);
   });
 
-  it('beendet es auch mit Bild nach oben und folgt nach einer neuen Nachricht wieder', () => {
+  it('beendet es bei jedem Scrollen nach oben, nicht aber am Ende klemmend', () => {
+    const { viewport, ref } = mountStream();
+    let height = 2000;
+    Object.defineProperty(viewport, 'scrollHeight', { configurable: true, get: () => height });
+    Object.defineProperty(viewport, 'clientHeight', { configurable: true, get: () => 500 });
+    const { result } = renderHook(() => useChatFollowScroll(ref, 2));
+    act(() => { viewport.scrollTop = 1500; viewport.dispatchEvent(new Event('scroll')); });
+    expect(result.current.following).toBe(true);
+    // Inhalt schrumpft, der Browser klemmt am Ende: kein Wegscrollen.
+    act(() => { height = 1900; viewport.scrollTop = 1400; viewport.dispatchEvent(new Event('scroll')); });
+    expect(result.current.following).toBe(true);
+    // 40 px nach oben (Taste, Scrollbalken): sofort aus, obwohl noch fast unten.
+    act(() => { viewport.scrollTop = 1360; viewport.dispatchEvent(new Event('scroll')); });
+    expect(result.current.following).toBe(false);
+  });
+
+  it('beendet es auch mit Bild nach oben (nicht im Eingabefeld) und folgt nach einer neuen Nachricht wieder', () => {
     const { viewport, ref } = mountStream();
     const { result, rerender } = renderHook(({ count }) => useChatFollowScroll(ref, count), { initialProps: { count: 2 } });
-    act(() => { viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp' })); });
+    const textarea = document.body.appendChild(document.createElement('textarea'));
+    act(() => { textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true })); });
+    expect(result.current.following).toBe(true);
+    act(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true })); });
     expect(result.current.following).toBe(false);
     rerender({ count: 3 });
     expect(result.current.following).toBe(true);

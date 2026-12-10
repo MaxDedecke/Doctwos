@@ -40,8 +40,24 @@ describe('chatScrollTarget', () => {
     expect(chatScrollTarget({ ...view, scrollTop: 2400, anchorTop: 2000, following: true })).toBeNull();
   });
 
+  it('bleibt am Ende, wer selbst über die Frage hinaus nach unten gelesen hat (live mitlesen)', () => {
+    expect(chatScrollTarget({ ...view, scrollTop: 2300, anchorTop: 200, following: true })).toBe(2400);
+  });
+
   it('goes to the bottom without an anchor', () => {
     expect(chatScrollTarget({ ...view, anchorTop: null, following: true })).toBe(2400);
+  });
+});
+
+describe('chatScrollTarget beim Anheften', () => {
+  it('holt die gerade gestellte Frage zurück, wenn sie knapp über den Rand rutscht', () => {
+    const base = { scrollTop: 225, scrollHeight: 730, clientHeight: 505, anchorTop: 228, following: true };
+    expect(chatScrollTarget({ ...base, pinned: true })).toBe(216);
+    expect(chatScrollTarget(base)).toBeNull();
+  });
+
+  it('reißt nicht hoch, wer selbst weit unten in einer langen Antwort liest', () => {
+    expect(chatScrollTarget({ scrollTop: 1400, scrollHeight: 1905, clientHeight: 505, anchorTop: 228, following: true, pinned: true })).toBeNull();
   });
 });
 

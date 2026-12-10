@@ -24,21 +24,31 @@ export function nextRevealLength(shown: number, text: string, elapsedMs: number)
 
 /**
  * Wohin der Chat beim Wachsen der Antwort scrollt, oder `null`, wenn er stehen bleibt.
- * Er folgt nur, wenn man unten war, nur nach unten und nie weiter, als dass der Anfang der
- * Antwort (`anchorTop`, relativ zum Inhalt) oben im Bild bleibt.
+ * Er folgt nur, wenn man unten war, und zunächst nur so weit, dass der Anfang der Antwort
+ * (`anchorTop`, relativ zum Inhalt) oben im Bild bleibt: Eine Antwort, die am Stück eingeblendet
+ * wird, liest man von oben. Wer selbst schon über diesen Punkt hinaus gescrollt hat, liest live
+ * mit und bleibt am Ende.
  */
-export function chatScrollTarget({ scrollTop, scrollHeight, clientHeight, anchorTop, following, margin = 12 }: {
+export function chatScrollTarget({ scrollTop, scrollHeight, clientHeight, anchorTop, following, pinned = false, margin = 12 }: {
   scrollTop: number;
   scrollHeight: number;
   clientHeight: number;
   anchorTop: number | null;
   following: boolean;
+  /** Frage gerade gestellt: rutscht sie knapp über den Rand, wird sie zurückgeholt. */
+  pinned?: boolean;
   margin?: number;
 }): number | null {
   if (!following) return null;
   const bottom = Math.max(0, scrollHeight - clientHeight);
-  const target = anchorTop == null ? bottom : Math.min(bottom, Math.max(0, anchorTop - margin));
-  return target > scrollTop + 1 ? target : null;
+  const below = (target: number) => (target > scrollTop + 1 ? target : null);
+  if (anchorTop == null) return below(bottom);
+  const pin = Math.max(0, anchorTop - margin);
+  if (scrollTop > pin + margin) return below(bottom);
+  const target = Math.min(bottom, pin);
+  if (target > scrollTop + 1) return target;
+  if (pinned && scrollTop - target > 1) return target;
+  return null;
 }
 
 /**
