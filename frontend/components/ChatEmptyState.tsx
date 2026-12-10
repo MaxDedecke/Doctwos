@@ -273,7 +273,10 @@ export function ChatEmptyState({
       ];
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-start text-center gap-4 @3xl/chat:gap-5 pb-2 relative">
+    <div className="flex-1 flex flex-col items-center text-center pt-2 relative">
+      {/* Freier Platz verteilt sich 2:3 über und unter dem Inhalt (optische Mitte); ohne freien Platz beginnt der Inhalt oben. */}
+      <div aria-hidden="true" className="flex-[2] min-h-0" />
+      <div className="flex w-full flex-col items-center gap-4 @3xl/chat:gap-5">
       <div className="relative z-10 w-full max-w-3xl space-y-3">
         <h1 className={cn(
           // Schrift folgt auch der Fensterhöhe, damit Überschrift und Karten auf kleinen Bildschirmen ohne Scrollen passen.
@@ -393,6 +396,8 @@ export function ChatEmptyState({
           );
         })}
       </div>
+      </div>
+      <div aria-hidden="true" className="flex-[3] min-h-0" />
     </div>
   );
 }

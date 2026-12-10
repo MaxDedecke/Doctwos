@@ -251,6 +251,11 @@ html {
   display: block !important;
 }
 
+/* Der leere Chat braucht die volle Höhe, damit sich die Startansicht vertikal mittig ausrichten kann. */
+[data-radix-scroll-area-viewport] > div:has(> [data-chat-empty]) {
+  height: 100%;
+}
+
 .codena-ask-glyph-margin {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2310b981' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275Z'/%3E%3C/svg%3E");
   background-size: 14px 14px;

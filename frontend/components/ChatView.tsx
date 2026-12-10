@@ -266,7 +266,7 @@ export function ChatView({
     )}>
       {/* Chat message stream container */}
       <ScrollArea className="flex-1 w-full min-w-0">
-        <div ref={messageStreamRef} className={cn(
+        <div ref={messageStreamRef} data-chat-empty={chatMessages.length === 0 ? '' : undefined} className={cn(
           "w-full px-4 @sm/chat:px-6 pt-3 pb-6 @sm/chat:pb-8 flex flex-col min-h-full justify-between mx-auto",
           chatMessages.length === 0 ? "max-w-7xl" : "max-w-4xl"
         )}>
