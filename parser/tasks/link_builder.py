@@ -40,7 +40,6 @@ from codena_models.database import (
     AIProfile,
     AISettings,
     CodeEntity,
-    CodeEdge,
     DocumentChunk,
     EntityDocLink,
     LinkBuilderDirtyItem,
@@ -54,10 +53,21 @@ from chunk_reindex import content_fingerprint
 from codena_models.link_sets import LinkSet, RunSets
 from tasks.link_run_scope import KeywordCorpus, doc_chunk_conditions, select_run_entities
 from tasks.link_review_skip import SkipTracker, unusable_answer
+from tasks.link_run_lock import (
+    acquire_project_lock,
+    lock_keys,
+    release_and_requeue,
+    skip_busy_run,
+)
+from tasks.link_entity_context import (
+    _FIELD_LEVEL_TYPES,
+    _build_entity_context,
+    _build_relationship_index,
+    _entity_breadcrumb,
+    _keywords_from_entity,
+)
 import httpx
 import redis
-from celery import current_app
-from sqlalchemy import or_
 
 logger = logging.getLogger(__name__)
 
@@ -88,229 +98,6 @@ MERGE_SCORE_THRESHOLD = 0.90
 # Das Modell bleibt das eigentliche Tor (LLM_MIN_CONFIDENCE). Ein im Lauf gesetztes merge_threshold gilt für beide.
 DOCUMENT_MERGE_SCORE_THRESHOLD = 0.68
 LLM_MIN_CONFIDENCE = 35
-ENTITY_CONTEXT_MAX_CHARS = 4200
-ENTITY_EXCERPT_MAX_CHARS = 2400
-ENTITY_EXCERPT_MAX_LINES = 60
-ENTITY_CONTEXT_EDGE_LIMIT = 8
-
-
-def _keywords_from_entity(entity: CodeEntity) -> list[str]:
-    tokens = re.split(r"[-_]", entity.name)
-    tokens += re.split(r"[-_]", os.path.splitext(os.path.basename(entity.file_path))[0])
-    seen, result = set(), []
-    for t in tokens:
-        t = t.lower()
-        if len(t) >= 3 and t not in seen:
-            seen.add(t)
-            result.append(t)
-    return result
-
-
-def _entity_breadcrumb(entity: CodeEntity, entities_by_id: dict[int, CodeEntity]) -> str:
-    """Build a bounded parent path from the already-loaded project entities."""
-    names: list[str] = []
-    current = entity
-    seen: set[int] = set()
-    while current is not None and current.id not in seen and len(names) < 8:
-        seen.add(current.id)
-        if current.name:
-            names.append(current.name)
-        current = entities_by_id.get(current.parent_id) if current.parent_id else None
-    names.reverse()
-    if len(names) == 8 and current is not None:
-        names.insert(0, "…")
-    return " › ".join(names) or entity.qualified_name or entity.name or ""
-
-
-def _entity_code_excerpt(
-    entity: CodeEntity,
-    project_id: int,
-    db,
-    chunks_by_file_window: dict[tuple[int, str, int], list[tuple[int | None, int | None, str]]],
-) -> str:
-    """Read a short, line-bounded excerpt from this repository's indexed source."""
-    if not entity.source_id or not entity.file_path or not entity.start_line:
-        return ""
-
-    window_start = entity.start_line
-    bucket_start = ((window_start - 1) // 100) * 100 + 1
-    bucket_end = bucket_start + 99
-    # Ein Feld endet an seiner Deklarationszeile; ein `COPY`/`REDEFINES` direkt darunter gehört dazu.
-    trailing = 2 if entity.type in _FIELD_LEVEL_TYPES and entity.end_line else 0
-    window_end = min(
-        (entity.end_line + trailing)
-        if entity.end_line
-        else (window_start + ENTITY_EXCERPT_MAX_LINES - 1),
-        window_start + ENTITY_EXCERPT_MAX_LINES - 1,
-        bucket_end,
-    )
-    cache_key = (entity.source_id, entity.file_path, bucket_start)
-    cached_chunks = chunks_by_file_window.get(cache_key)
-    if cached_chunks is None:
-        rows = (
-            db.query(DocumentChunk)
-            .filter(
-                DocumentChunk.project_id == project_id,
-                DocumentChunk.source_id == entity.source_id,
-                DocumentChunk.file_path == entity.file_path,
-                or_(DocumentChunk.start_line.is_(None), DocumentChunk.start_line <= bucket_end),
-                or_(DocumentChunk.end_line.is_(None), DocumentChunk.end_line >= bucket_start),
-            )
-            .order_by(DocumentChunk.start_line.asc().nullslast())
-            .limit(100)
-            .all()
-        )
-        cached_chunks = [(chunk.start_line, chunk.end_line, chunk.content or "") for chunk in rows]
-        chunks_by_file_window[cache_key] = cached_chunks
-    if not cached_chunks:
-        return ""
-
-    source_lines: dict[int, str] = {}
-    for chunk_start, chunk_end, chunk_content in cached_chunks:
-        if chunk_start is None:
-            continue
-        lines = chunk_content.splitlines()
-        effective_chunk_end = chunk_end or (chunk_start + len(lines) - 1)
-        first = max(window_start, chunk_start)
-        last = min(window_end, effective_chunk_end)
-        for line_number in range(first, last + 1):
-            offset = line_number - chunk_start
-            if 0 <= offset < len(lines):
-                source_lines.setdefault(line_number, lines[offset])
-
-    if not source_lines:
-        return cached_chunks[0][2][:ENTITY_EXCERPT_MAX_CHARS]
-
-    excerpt = "\n".join(source_lines[line] for line in sorted(source_lines))
-    return excerpt[:ENTITY_EXCERPT_MAX_CHARS]
-
-
-def _build_relationship_index(
-    project_id: int,
-    db,
-    entities_by_id: dict[int, CodeEntity],
-    selected_entity_ids: set[int],
-) -> dict[int, list[str]]:
-    """Index a bounded set of direct edges in one scoped streaming query."""
-    if not selected_entity_ids:
-        return {}
-    selected_entities = [entities_by_id[entity_id] for entity_id in selected_entity_ids]
-    source_ids = {entity.source_id for entity in selected_entities if entity.source_id is not None}
-    variant_keys = {entity.variant_key for entity in selected_entities}
-    query = db.query(
-        CodeEdge.id,
-        CodeEdge.source_id,
-        CodeEdge.variant_key,
-        CodeEdge.src_entity_id,
-        CodeEdge.dst_entity_id,
-        CodeEdge.dst_name,
-        CodeEdge.type,
-        CodeEdge.resolution,
-    ).filter(
-        CodeEdge.project_id == project_id,
-        CodeEdge.variant_key.in_(variant_keys),
-        or_(
-            CodeEdge.src_entity_id.in_(selected_entity_ids),
-            CodeEdge.dst_entity_id.in_(selected_entity_ids),
-        ),
-    )
-    source_scope = [CodeEdge.source_id.in_(source_ids)] if source_ids else []
-    if any(entity.source_id is None for entity in selected_entities):
-        source_scope.append(CodeEdge.source_id.is_(None))
-    if source_scope:
-        query = query.filter(or_(*source_scope))
-
-    selected: dict[int, list[tuple[bool, str, int, str]]] = {}
-    for (
-        edge_id,
-        source_id,
-        variant_key,
-        src_id,
-        dst_id,
-        dst_name,
-        edge_type,
-        resolution,
-    ) in query.order_by(CodeEdge.id).yield_per(2000):
-        src = entities_by_id.get(src_id)
-        dst = entities_by_id.get(dst_id) if dst_id is not None else None
-        if src is not None and (src.source_id != source_id or src.variant_key != variant_key):
-            src = None
-        if dst is not None and (dst.source_id != source_id or dst.variant_key != variant_key):
-            dst = None
-
-        for entity_id, target_entity, target_name, direction in (
-            (src_id, dst, dst_name, "to"),
-            (dst_id, src, None, "from"),
-        ):
-            entity = entities_by_id.get(entity_id) if entity_id is not None else None
-            if (
-                entity is None
-                or entity.id not in selected_entity_ids
-                or entity.source_id != source_id
-                or entity.variant_key != variant_key
-            ):
-                continue
-            target = (
-                (target_entity.qualified_name or target_entity.name)
-                if target_entity is not None
-                else (target_name if direction == "to" else "unresolved target")
-            )
-            rendered = f"{direction} {edge_type} ({resolution}) {target}"
-            entries = selected.setdefault(entity.id, [])
-            entries.append((resolution != "resolved", edge_type, edge_id, rendered))
-            entries.sort(key=lambda item: (item[0], item[1], item[2]))
-            del entries[ENTITY_CONTEXT_EDGE_LIMIT:]
-
-    return {entity_id: [row[3] for row in rows] for entity_id, rows in selected.items()}
-
-
-def _build_entity_context(
-    entity: CodeEntity,
-    project_id: int,
-    db,
-    breadcrumb: str,
-    relationships_by_entity: dict[int, list[str]],
-    chunks_by_file_window: dict[tuple[int, str, int], list[tuple[int | None, int | None, str]]],
-) -> str:
-    """Combine bounded source, hierarchy, and direct-edge context for retrieval."""
-    parts = [f"Entity: {entity.type}: {entity.name}"]
-    if entity.qualified_name:
-        parts.append(f"Qualified name: {entity.qualified_name}")
-    if breadcrumb:
-        parts.append(f"Breadcrumb: {breadcrumb}")
-    parts.append(f"File: {entity.file_path}")
-    if entity.start_line is not None:
-        line_range = str(entity.start_line)
-        if entity.end_line is not None and entity.end_line != entity.start_line:
-            line_range += f"-{entity.end_line}"
-        parts.append(f"Lines: {line_range}")
-
-    metadata = entity.meta_json or {}
-    useful_metadata = []
-    for key in (
-        "signature",
-        "return_type",
-        "field_type",
-        "picture",
-        "level",
-        "sql_type",
-        "language",
-    ):
-        value = metadata.get(key)
-        if isinstance(value, (str, int, float)) and value:
-            useful_metadata.append(f"{key}: {str(value)[:240]}")
-    if useful_metadata:
-        parts.append("Declaration: " + ", ".join(useful_metadata))
-
-    relationships = relationships_by_entity.get(entity.id, [])
-    if relationships:
-        parts.append("Direct relationships: " + "; ".join(relationships))
-
-    excerpt = _entity_code_excerpt(entity, project_id, db, chunks_by_file_window)
-    if excerpt:
-        parts.append("Indexed code excerpt:\n" + excerpt)
-
-    return "\n".join(parts)[:ENTITY_CONTEXT_MAX_CHARS]
 
 
 def _candidate_key(chunk: DocumentChunk, meta: dict, per_chunk: bool = False) -> str:
@@ -616,16 +403,6 @@ def _exclude_own_source(entity: CodeEntity, pages: list) -> list:
     ]
 
 
-# Felder und Variablen tragen selten eigene Dokumentation; ein Dokument, das nur das umgebende Programm
-# nennt, belegt sie nicht (beobachtet: 3 von 5 Vorschlägen eines kleinen Modells waren solche Übergriffe).
-_FIELD_LEVEL_TYPES = {
-    "data_item",
-    "field",
-    "local_variable",
-    "parameter",
-    "record_component",
-    "constant",
-}
 _CODE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)+|[A-Z][A-Z0-9_]{5,}")
 
 
@@ -987,6 +764,374 @@ def _defaults_for_profile_kind(kind: str | None) -> dict:
     return {}
 
 
+@dataclass
+class _EntityRun:
+    """Zustand eines Entity-Link-Laufs zwischen Vorbereitung, Fenstern und Abschluss."""
+
+    run_sets: RunSets
+    entities: list
+    breadcrumbs_by_entity: dict
+    orphaned_entity_ids: set
+    bootstrap: bool
+    queue_ids: list
+    dirty_entity_ids: set
+    dirty_chunk_ids: set
+    dirty_by_entity: dict
+    processed_before: int
+    total_items: int
+    max_items: int
+    skips: SkipTracker
+    relationships_by_entity: dict
+    chunks_by_file_window: dict
+    keyword_corpus: "KeywordCorpus | None" = None
+
+
+def _complete_early(db, run, message: str) -> None:
+    run.status = "completed"
+    run.progress_message = message
+    run.finished_at = datetime.now(timezone.utc)
+    db.commit()
+
+
+def _prepare_entity_run(
+    db, run, run_id: int, project_id: int, embedding_model: str, params: LinkRunParams
+) -> _EntityRun | None:
+    """Entitäten und Dokumente des Laufs bestimmen; None, wenn nichts zu tun ist (Lauf ist dann abgeschlossen)."""
+    all_entities = (
+        db.query(CodeEntity)
+        .filter(CodeEntity.project_id == project_id, CodeEntity.type.notin_(DOC_ENTITY_TYPES))
+        .all()
+    )
+    if not all_entities:
+        logger.info(
+            f"[LinkBuilder] Projekt {project_id}: keine Code-Entities gefunden — übersprungen."
+        )
+        _complete_early(db, run, "Keine Code-Entities gefunden.")
+        return None
+    entities_by_id = {entity.id: entity for entity in all_entities if entity.id is not None}
+    breadcrumbs_by_entity = {
+        entity.id: _entity_breadcrumb(entity, entities_by_id)
+        for entity in all_entities
+        if entity.id is not None
+    }
+
+    run_sets = RunSets.from_scope(run.scope_json)
+    doc_count = (
+        db.query(DocumentChunk)
+        .filter(*doc_chunk_conditions(project_id, embedding_model, run_sets.b))
+        .count()
+    )
+    if doc_count == 0:
+        message = (
+            "Keine Dokumentation in Menge B."
+            if not run_sets.b.everything
+            else "Keine Wissensquellen — bitte Confluence/Notion synchronisieren."
+        )
+        logger.info(f"[LinkBuilder] Projekt {project_id}: {message}")
+        _complete_early(db, run, message)
+        return None
+
+    orphaned_entity_ids = _orphaned_entity_ids(db, project_id)
+    selection = select_run_entities(
+        db, project_id, run_id, all_entities, run_sets, orphaned_entity_ids
+    )
+    scope = dict(run.scope_json or {})
+    resume_after_id = int(scope.get("resume_after_id") or 0)
+    entities = sorted(
+        (entity for entity in selection.entities if entity.id > resume_after_id),
+        key=lambda entity: entity.id,
+    )
+    processed_before = int(scope.get("processed_items") or 0) if resume_after_id else 0
+    max_items = max(1, min(5000, int(scope.get("max_items") or 200)))
+    total_items = (
+        int(scope.get("total_items") or len(entities)) if resume_after_id else len(entities)
+    )
+    skips = SkipTracker(scope if resume_after_id else None, "Entity")
+    scope.update(
+        total_items=total_items,
+        processed_items=processed_before,
+        max_items=max_items,
+        params=params.as_dict(),
+    )
+    run.scope_json = scope
+    run.progress_message = (
+        f"{processed_before} von {total_items} Code-Entitäten geprüft (Budget: {max_items})."
+    )
+    db.commit()
+
+    if not entities:
+        _complete_early(
+            db,
+            run,
+            "Keine Code-Entitäten in Menge A."
+            if run_sets.targeted
+            else "Keine neuen oder geänderten Link-Kandidaten.",
+        )
+        return None
+
+    relationships_by_entity = _build_relationship_index(
+        project_id,
+        db,
+        entities_by_id,
+        {entity.id for entity in entities if entity.id is not None},
+    )
+    # Offene Queue-Einträge je Entity einmal indexieren (vorher je Entity eine Abfrage je Eintrag: quadratisch).
+    dirty_by_entity: dict[int, list[int]] = {}
+    for item in selection.dirty_items:
+        if item.entity_id is not None and not selection.bootstrap:
+            dirty_by_entity.setdefault(item.entity_id, []).append(item.id)
+    return _EntityRun(
+        run_sets=run_sets,
+        entities=entities,
+        breadcrumbs_by_entity=breadcrumbs_by_entity,
+        orphaned_entity_ids=orphaned_entity_ids,
+        bootstrap=selection.bootstrap,
+        queue_ids=selection.queue_ids,
+        dirty_entity_ids=selection.dirty_entity_ids,
+        dirty_chunk_ids=selection.dirty_chunk_ids,
+        dirty_by_entity=dirty_by_entity,
+        processed_before=processed_before,
+        total_items=total_items,
+        max_items=max_items,
+        skips=skips,
+        relationships_by_entity=relationships_by_entity,
+        chunks_by_file_window={},
+    )
+
+
+async def _prepare_window(
+    db,
+    project_id: int,
+    state: _EntityRun,
+    params: LinkRunParams,
+    embedding_model: str,
+    window: list,
+) -> list:
+    """Kontexte bauen und gemeinsam einbetten, dann je Entity die Kandidaten aus Pass 1 und 2 lesen."""
+    bootstrap, dirty_entity_ids, dirty_chunk_ids = (
+        state.bootstrap,
+        state.dirty_entity_ids,
+        state.dirty_chunk_ids,
+    )
+    todo = [e for e in window if bootstrap or e.id in dirty_entity_ids or dirty_chunk_ids]
+    contexts = {
+        e.id: _build_entity_context(
+            e,
+            project_id,
+            db,
+            state.breadcrumbs_by_entity.get(e.id, ""),
+            state.relationships_by_entity,
+            state.chunks_by_file_window,
+        )
+        for e in todo
+    }
+    embeddings = await _embed_context_window(contexts, embedding_model)
+
+    prepared = []
+    for entity in todo:
+        candidate_chunk_ids = (
+            None if (bootstrap or entity.id in dirty_entity_ids) else dirty_chunk_ids
+        )
+        semantic = await _pass_semantic(
+            entity,
+            project_id,
+            db,
+            embedding_model,
+            candidate_chunk_ids,
+            entity_context=contexts[entity.id],
+            embedding=embeddings.get(entity.id),
+            top_k=params.top_k_semantic,
+            min_score=params.min_score_semantic,
+            per_chunk=params.dedupe_by_chunk,
+            docs_set=state.run_sets.b,
+        )
+        keyword = _pass_keyword(
+            entity,
+            project_id,
+            db,
+            embedding_model,
+            candidate_chunk_ids,
+            corpus=state.keyword_corpus,
+            top_k=params.top_k_keyword,
+            min_score=params.min_score_keyword,
+            per_chunk=params.dedupe_by_chunk,
+            selection=params.keyword_selection,
+            docs_set=state.run_sets.b,
+        )
+        top_pages = _exclude_own_source(
+            entity,
+            _merge_passes(
+                (semantic, "semantic"),
+                (keyword, "keyword"),
+                threshold=params.merge_threshold,
+                document_threshold=params.merge_threshold_documents,
+            ),
+        )
+        undecided = _undecided_pages(db, entity, top_pages)  # nach Score absteigend sortiert
+        if params.max_review_candidates:
+            undecided = undecided[: params.max_review_candidates]
+        prepared.append((entity, contexts[entity.id], undecided))
+    return prepared
+
+
+async def _review_window(prepared: list, params: LinkRunParams) -> list:
+    """Pass 3 für alle Entities eines Fensters, höchstens `review_concurrency` gleichzeitig."""
+    gate = asyncio.Semaphore(params.review_concurrency)
+
+    async def review(item):
+        entity, context, pages = item
+        if not pages:
+            return []
+        async with gate:
+            return await _llm_review(
+                entity,
+                pages,
+                min_confidence=params.min_confidence,
+                entity_context=context,
+                batch_size=params.review_batch_size,
+            )
+
+    return await asyncio.gather(*(review(item) for item in prepared), return_exceptions=True)
+
+
+def _store_entity_result(
+    db, project_id: int, state: _EntityRun, entity, reviewed, embedding_model: str
+) -> None:
+    if entity.id in state.orphaned_entity_ids:
+        for link in _orphaned_links(db, project_id).filter(EntityDocLink.entity_id == entity.id):
+            db.delete(link)
+        db.flush()
+    # Veraltete automatische Vorschläge nur dieser Entity ersetzen; ein begrenzter oder
+    # fehlgeschlagener Lauf lässt die Links unberührter Entities stehen.
+    if not state.bootstrap and (entity.id in state.dirty_entity_ids or state.dirty_chunk_ids):
+        stale_query = db.query(EntityDocLink).filter(
+            EntityDocLink.project_id == project_id,
+            EntityDocLink.entity_id == entity.id,
+            EntityDocLink.status == "pending",
+        )
+        if entity.id not in state.dirty_entity_ids:
+            stale_query = stale_query.filter(EntityDocLink.chunk_id.in_(state.dirty_chunk_ids))
+        for link in stale_query.all():
+            if _is_auto_link(link):
+                db.delete(link)
+        db.flush()
+
+    _store_reviewed_links(db, project_id, entity, reviewed, embedding_model)
+    entity.embedding_model = embedding_model
+    done_ids = state.dirty_by_entity.pop(entity.id, [])
+    if done_ids:
+        db.query(LinkBuilderDirtyItem).filter(LinkBuilderDirtyItem.id.in_(done_ids)).delete(
+            synchronize_session=False
+        )
+
+
+def _store_window(
+    db,
+    run,
+    run_id: int,
+    project_id: int,
+    state: _EntityRun,
+    embedding_model: str,
+    position: int,
+    window: list,
+    prepared: list,
+    reviews: list,
+) -> bool:
+    """Bewertungen der Reihe nach speichern; False, wenn der Lauf inzwischen abgebrochen wurde."""
+    for (entity, _context, _pages), reviewed in zip(prepared, reviews):
+        skipped = isinstance(reviewed, Exception) and unusable_answer(reviewed)
+        if isinstance(reviewed, BaseException) and not skipped:
+            raise reviewed  # frühere Entities des Fensters sind bereits gespeichert
+        if skipped:
+            state.skips.skip(entity.name, reviewed)
+        else:
+            state.skips.ok()
+        db.refresh(run)
+        if run.status == "cancelled":
+            logger.info(f"[LinkBuilder] Run {run_id} wurde während der Berechnung abgebrochen.")
+            return False
+        if not skipped:
+            _store_entity_result(db, project_id, state, entity, reviewed, embedding_model)
+
+        processed_index = position + window.index(entity) + 1
+        scope = dict(run.scope_json or {})
+        overall_processed = state.processed_before + processed_index
+        scope.update(processed_items=overall_processed, resume_after_id=entity.id)
+        run.scope_json = state.skips.store(scope)
+        run.progress_message = f"{overall_processed} von {state.total_items} Code-Entitäten geprüft (Budget: {state.max_items}).{state.skips.note()}"
+        db.commit()
+    return True
+
+
+def _pending_link_count(db, project_id: int) -> int:
+    return (
+        db.query(EntityDocLink)
+        .filter(EntityDocLink.project_id == project_id, EntityDocLink.status == "pending")
+        .count()
+    )
+
+
+async def _scan_entities(
+    db,
+    run,
+    run_id: int,
+    project_id: int,
+    state: _EntityRun,
+    params: LinkRunParams,
+    embedding_model: str,
+) -> bool:
+    """Alle Fenster bis zum Budget; False, wenn der Lauf abgebrochen oder am Budget angehalten wurde."""
+    lock_key, _ = lock_keys(project_id)
+    position = 0
+    while position < len(state.entities):
+        # Fenster: Kontexte bauen und gemeinsam einbetten, Kandidaten lesen, Bewertungen (parallel) abwarten,
+        # danach der Reihe nach speichern. Das Budget begrenzt das Fenster, der Lauf überschreitet es nie.
+        db.refresh(run)
+        if run.status == "cancelled":
+            logger.info(f"[LinkBuilder] Run {run_id} wurde während der Berechnung abgebrochen.")
+            return False
+        redis_client.expire(lock_key, LOCK_LEASE_SECONDS)
+        window = state.entities[position : min(position + params.embed_window, state.max_items)]
+        if not window:
+            break
+        prepared = await _prepare_window(db, project_id, state, params, embedding_model, window)
+        reviews = await _review_window(prepared, params)
+        if not _store_window(
+            db, run, run_id, project_id, state, embedding_model, position, window, prepared, reviews
+        ):
+            return False
+
+        position += len(window)
+        overall_processed = state.processed_before + position
+        if position >= state.max_items and overall_processed < state.total_items:
+            run.status = "cancelled"
+            run.progress_message = f"Budget nach {overall_processed} von {state.total_items} Entitäten erreicht; im Job Center fortsetzen.{state.skips.note()}"
+            run.links_created = _pending_link_count(db, project_id)
+            run.finished_at = datetime.now(timezone.utc)
+            db.commit()
+            return False
+    return True
+
+
+def _finish_entity_run(db, run, project_id: int, state: _EntityRun) -> None:
+    # A changed document affects every entity. Remove its dirty marker only
+    # after the entire scan has finished, including across budgeted runs.
+    if state.dirty_chunk_ids:
+        db.query(LinkBuilderDirtyItem).filter(LinkBuilderDirtyItem.id.in_(state.queue_ids)).delete(
+            synchronize_session=False
+        )
+        db.commit()
+    total_new = _pending_link_count(db, project_id)
+    logger.info(
+        f"[LinkBuilder] Projekt {project_id}: fertig — {total_new} offene Empfehlung(en) gesamt."
+    )
+    run.status = "completed"
+    run.progress_message = f"{total_new} offene Empfehlung(en) gesamt.{state.skips.note()}"
+    run.links_created = total_new
+    run.finished_at = datetime.now(timezone.utc)
+    db.commit()
+
+
 async def compute_entity_links_async(
     run_id: int,
     project_id: int,
@@ -1012,9 +1157,6 @@ async def compute_entity_links_async(
     intentionally left untouched by this — see docstring at file top).
     """
     effective_min_confidence = LLM_MIN_CONFIDENCE if min_confidence is None else min_confidence
-    lock_key = f"lock:compute_entity_links:{project_id}"
-    pending_key = f"pending:compute_entity_links:{project_id}"
-
     db = SessionLocal()
     run = db.query(LinkBuilderRun).filter(LinkBuilderRun.id == run_id).first()
     if not run:
@@ -1033,336 +1175,27 @@ async def compute_entity_links_async(
     params = LinkRunParams.from_scope(run.scope_json, min_confidence, _profile_run_defaults(db))
     effective_min_confidence = params.min_confidence
 
-    # Try to acquire the Redis lock with run_id as owner, renewed per entity below.
-    acquired = redis_client.set(lock_key, str(run_id), ex=LOCK_LEASE_SECONDS, nx=True)
-    if not acquired:
-        # Check if the lock owner is dead/stale in the database
-        current_owner = redis_client.get(lock_key)
-        is_stale = False
-        if current_owner:
-            try:
-                owner_run_id = int(current_owner)
-                owner_run = (
-                    db.query(LinkBuilderRun).filter(LinkBuilderRun.id == owner_run_id).first()
-                )
-                if not owner_run or owner_run.status in ["completed", "failed", "skipped"]:
-                    is_stale = True
-            except (ValueError, TypeError):
-                is_stale = True
-
-        if is_stale:
-            logger.info(
-                f"[LinkBuilder] Stale lock found for project {project_id} (owner run {current_owner.decode('utf-8', errors='ignore') if current_owner else 'None'}). Overriding."
-            )
-            redis_client.delete(lock_key)
-            acquired = redis_client.set(lock_key, str(run_id), ex=LOCK_LEASE_SECONDS, nx=True)
-
-    if not acquired:
-        logger.info(
-            f"[LinkBuilder] Link-Berechnung für Projekt {project_id} läuft bereits. Setze pending flag."
-        )
-        redis_client.set(pending_key, "true")
-        run.status = "skipped"
-        run.progress_message = "Es läuft bereits eine Berechnung für dieses Projekt — wird danach automatisch erneut ausgeführt."
-        run.finished_at = datetime.now(timezone.utc)
-        db.commit()
-        db.close()
+    if not acquire_project_lock(redis_client, db, run_id, project_id, LOCK_LEASE_SECONDS):
+        skip_busy_run(redis_client, db, run, project_id)
         return
 
-    # Initialize has_pending to check at the end
-    has_pending = False
     try:
-        # Clear the pending flag as we are starting now
-        redis_client.delete(pending_key)
+        # Der Lauf startet jetzt; ein vorher gesetzter Folgelauf-Wunsch ist damit erfüllt.
+        redis_client.delete(lock_keys(project_id)[1])
         run.status = "running"
         db.commit()
 
-        all_entities = (
-            db.query(CodeEntity)
-            .filter(CodeEntity.project_id == project_id, CodeEntity.type.notin_(DOC_ENTITY_TYPES))
-            .all()
-        )
-        if not all_entities:
-            logger.info(
-                f"[LinkBuilder] Projekt {project_id}: keine Code-Entities gefunden — übersprungen."
-            )
-            run.status = "completed"
-            run.progress_message = "Keine Code-Entities gefunden."
-            run.finished_at = datetime.now(timezone.utc)
-            db.commit()
+        state = _prepare_entity_run(db, run, run_id, project_id, selected_embedding_model, params)
+        if state is None:
             return
-        entities_by_id = {entity.id: entity for entity in all_entities if entity.id is not None}
-        breadcrumbs_by_entity = {
-            entity.id: _entity_breadcrumb(entity, entities_by_id)
-            for entity in all_entities
-            if entity.id is not None
-        }
-
-        run_sets = RunSets.from_scope(run.scope_json)
-        doc_count = (
-            db.query(DocumentChunk)
-            .filter(*doc_chunk_conditions(project_id, selected_embedding_model, run_sets.b))
-            .count()
-        )
-        if doc_count == 0:
-            message = (
-                "Keine Dokumentation in Menge B."
-                if not run_sets.b.everything
-                else "Keine Wissensquellen — bitte Confluence/Notion synchronisieren."
-            )
-            logger.info(f"[LinkBuilder] Projekt {project_id}: {message}")
-            run.status = "completed"
-            run.progress_message = message
-            run.finished_at = datetime.now(timezone.utc)
-            db.commit()
-            return
-
-        orphaned_entity_ids = _orphaned_entity_ids(db, project_id)
-        selection = select_run_entities(
-            db, project_id, run_id, all_entities, run_sets, orphaned_entity_ids
-        )
-        entities, bootstrap = selection.entities, selection.bootstrap
-        dirty_items, queue_ids = selection.dirty_items, selection.queue_ids
-        dirty_entity_ids, dirty_chunk_ids = selection.dirty_entity_ids, selection.dirty_chunk_ids
-
-        scope = dict(run.scope_json or {})
-        resume_after_id = int(scope.get("resume_after_id") or 0)
-        entities = sorted(
-            (entity for entity in entities if entity.id > resume_after_id),
-            key=lambda entity: entity.id,
-        )
-        processed_before = int(scope.get("processed_items") or 0) if resume_after_id else 0
-        max_items = max(1, min(5000, int(scope.get("max_items") or 200)))
-        total_items = (
-            int(scope.get("total_items") or len(entities)) if resume_after_id else len(entities)
-        )
-        skips = SkipTracker(scope if resume_after_id else None, "Entity")
-        scope.update(
-            total_items=total_items,
-            processed_items=processed_before,
-            max_items=max_items,
-            params=params.as_dict(),
-        )
-        run.scope_json = scope
-        run.progress_message = (
-            f"{processed_before} von {total_items} Code-Entitäten geprüft (Budget: {max_items})."
-        )
-        db.commit()
-
-        if not entities:
-            run.status = "completed"
-            run.progress_message = (
-                "Keine Code-Entitäten in Menge A."
-                if run_sets.targeted
-                else "Keine neuen oder geänderten Link-Kandidaten."
-            )
-            run.finished_at = datetime.now(timezone.utc)
-            db.commit()
-            return
-
-        relationships_by_entity = _build_relationship_index(
-            project_id,
-            db,
-            entities_by_id,
-            {entity.id for entity in entities if entity.id is not None},
-        )
-        chunks_by_file_window: dict[
-            tuple[int, str, int], list[tuple[int | None, int | None, str]]
-        ] = {}
-
         await ensure_model_pulled(selected_embedding_model)
-        keyword_corpus = KeywordCorpus(db, project_id, selected_embedding_model, run_sets.b)
-        # Offene Queue-Einträge je Entity einmal indexieren (vorher je Entity eine Abfrage je Eintrag: quadratisch).
-        dirty_by_entity: dict[int, list[int]] = {}
-        for item in dirty_items:
-            if item.entity_id is not None and not bootstrap:
-                dirty_by_entity.setdefault(item.entity_id, []).append(item.id)
-
-        position = 0
-        while position < len(entities):
-            # Fenster: Kontexte bauen und gemeinsam einbetten, Kandidaten lesen, Bewertungen (parallel) abwarten,
-            # danach der Reihe nach speichern. Das Budget begrenzt das Fenster, der Lauf überschreitet es nie.
-            db.refresh(run)
-            if run.status == "cancelled":
-                logger.info(f"[LinkBuilder] Run {run_id} wurde während der Berechnung abgebrochen.")
-                return
-            redis_client.expire(lock_key, LOCK_LEASE_SECONDS)
-            window = entities[position : min(position + params.embed_window, max_items)]
-            if not window:
-                break
-            todo = [e for e in window if bootstrap or e.id in dirty_entity_ids or dirty_chunk_ids]
-            contexts = {
-                e.id: _build_entity_context(
-                    e,
-                    project_id,
-                    db,
-                    breadcrumbs_by_entity.get(e.id, ""),
-                    relationships_by_entity,
-                    chunks_by_file_window,
-                )
-                for e in todo
-            }
-            embeddings = await _embed_context_window(contexts, selected_embedding_model)
-
-            prepared = []
-            for entity in todo:
-                candidate_chunk_ids = (
-                    None if (bootstrap or entity.id in dirty_entity_ids) else dirty_chunk_ids
-                )
-                semantic = await _pass_semantic(
-                    entity,
-                    project_id,
-                    db,
-                    selected_embedding_model,
-                    candidate_chunk_ids,
-                    entity_context=contexts[entity.id],
-                    embedding=embeddings.get(entity.id),
-                    top_k=params.top_k_semantic,
-                    min_score=params.min_score_semantic,
-                    per_chunk=params.dedupe_by_chunk,
-                    docs_set=run_sets.b,
-                )
-                keyword = _pass_keyword(
-                    entity,
-                    project_id,
-                    db,
-                    selected_embedding_model,
-                    candidate_chunk_ids,
-                    corpus=keyword_corpus,
-                    top_k=params.top_k_keyword,
-                    min_score=params.min_score_keyword,
-                    per_chunk=params.dedupe_by_chunk,
-                    selection=params.keyword_selection,
-                    docs_set=run_sets.b,
-                )
-                top_pages = _exclude_own_source(
-                    entity,
-                    _merge_passes(
-                        (semantic, "semantic"),
-                        (keyword, "keyword"),
-                        threshold=params.merge_threshold,
-                        document_threshold=params.merge_threshold_documents,
-                    ),
-                )
-                undecided = _undecided_pages(
-                    db, entity, top_pages
-                )  # nach Score absteigend sortiert
-                if params.max_review_candidates:
-                    undecided = undecided[: params.max_review_candidates]
-                prepared.append((entity, contexts[entity.id], undecided))
-
-            gate = asyncio.Semaphore(params.review_concurrency)
-
-            async def review(item):
-                entity, context, pages = item
-                if not pages:
-                    return []
-                async with gate:
-                    return await _llm_review(
-                        entity,
-                        pages,
-                        min_confidence=params.min_confidence,
-                        entity_context=context,
-                        batch_size=params.review_batch_size,
-                    )
-
-            reviews = await asyncio.gather(
-                *(review(item) for item in prepared), return_exceptions=True
-            )
-
-            for offset, ((entity, _context, _pages), reviewed) in enumerate(zip(prepared, reviews)):
-                skipped = isinstance(reviewed, Exception) and unusable_answer(reviewed)
-                if isinstance(reviewed, BaseException) and not skipped:
-                    raise reviewed  # frühere Entities des Fensters sind bereits gespeichert
-                if skipped:
-                    skips.skip(entity.name, reviewed)
-                else:
-                    skips.ok()
-                db.refresh(run)
-                if run.status == "cancelled":
-                    logger.info(
-                        f"[LinkBuilder] Run {run_id} wurde während der Berechnung abgebrochen."
-                    )
-                    return
-                if not skipped:
-                    if entity.id in orphaned_entity_ids:
-                        for link in _orphaned_links(db, project_id).filter(
-                            EntityDocLink.entity_id == entity.id
-                        ):
-                            db.delete(link)
-                        db.flush()
-                    # Veraltete automatische Vorschläge nur dieser Entity ersetzen; ein begrenzter oder
-                    # fehlgeschlagener Lauf lässt die Links unberührter Entities stehen.
-                    if not bootstrap and (entity.id in dirty_entity_ids or dirty_chunk_ids):
-                        stale_query = db.query(EntityDocLink).filter(
-                            EntityDocLink.project_id == project_id,
-                            EntityDocLink.entity_id == entity.id,
-                            EntityDocLink.status == "pending",
-                        )
-                        if entity.id not in dirty_entity_ids:
-                            stale_query = stale_query.filter(
-                                EntityDocLink.chunk_id.in_(dirty_chunk_ids)
-                            )
-                        for link in stale_query.all():
-                            if _is_auto_link(link):
-                                db.delete(link)
-                        db.flush()
-
-                    _store_reviewed_links(
-                        db, project_id, entity, reviewed, selected_embedding_model
-                    )
-                    entity.embedding_model = selected_embedding_model
-                    done_ids = dirty_by_entity.pop(entity.id, [])
-                    if done_ids:
-                        db.query(LinkBuilderDirtyItem).filter(
-                            LinkBuilderDirtyItem.id.in_(done_ids)
-                        ).delete(synchronize_session=False)
-
-                processed_index = position + window.index(entity) + 1
-                scope = dict(run.scope_json or {})
-                overall_processed = processed_before + processed_index
-                scope.update(processed_items=overall_processed, resume_after_id=entity.id)
-                run.scope_json = skips.store(scope)
-                run.progress_message = f"{overall_processed} von {total_items} Code-Entitäten geprüft (Budget: {max_items}).{skips.note()}"
-                db.commit()
-
-            position += len(window)
-            overall_processed = processed_before + position
-            if position >= max_items and overall_processed < total_items:
-                run.status = "cancelled"
-                run.progress_message = f"Budget nach {overall_processed} von {total_items} Entitäten erreicht; im Job Center fortsetzen.{skips.note()}"
-                run.links_created = (
-                    db.query(EntityDocLink)
-                    .filter(
-                        EntityDocLink.project_id == project_id, EntityDocLink.status == "pending"
-                    )
-                    .count()
-                )
-                run.finished_at = datetime.now(timezone.utc)
-                db.commit()
-                return
-
-        # A changed document affects every entity. Remove its dirty marker only
-        # after the entire scan has finished, including across budgeted runs.
-        if dirty_chunk_ids:
-            db.query(LinkBuilderDirtyItem).filter(LinkBuilderDirtyItem.id.in_(queue_ids)).delete(
-                synchronize_session=False
-            )
-            db.commit()
-
-        total_new = (
-            db.query(EntityDocLink)
-            .filter(EntityDocLink.project_id == project_id, EntityDocLink.status == "pending")
-            .count()
+        state.keyword_corpus = KeywordCorpus(
+            db, project_id, selected_embedding_model, state.run_sets.b
         )
-        logger.info(
-            f"[LinkBuilder] Projekt {project_id}: fertig — {total_new} offene Empfehlung(en) gesamt."
-        )
-        run.status = "completed"
-        run.progress_message = f"{total_new} offene Empfehlung(en) gesamt.{skips.note()}"
-        run.links_created = total_new
-        run.finished_at = datetime.now(timezone.utc)
-        db.commit()
+        if await _scan_entities(
+            db, run, run_id, project_id, state, params, selected_embedding_model
+        ):
+            _finish_entity_run(db, run, project_id, state)
     except Exception as e:
         logger.error(f"[LinkBuilder] Fehler für Projekt {project_id}: {e}")
         db.rollback()
@@ -1375,49 +1208,11 @@ async def compute_entity_links_async(
     finally:
         requeue_scope = dict(run.scope_json or {}) if run is not None else {}
         db.close()
-        # Read the pending flag before releasing the lock to prevent race conditions
-        has_pending = redis_client.get(pending_key) == b"true"
-        if has_pending:
-            redis_client.delete(pending_key)
-
-        # Release the lock only if we still own it
-        current_owner = redis_client.get(lock_key)
-        if current_owner == str(run_id).encode("utf-8"):
-            redis_client.delete(lock_key)
-
-        # Trigger re-run if another request arrived during execution
-        if has_pending:
-            logger.info(
-                f"[LinkBuilder] Pending flag für Projekt {project_id} is gesetzt. Starte neuen Durchlauf."
-            )
-            requeue_db = SessionLocal()
-            try:
-                new_run = LinkBuilderRun(
-                    task_type="entity_links",
-                    project_id=project_id,
-                    status="pending",
-                    embedding_model=selected_embedding_model,
-                    scope_json={
-                        "project_id": project_id,
-                        "max_items": max(1, min(5000, int(requeue_scope.get("max_items") or 200))),
-                        "min_confidence": effective_min_confidence,
-                        "params": requeue_scope.get("params") or {},
-                    },
-                    progress_message="Erneuter Durchlauf wegen Änderungen während der letzten Berechnung.",
-                )
-                requeue_db.add(new_run)
-                requeue_db.commit()
-                requeue_db.refresh(new_run)
-                result = current_app.send_task(
-                    "compute_entity_links",
-                    args=[new_run.id, project_id],
-                    kwargs={
-                        "min_confidence": effective_min_confidence,
-                        "embedding_model": selected_embedding_model,
-                    },
-                )
-                if getattr(result, "id", None):
-                    new_run.celery_task_id = result.id
-                    requeue_db.commit()
-            finally:
-                requeue_db.close()
+        release_and_requeue(
+            redis_client,
+            run_id,
+            project_id,
+            requeue_scope,
+            selected_embedding_model,
+            effective_min_confidence,
+        )
