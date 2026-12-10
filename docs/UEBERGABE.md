@@ -8,7 +8,7 @@ diesem Dokument; es nennt nur, **was** übergeben werden muss und **wo** es heut
 
 | Erledigt | Punkt | Abnahme |
 |---|---|---|
-| ☐ | Lizenzpunkte P1 schließen: O-390 (Python-Basisimage, LGPL-Teile in `setuptools`), O-393 (`fastmcp` ≥ 3.2.0, MPL-Ausnahme), O-391 (Quellcode-Angebot und Kontaktadresse in `THIRD-PARTY-NOTICES.txt`). | `scripts/sbom-scan.sh` ohne diese Funde, Lizenz-Job grün. |
+| ☐ | Lizenzpunkte P1 schließen: O-390 und O-393 erledigt (10.12.2026). Offen: O-391 (verbindliche Kontaktadresse für das Quellcode-Angebot, beim Bundle-Build als `CODENA_NOTICE_CONTACT`, und Bestätigung durch den Lizenzverantwortlichen), O-400 (Schwachstellen mit verfügbarem Fix). | `scripts/sbom-scan.sh` ohne diese Funde, Lizenz-Job grün. |
 | ☐ | Vollständiger Lauf `scripts/test-suite.sh all` auf dem Übergabestand. | Alle Teile grün, Abdeckung über den Untergrenzen in [TESTS.md](TESTS.md). |
 | ☐ | CI auf `develop` grün (`.github/workflows/ci.yml`). | Letzter Lauf grün. |
 | ☐ | Übergabestand von `develop` nach `main` bringen und taggen. `main` stand am 10.12.2026 auf dem Stand vom 05.12. (41 Commits zurück). | Tag auf `main`, Release-Hinweise in [DEPLOYMENT.md](DEPLOYMENT.md), Abschnitt 15. |

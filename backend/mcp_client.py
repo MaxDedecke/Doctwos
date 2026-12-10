@@ -26,6 +26,16 @@ def _is_atlassian_cloud_url(url: str) -> bool:
     return host == "api.atlassian.com" or host.endswith(_ATLASSIAN_CLOUD_SUFFIXES)
 
 
+# Fuer jeden mcp-atlassian-Prozess: fastmcp 3 fragt beim Start sonst PyPI nach Updates (Anfrage nach aussen,
+# On-Prem unerwuenscht) und malt ein Banner auf stderr; TOOLSETS=all haelt den Werkzeugumfang fest, auch wenn
+# mcp-atlassian seinen Standard auf wenige Kern-Toolsets verkleinert.
+_ATLASSIAN_PROCESS_ENV = {
+    "FASTMCP_CHECK_FOR_UPDATES": "off",
+    "FASTMCP_SHOW_SERVER_BANNER": "false",
+    "TOOLSETS": "all",
+}
+
+
 def _atlassian_auth_env(prefix: str, src) -> Dict[str, str]:
     """Auth env vars for one mcp-atlassian product ("JIRA" or "CONFLUENCE").
 
@@ -295,6 +305,7 @@ async def init_mcp_clients_for_sources(sources: List[Any], status_callback=None)
             # its own config being present). Cloud and Server/Data Center both
             # supported — see _atlassian_auth_env() above.
             env = {
+                **_ATLASSIAN_PROCESS_ENV,
                 "JIRA_URL": src.url,
                 **_atlassian_auth_env("JIRA", src),
                 **_atlassian_tls_env("JIRA", src),
@@ -332,6 +343,7 @@ async def init_mcp_clients_for_sources(sources: List[Any], status_callback=None)
             else:
                 confluence_url = base_url
             env = {
+                **_ATLASSIAN_PROCESS_ENV,
                 "CONFLUENCE_URL": confluence_url,
                 **_atlassian_auth_env("CONFLUENCE", src),
                 **_atlassian_tls_env("CONFLUENCE", src),

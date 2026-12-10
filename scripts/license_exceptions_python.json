@@ -18,5 +18,15 @@
     "blocking": false,
     "license": "BSD-3-Clause, Apache-2.0 (+ gebuendelte permissive Fremdlizenzen; reported as \"BSD-3-Clause, Apache-2.0, dependency licenses\")",
     "rationale": "PDF-Rendering fuer den OCR-Pfad (parser/utils.py), ersetzt pdf2image/poppler-utils (GPL). Das Wheel buendelt PDFium (BSD-3/Apache-2.0) samt abseil, agg, lcms, libjpeg-turbo, libpng, zlib, OpenJPEG, ICU, LLVM-libc, simdutf, fast_float - alle permissiv, geprueft am 06.10.2026 anhand der mitgelieferten BUILD_LICENSES. Kein GPL/LGPL. Die Metadaten-Zeichenkette ist nur nicht in der Allowlist, weil sie mehrere Lizenzen aufzaehlt."
+  },
+  "orjson": {
+    "blocking": false,
+    "license": "MPL-2.0 AND (Apache-2.0 OR MIT)",
+    "rationale": "Transitive Abhaengigkeit von fastmcp 3 (ueber mcp-atlassian, O-393). JSON-Bibliothek, unveraendert als Wheel eingebunden, kein Vendoring/Patch. MPL-2.0 ist dateibasiertes Weak-Copyleft und betrifft nur die Dateien von orjson selbst, nicht Codena. Ausnahme am 10.12.2026 vom Auftraggeber freigegeben (wie certifi)."
+  },
+  "pathspec": {
+    "blocking": false,
+    "license": "MPL-2.0 (reported as \"Mozilla Public License 2.0 (MPL 2.0)\")",
+    "rationale": "Transitive Abhaengigkeit von fastmcp 3 (ueber mcp-atlassian, O-393). Reines Python, unveraendert eingebunden, kein Vendoring/Patch. MPL-2.0 ist dateibasiertes Weak-Copyleft und betrifft nur die Dateien von pathspec selbst. Ausnahme am 10.12.2026 vom Auftraggeber freigegeben (wie certifi)."
   }
 }

@@ -201,12 +201,16 @@ jobs:
         working-directory: backend
         run: |
           python -m venv /tmp/lic-backend
+          # Wie die Laufzeit-Images (O-390): setuptools/wheel des venv nicht mitprüfen; zieht eine
+          # Abhängigkeit sie wirklich nach, kommen sie zurück und werden geprüft.
+          /tmp/lic-backend/bin/pip uninstall -q -y setuptools wheel || true
           /tmp/lic-backend/bin/pip install -q -r requirements.txt pip-licenses
       - name: Backend-Abhängigkeiten prüfen
         run: /tmp/lic-backend/bin/python scripts/check_licenses_python.py
       - name: Parser-Abhängigkeiten prüfen
         run: |
           python -m venv /tmp/lic-parser
+          /tmp/lic-parser/bin/pip uninstall -q -y setuptools wheel || true
           /tmp/lic-parser/bin/pip install -q -r parser/requirements.txt pip-licenses
           /tmp/lic-parser/bin/python scripts/check_licenses_python.py
       - name: Frontend-Abhängigkeiten prüfen

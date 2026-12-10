@@ -38,23 +38,24 @@ E-7, `backend/vendor/unidecode_shim/README.md`.
 
 ## 1. Python — Backend (`backend/requirements.txt`)
 
-O-324 pins the already transitively installed official `mcp==1.29.0` SDK
-directly for the inbound server. Its package license is MIT. The implementation
-uses the bundled `mcp.server.fastmcp` module; it does not add a standalone
-FastMCP upgrade or the `orjson`/`pathspec` dependencies deferred in O-393.
+O-324 pins the official `mcp` SDK (MIT, seit 10.12.2026 `mcp==1.30.0`) directly for the inbound server; it
+uses the bundled `mcp.server.fastmcp` module. Seit O-393 (10.12.2026) steht `mcp-atlassian==0.24.10`, das das
+eigenständige `fastmcp` 3.4.13 (Apache-2.0) mitbringt und mit ihm `orjson` und `pathspec` (MPL-2.0, siehe Tabelle).
 
 Geprüft mit `pip-licenses` gegen `scripts/license_allowlist_python.txt`
 (alle MIT-/BSD-/Apache-2.0-Varianten plus PSF-2.0 und Unlicense/Public
 Domain, wie sie pip-licenses tatsächlich meldet). 145 installierte Pakete
 (inkl. transitiver Abhängigkeiten), davon drei Ausnahmen (Stand 06.10.2026,
 CI-Skript im `python:3.11-slim`-Container erneut gelaufen, grün; seit der
-E-7-Lösung vom 08.08.2026 unverändert drei statt vorher vier, siehe unten):
+E-7-Lösung vom 08.08.2026 unverändert drei statt vorher vier, seit O-393 am 10.12.2026 fünf):
 
 | Paket | Lizenz | Status | Begründung |
 |---|---|---|---|
 | `psycopg2-binary` | LGPL-3.0-or-later | akzeptiert | Reiner DB-Treiber, unverändert, dynamisch verlinkt — keine Copyleft-Pflicht für Codena selbst. Seit AP-0 gesetzt. |
 | `certifi` | MPL-2.0 | akzeptiert | Transitiv über `httpx`/`requests` (CA-Bundle). Datei-basierte Weak-Copyleft-Lizenz, unverändert eingebunden, De-facto-Standardabhängigkeit im Python-Ökosystem. |
 | `mcp-atlassian` | von pip-licenses als „UNKNOWN" gemeldet | akzeptiert | PyPI-Metadaten tragen keinen License-Classifier. Tatsächliche Lizenz laut Quell-Repo (`github.com/sooperset/mcp-atlassian/blob/main/LICENSE`, geprüft 31.07.2026): **MIT**. Nur eine Metadatenlücke beim Upstream-Projekt, kein Verstoß. |
+| `orjson` | MPL-2.0 AND (Apache-2.0 OR MIT) | akzeptiert (10.12.2026) | Transitiv über `fastmcp` 3 (`mcp-atlassian`, O-393). JSON-Bibliothek, unverändert als Wheel eingebunden; MPL-2.0 ist dateibasiert und betrifft nur die eigenen Dateien des Pakets. Vom Auftraggeber freigegeben wie `certifi`. |
+| `pathspec` | MPL-2.0 | akzeptiert (10.12.2026) | Transitiv über `fastmcp` 3 (`mcp-atlassian`, O-393). Reines Python, unverändert eingebunden; Begründung wie `orjson`. |
 
 `Unidecode` (GPL-2.0-or-later, transitive Pflichtabhängigkeit von
 `mcp-atlassian`) stand bis 08.08.2026 hier als nicht freigegebener,
@@ -227,7 +228,7 @@ Runtime-Abhängigkeiten begrenzt.
   `devDependencies` (u. a. `@axe-core/playwright`, `axe-core` MPL-2.0), weil die Runner-Stage das komplette
   `node_modules` kopiert — das widerspricht der Aussage in Abschnitt 3, dass sie nicht ausgeliefert werden.
   Schwachstellen mit verfügbarem Fix: `pypdf` 6.16.1 → ≥ 6.19.0, `axios` 1.18.1 → ≥ 1.20.0, `next` 16.3.3 →
-  ≥ 16.3.6 (kritisch), `fastmcp` 2.14.7 → 3.2.0 (transitiv über `mcp-atlassian`), Python-Basisimage 3.11.15 →
+  ≥ 16.3.6 (kritisch), `fastmcp` 2.14.7 → 3.2.0 (transitiv über `mcp-atlassian`; seit 10.12.2026 3.4.13, O-393), Python-Basisimage 3.11.15 →
   ≥ 3.11.17. Für die Debian-Basis ist ein Großteil „wont-fix". Vor Auslieferung bewerten und beheben.
 - **Container-Basisimages**: keine automatisierte Lizenzprüfung der
   Image-Inhalte in der CI (nur manueller Lauf, siehe oben). Ein Rohscan der Distribution-Basis und der darin enthaltenen

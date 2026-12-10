@@ -20,7 +20,12 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from mcp_client import MCPClient, _is_atlassian_cloud_url, init_mcp_clients_for_sources
+from mcp_client import (
+    _ATLASSIAN_PROCESS_ENV,
+    MCPClient,
+    _is_atlassian_cloud_url,
+    init_mcp_clients_for_sources,
+)
 
 # A minimal stdio JSON-RPC server standing in for a real MCP server: answers
 # "initialize" and "tools/list", ignores the "initialized" notification.
@@ -85,6 +90,7 @@ async def test_jira_source_spawns_mcp_atlassian_with_cloud_env():
         _, kwargs = MockClient.call_args
         assert kwargs["command"] == "mcp-atlassian"
         assert kwargs["env"] == {
+            **_ATLASSIAN_PROCESS_ENV,
             "JIRA_URL": "https://example.atlassian.net",
             "JIRA_USERNAME": "user@example.com",
             "JIRA_API_TOKEN": "tok",
@@ -154,6 +160,7 @@ async def test_jira_server_dc_source_uses_personal_token_when_no_username():
         await init_mcp_clients_for_sources([src])
         _, kwargs = MockClient.call_args
         assert kwargs["env"] == {
+            **_ATLASSIAN_PROCESS_ENV,
             "JIRA_URL": "https://jira.drv.example",
             "JIRA_PERSONAL_TOKEN": "pat-123",
         }
@@ -169,6 +176,7 @@ async def test_jira_server_dc_source_with_username_falls_back_to_basic_auth():
         await init_mcp_clients_for_sources([src])
         _, kwargs = MockClient.call_args
         assert kwargs["env"] == {
+            **_ATLASSIAN_PROCESS_ENV,
             "JIRA_URL": "https://jira.drv.example",
             "JIRA_USERNAME": "svc-account",
             "JIRA_API_TOKEN": "tok",
@@ -189,6 +197,7 @@ async def test_confluence_server_dc_source_does_not_append_wiki_suffix():
         await init_mcp_clients_for_sources([src])
         _, kwargs = MockClient.call_args
         assert kwargs["env"] == {
+            **_ATLASSIAN_PROCESS_ENV,
             "CONFLUENCE_URL": "https://confluence.drv.example",
             "CONFLUENCE_PERSONAL_TOKEN": "pat-123",
         }
@@ -287,3 +296,16 @@ async def test_atlassian_sources_pass_their_tls_setting_to_mcp_atlassian(
         _, kwargs = MockClient.call_args
     tls_keys = {"CONFLUENCE_SSL_VERIFY", "JIRA_SSL_VERIFY", "REQUESTS_CA_BUNDLE"}
     assert {k: v for k, v in kwargs["env"].items() if k in tls_keys} == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("src_type", ["jira", "confluence"])
+async def test_atlassian_process_never_checks_for_updates(src_type):
+    """fastmcp 3 fragt beim Start sonst PyPI nach Updates; On-Prem darf kein MCP-Start nach außen gehen."""
+    src = SimpleNamespace(id=9, type=src_type, url="https://wiki.drv.example", username=None, token="pat")
+    with patch("mcp_client.MCPClient") as MockClient:
+        MockClient.return_value.start = AsyncMock(return_value=True)
+        await init_mcp_clients_for_sources([src])
+        env = MockClient.call_args.kwargs["env"]
+    assert env["FASTMCP_CHECK_FOR_UPDATES"] == "off"
+    assert env["TOOLSETS"] == "all"
