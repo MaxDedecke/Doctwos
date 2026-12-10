@@ -343,6 +343,10 @@ Nutzer.
 - Projektgebundene Wissensquellen, Dokumente, Entitäten, Links und Graphdaten
   erfordern zusätzlich die Mitgliedschaft im konkreten Projekt. Globale Quellen
   bleiben für berechtigte Teammitglieder sichtbar.
+- Dokumente werden über ihren Titel angesprochen, und gleichnamige Dokumente gibt es in mehreren Projekten.
+  Die Dokument-Nachbarschaft im Graphen (`services/graph_neighborhood.py`) löst den Titel deshalb nur gegen
+  Chunks aus sichtbaren Projekten und Quellen auf; ein unsichtbares Dokument verhält sich wie ein fehlendes.
+  Dokumentierte und manuelle Kanten zeigen nur Gegenseiten, die der Nutzer sehen darf.
 - Die globale Modellumschaltung (`POST /model-info`) ist ausschließlich für
   globale Administratoren erlaubt; Lesen von Modellinformationen bleibt möglich.
 - API-Router filtern Listen bereits bei der Abfrage und prüfen Einzelobjekte

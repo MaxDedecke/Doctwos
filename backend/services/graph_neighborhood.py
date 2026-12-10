@@ -11,7 +11,7 @@ from typing import Optional
 from urllib.parse import unquote
 
 from fastapi import HTTPException
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Query, Session
 
 from codena_models.database import (
@@ -20,6 +20,7 @@ from codena_models.database import (
     DocumentChunk,
     EntityDocLink,
     KnowledgeLink,
+    KnowledgeSource,
     Project,
     User,
 )
@@ -120,10 +121,33 @@ def _document_chunk_query(db: Session, source_key: str, resource_key: str):
     )
 
 
+def _visible_chunks_only(query: Query, visibility: tuple) -> Query:
+    """Nur Chunks aus Projekten und Wissensquellen, die der Nutzer sieht (Admins: alle).
+
+    Gleichnamige Dokumente gibt es in mehreren Projekten und Teams. Ein unsichtbares verhält sich wie
+    ein nicht vorhandenes, damit die Antwort nicht verrät, ob es existiert."""
+    team_ids, visible_project_ids = visibility
+    if team_ids is None:
+        return query
+    project_ids = visible_project_ids or []
+    visible_sources = _visible_source_ids(team_ids, project_ids)
+    return query.filter(
+        or_(DocumentChunk.project_id.is_(None), DocumentChunk.project_id.in_(project_ids)),
+        or_(DocumentChunk.source_id.is_(None), DocumentChunk.source_id.in_(visible_sources)),
+    )
+
+
+def _visible_source_ids(team_ids: list[int], project_ids: list[int]):
+    return select(KnowledgeSource.id).where(
+        KnowledgeSource.team_id.in_(team_ids),
+        or_(KnowledgeSource.project_id.is_(None), KnowledgeSource.project_id.in_(project_ids)),
+    )
+
+
 def _resolve_document(
-    db: Session, node_id: str, project_id: Optional[int]
+    db: Session, node_id: str, project_id: Optional[int], visibility: tuple
 ) -> tuple[str, str, list[DocumentChunk]]:
-    """Dokumenttitel, Fokus-ID und die Chunks der Ressource hinter `node_id`."""
+    """Dokumenttitel, Fokus-ID und die sichtbaren Chunks der Ressource hinter `node_id`."""
     raw_key = node_id[len("doc:") :] if node_id.startswith("doc:") else node_id[len("document:") :]
     source_part = raw_key.split(":", 1)[0]
     if (
@@ -133,7 +157,9 @@ def _resolve_document(
     ):
         source_key, encoded_resource = raw_key.split(":", 1)
         resource_key = unquote(encoded_resource)
-        chunk_query = _document_chunk_query(db, source_key, resource_key)
+        chunk_query = _visible_chunks_only(
+            _document_chunk_query(db, source_key, resource_key), visibility
+        )
         if project_id:
             chunk_query = chunk_query.filter(DocumentChunk.project_id == project_id)
         resource_chunks = chunk_query.order_by(DocumentChunk.id).all()
@@ -154,9 +180,10 @@ def _resolve_document(
             DocumentChunk.file_path.like(f"%{doc_title}%"),
         )
     )
+    chunk_query = _visible_chunks_only(chunk_query, visibility)
     if project_id:
         chunk_query = chunk_query.filter(DocumentChunk.project_id == project_id)
-    chunk = chunk_query.first()
+    chunk = chunk_query.order_by(DocumentChunk.id).first()
     if chunk:
         doc_title = (chunk.metadata_json or {}).get("title") or chunk.file_path
     focus_id = _document_node_id(
@@ -171,6 +198,7 @@ def _resolve_document(
 def _document_documented_edges(
     db: Session,
     request: NeighborhoodRequest,
+    visibility: tuple,
     doc_title: str,
     focus_id: str,
     nodes: dict[str, dict],
@@ -180,9 +208,26 @@ def _document_documented_edges(
         EntityDocLink.doc_title == doc_title,
         EntityDocLink.status == request.status,
     )
+    team_ids, visible_project_ids = visibility
     if request.project_id:
         query = query.filter(EntityDocLink.project_id == request.project_id)
+    elif visible_project_ids is not None:
+        # Gleichnamige Dokumente gibt es in mehreren Projekten: unsichtbare Projekte schon in SQL
+        # ausschließen, damit die Seiten nicht leer werden.
+        query = query.filter(
+            or_(
+                EntityDocLink.project_id.is_(None),
+                EntityDocLink.project_id.in_(visible_project_ids),
+            )
+        )
     doc_links, has_more = _page(query.order_by(EntityDocLink.id), request)
+    doc_links = [
+        link
+        for link in doc_links
+        if _is_side_visible(
+            "entity", link.entity_id, None, team_ids, visible_project_ids, db, request.project_id
+        )
+    ]
     entities = _by_id(db, CodeEntity, {link.entity_id for link in doc_links})
     chunks = _by_id(
         db, DocumentChunk, {link.chunk_id for link in doc_links if link.chunk_id is not None}
@@ -199,6 +244,7 @@ def _document_documented_edges(
 def _document_manual_edges(
     db: Session,
     request: NeighborhoodRequest,
+    visibility: tuple,
     doc_title: str,
     focus_id: str,
     nodes: dict[str, dict],
@@ -220,7 +266,13 @@ def _document_manual_edges(
     for link in links:
         is_a = link.source_a_type == "document" and link.source_a_title == doc_title
         link_dir = getattr(link, "direction", None) or "undirected"
-        other_id = _side_node_id(nodes, db, *link_side(link, "b" if is_a else "a"))
+        other_side = link_side(link, "b" if is_a else "a")
+        # Die Fokusseite ist geprüft; die Gegenseite kann in einem fremden Projekt liegen.
+        if not _is_side_visible(
+            other_side[0], other_side[1], other_side[2], *visibility, db, request.project_id
+        ):
+            continue
+        other_id = _side_node_id(nodes, db, *other_side)
         if not other_id:
             continue
         if link_dir == "directed" and not is_a:
@@ -241,24 +293,27 @@ def _document_manual_edges(
 
 
 def document_neighborhood(
-    db: Session, user: User, node_id: str, request: NeighborhoodRequest
+    db: Session, user: User, node_id: str, request: NeighborhoodRequest, visibility: tuple
 ) -> dict:
-    doc_title, focus_id, resource_chunks = _resolve_document(db, node_id, request.project_id)
+    if request.project_id:
+        assert_project_visible(request.project_id, user, db, "Dokument nicht gefunden")
+    doc_title, focus_id, resource_chunks = _resolve_document(
+        db, node_id, request.project_id, visibility
+    )
     if request.project_id:
         resource_chunks = [c for c in resource_chunks if c.project_id in (None, request.project_id)]
     chunk = resource_chunks[0] if resource_chunks else None
-    if chunk and chunk.project_id:
-        assert_team_visible(chunk.project_id, user, db, "Dokument nicht gefunden")
-        assert_project_visible(chunk.project_id, user, db)
 
     meta = (chunk.metadata_json or {}) if chunk else {}
     nodes = {focus_id: _doc_node(doc_title, meta.get("source_type"), meta.get("url"), chunk)}
     edges: list[dict] = []
     has_more = False
     if "documented" in request.allowed_rels:
-        has_more = _document_documented_edges(db, request, doc_title, focus_id, nodes, edges)
+        has_more = _document_documented_edges(
+            db, request, visibility, doc_title, focus_id, nodes, edges
+        )
     if "manual" in request.allowed_rels:
-        _document_manual_edges(db, request, doc_title, focus_id, nodes, edges)
+        _document_manual_edges(db, request, visibility, doc_title, focus_id, nodes, edges)
     return _finish(
         db,
         request,

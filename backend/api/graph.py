@@ -488,7 +488,7 @@ def get_graph_neighborhood(
     )
 
     if node_id.startswith("doc:") or node_id.startswith("document:"):
-        return document_neighborhood(db, user, node_id, request)
+        return document_neighborhood(db, user, node_id, request, (team_ids, visible_project_ids))
     if node_id.startswith("file:"):
         return file_neighborhood(db, user, node_id, request, (team_ids, visible_project_ids))
     # Alte Entity-URLs zeigen auf ihre Datei: die API liefert nie Code-Objekt-Knoten.
