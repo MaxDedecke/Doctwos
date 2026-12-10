@@ -40,6 +40,9 @@ import { GraphFilterPanel } from './GraphFilterPanel';
 import { GraphToolPanel } from './GraphToolPanel';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { KnowledgeNodeIcon } from './KnowledgeNodeIcon';
+import { GraphEdgeDetails, GraphNodeFacts } from './graph/GraphInspectorDetails';
+import { graphThemeTokens } from './graph/graphThemeTokens';
+import { ManualLinkDialog, useManualLinkPicker } from './graph/ManualLinkDialog';
 
 // ForceGraph2D will be loaded dynamically on mount
 
@@ -243,13 +246,8 @@ export function KnowledgeGraphView({
   useEffect(() => { selectedNodeIdRef.current = selectedNodeId; }, [selectedNodeId]);
 
   // Manual link creation (connect the selected node to any other loaded node)
-  const [isLinkPickerOpen, setIsLinkPickerOpen] = useState(false);
-  const [linkPickerQuery, setLinkPickerQuery] = useState('');
-  const [linkPickerTargetId, setLinkPickerTargetId] = useState<string | null>(null);
-  const [linkDescription, setLinkDescription] = useState('');
-  const [manualLinkDirection, setManualLinkDirection] = useState<GraphEdgeDirection>('undirected');
-  const [isCreatingLink, setIsCreatingLink] = useState(false);
-  const [linkCreateError, setLinkCreateError] = useState<string | null>(null);
+  const linkPicker = useManualLinkPicker(selectedNodeId, setRawEdges);
+  const { isLinkPickerOpen, setIsLinkPickerOpen, setLinkCreateError } = linkPicker;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -792,85 +790,6 @@ export function KnowledgeGraphView({
     }
   }, [neighborhoodFocusNode, neighborhoodCursor, isLoadingMore, neighborhoodProjectId, neighborhoodRelationships, neighborhoodLimit, t, traversalDirection, traversalHops]);
 
-  const closeLinkPicker = useCallback(() => {
-    setIsLinkPickerOpen(false);
-    setLinkPickerTargetId(null);
-    setLinkDescription('');
-    setLinkCreateError(null);
-  }, []);
-
-  useEffect(() => {
-    if (!isLinkPickerOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') closeLinkPicker(); };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isLinkPickerOpen, closeLinkPicker]);
-
-  const createManualLink = useCallback(async (sourceNode: GraphNode, targetNode: GraphNode) => {
-    /** Connects two currently-loaded nodes via a manual KnowledgeLink (see backend/api/knowledge_links.py). */
-    if (!sourceNode || !targetNode || sourceNode.id === targetNode.id) return;
-    const sideFromNode = (n: GraphNode) => {
-      if (n.type === 'entity' || n.type === 'code_file') {
-        const numId = n.type === 'entity'
-          ? parseInt(n.id.slice('entity:'.length), 10)
-          : n.entity_ids?.[0];
-        return { type: 'entity', entity_id: Number.isNaN(numId) ? null : numId, title: n.label, url: n.url ?? null, source_type: n.entity_type ?? null };
-      }
-      return { type: 'document', entity_id: null, title: n.label, url: n.url ?? null, source_type: n.source_type ?? null };
-    };
-    const a = sideFromNode(sourceNode);
-    const b = sideFromNode(targetNode);
-    setIsCreatingLink(true);
-    setLinkCreateError(null);
-    try {
-      const res = await api.fetch(`${API_URL}/knowledge-links`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          source_a_type: a.type, source_a_entity_id: a.entity_id, source_a_title: a.title, source_a_url: a.url, source_a_source_type: a.source_type,
-          source_b_type: b.type, source_b_entity_id: b.entity_id, source_b_title: b.title, source_b_url: b.url, source_b_source_type: b.source_type,
-          link_type: 'manual', direction: manualLinkDirection, status: 'approved',
-          context: linkDescription.trim() || null,
-        }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setRawEdges(prev => [...prev, {
-        id: `kl:${data.id}`,
-        source: sourceNode.id,
-        target: targetNode.id,
-        link_type: 'manual',
-        direction: manualLinkDirection,
-        score: null,
-        context: linkDescription.trim() || null,
-      }]);
-      setIsLinkPickerOpen(false);
-      setLinkPickerQuery('');
-      setLinkPickerTargetId(null);
-      setLinkDescription('');
-      setManualLinkDirection('undirected');
-    } catch (e) {
-      console.error('[KnowledgeGraph] manual link creation failed', e);
-      setLinkCreateError(t('knowledgeGraphView.createLinkError'));
-    } finally {
-      setIsCreatingLink(false);
-    }
-  }, [t, manualLinkDirection, linkDescription]);
-
-  // Reset the link-creation picker whenever the selection changes so it doesn't
-  // linger open/stale against a now-different node. Done during render
-  // (guarded by a state comparison) rather than in an effect, since these are
-  // otherwise user-controlled (see the picker's own buttons below).
-  const [prevSelectedNodeIdForPicker, setPrevSelectedNodeIdForPicker] = useState(selectedNodeId);
-  if (selectedNodeId !== prevSelectedNodeIdForPicker) {
-    setPrevSelectedNodeIdForPicker(selectedNodeId);
-    setIsLinkPickerOpen(false);
-    setLinkPickerQuery('');
-    setLinkPickerTargetId(null);
-    setLinkDescription('');
-    setLinkCreateError(null);
-  }
-
   // Repo-Wechsel: Fokus zurücksetzen (während des Renders, s.o. — focusNodeId
   // ist sonst über Klicks im Graph user-gesteuert).
   const [prevProjectIdForFocus, setPrevProjectIdForFocus] = useState(selectedProject?.id ?? null);
@@ -1182,15 +1101,6 @@ export function KnowledgeGraphView({
     return { pathVal, sourceIdVal: node.source_id ?? null };
   };
 
-  const linkPickerCandidates = useMemo(() => {
-    if (!selectedNode) return [];
-    const q = linkPickerQuery.trim().toLowerCase();
-    return rawNodes
-      .filter(n => n.id !== selectedNode.id)
-      .filter(n => !q || n.label.toLowerCase().includes(q))
-      .slice(0, 30);
-  }, [rawNodes, selectedNode, linkPickerQuery]);
-
   // Canvas node drawing — Neo4j style circles with labels
   const toggleNodeType = (type: string) => {
     setHiddenNodeTypes(prev => {
@@ -1237,10 +1147,8 @@ export function KnowledgeGraphView({
     : backEdge ? getLinkLabel(t, graphEdgeType(backEdge)) : '';
 
   /* ── Theme tokens ───────────────────────────────────────────────────────────── */
-  const border     = isDark ? 'border-ds-zinc-800'             : 'border-ds-zinc-200';
-  const textMain   = isDark ? 'text-ds-zinc-100'               : 'text-ds-zinc-900';
-  const textMuted  = isDark ? 'text-ds-zinc-500'               : 'text-ds-zinc-400';
-  const chipBase   = isDark ? 'border-ds-zinc-700 hover:border-ds-zinc-500' : 'border-ds-zinc-300 hover:border-ds-zinc-400';
+  const graphTokens = graphThemeTokens(isDark);
+  const { border, textMain, textMuted, chipBase, iconBtn, connRow } = graphTokens;
   const agentDirectionLabel = agentGraphFocus?.direction === 'incoming'
     ? t('knowledgeGraphView.agentDirectionIncoming')
     : agentGraphFocus?.direction === 'outgoing'
@@ -1249,9 +1157,6 @@ export function KnowledgeGraphView({
   const agentRelationshipLabels = agentGraphFocus?.relationships
     .map(type => getLinkLabel(t, type))
     .join(', ');
-  const iconBtn    = isDark ? 'text-ds-zinc-500 hover:text-ds-zinc-200 hover:bg-ds-zinc-800' : 'text-ds-zinc-400 hover:text-ds-zinc-700 hover:bg-ds-zinc-100';
-  const badge      = isDark ? 'bg-ds-zinc-800 text-ds-zinc-400'  : 'bg-ds-zinc-100 text-ds-zinc-500';
-  const connRow    = isDark ? 'hover:bg-ds-zinc-800/60'        : 'hover:bg-ds-zinc-50';
   const graphBg    = resolveDsColor(isDark ? 'rgb(var(--ds-neutral-800))' : 'rgb(var(--ds-neutral-100))');
 
   /* ── Helpers for detail panel ───────────────────────────────────────────────── */
@@ -1263,18 +1168,6 @@ export function KnowledgeGraphView({
 
   const edgeSrc = selectedEdge ? resolveNode(selectedEdge.source) : undefined;
   const edgeTgt = selectedEdge ? resolveNode(selectedEdge.target) : undefined;
-  const selectedEdgeLocation = selectedEdge
-    ? selectedEdge.document_section
-      || (selectedEdge.document_page != null ? t('knowledgeGraphView.pageValue', { page: selectedEdge.document_page }) : null)
-      || (selectedEdge.document_start_line != null
-        ? t('knowledgeGraphView.lineValue', {
-            start: selectedEdge.document_start_line,
-            end: selectedEdge.document_end_line ?? selectedEdge.document_start_line,
-          })
-        : null)
-      || selectedEdge.document_url_anchor
-    : null;
-
   // Shared content for every inspector presentation. The panel header already
   // names the selection; fields and actions stay the same at every size.
   const renderDetailContent = () => (
@@ -1282,86 +1175,7 @@ export function KnowledgeGraphView({
       {/* Node detail */}
       {selectedNode && (
         <div className="min-w-0 px-3 py-3 space-y-4 flex-1">
-          <div className="space-y-2">
-            {selectedNode.entity_type && (
-              <div className="flex items-baseline gap-2">
-                <span className={cn('text-[0.625rem] w-14 shrink-0', textMuted)}>{t('knowledgeGraphView.typeLabel')}</span>
-                <span className={cn('text-[0.625rem] px-1.5 py-0.5 rounded', badge)}>
-                  {getEntityTypeLabel(selectedNode.entity_type, language)}
-                </span>
-              </div>
-            )}
-            <InsightGraphDetails node={selectedNode} />
-            {selectedNode.language && (
-              <div className="flex items-baseline gap-2">
-                <span className={cn('text-[0.625rem] w-14 shrink-0', textMuted)}>{t('knowledgeGraphView.languageLabel')}</span>
-                <span className={cn('text-[0.625rem] px-1.5 py-0.5 rounded', badge)}>{selectedNode.language}</span>
-              </div>
-            )}
-            {selectedNode.analysis_status && (
-              <div className="flex items-baseline gap-2">
-                <span className={cn('text-[0.625rem] w-14 shrink-0', textMuted)}>{t('provenance.analysisStatusLabel')}</span>
-                <span
-                  className={cn('text-[0.625rem] px-1.5 py-0.5 rounded', badge)}
-                  title={selectedNode.analysis_reasons?.join('; ')}
-                >
-                  {t(`analysisStatus.${selectedNode.analysis_status}`)}
-                </span>
-              </div>
-            )}
-            {selectedNode.file_path && (selectedNode.type === 'entity' || selectedNode.type === 'code_file') && (
-              selectedNode.type === 'code_file' ? (
-                <div className="flex min-w-0 items-baseline gap-2">
-                  <span className={cn('text-[0.625rem] w-14 shrink-0', textMuted)}>{t('knowledgeGraphView.fileLabel')}</span>
-                  <span
-                    className={cn('min-w-0 flex-1 truncate text-[0.625rem] font-mono leading-snug', textMain)}
-                    title={selectedNode.file_path}
-                  >
-                    {selectedNode.file_path}
-                  </span>
-                </div>
-              ) : (
-                <div className="flex items-baseline gap-2">
-                  <span className={cn('text-[0.625rem] w-14 shrink-0', textMuted)}>{t('knowledgeGraphView.fileLabel')}</span>
-                  <span className={cn('text-[0.625rem] font-mono break-all leading-snug', textMain)}>
-                    {selectedNode.file_path}{selectedNode.start_line ? `:${selectedNode.start_line}` : ''}
-                  </span>
-                </div>
-              )
-            )}
-            {(selectedNode.member_group_label ?? selectedNode.group_parent_label) && (
-              <div className="flex items-baseline gap-2">
-                <span className={cn('text-[0.625rem] w-14 shrink-0', textMuted)}>{t('knowledgeGraphView.memberGroupLabel')}</span>
-                <span className={cn('text-[0.625rem] px-1.5 py-0.5 rounded', badge)}>
-                  {selectedNode.member_group_label ?? selectedNode.group_parent_label}
-                </span>
-              </div>
-            )}
-            {selectedNode.source_type && (
-              <div className="flex items-baseline gap-2">
-                <span className={cn('text-[0.625rem] w-14 shrink-0', textMuted)}>{t('knowledgeGraphView.sourceLabel')}</span>
-                <span className={cn('text-[0.625rem] px-1.5 py-0.5 rounded', badge)}>
-                  {selectedNode.source_type}
-                </span>
-              </div>
-            )}
-            {selectedNode.resource_type && (
-              <div className="flex items-baseline gap-2">
-                <span className={cn('text-[0.625rem] w-14 shrink-0', textMuted)}>{t('knowledgeGraphView.resourceLabel')}</span>
-                <span className={cn('text-[0.625rem] px-1.5 py-0.5 rounded', badge)}>
-                  {t(`knowledgeGraphView.resourceTypes.${selectedNode.resource_type}`)}
-                </span>
-              </div>
-            )}
-            {selectedNode.type === 'external' && (
-              <div className="flex items-baseline gap-2">
-                <span className={cn('text-[0.625rem] w-14 shrink-0', textMuted)}>{t('knowledgeGraphView.statusLabel')}</span>
-                <span className="text-[0.625rem] px-1.5 py-0.5 rounded bg-ds-zinc-500/15 text-ds-zinc-400 border border-ds-zinc-500/25">
-                  {t('knowledgeGraphView.notFoundInProject')}
-                </span>
-              </div>
-            )}
-          </div>
+          <GraphNodeFacts selectedNode={selectedNode} tokens={graphTokens} />
 
           {/* Connected nodes */}
           <div className={cn('pt-3 border-t', border)}>
@@ -1511,100 +1325,7 @@ export function KnowledgeGraphView({
               {t('knowledgeGraphView.createLink')}
             </button>
 
-            {isLinkPickerOpen && typeof document !== 'undefined' && createPortal(
-              <div
-                className="fixed inset-0 z-[110] flex items-center justify-center bg-ds-black/70 p-4 backdrop-blur-sm"
-                onMouseDown={(event) => { if (event.target === event.currentTarget) closeLinkPicker(); }}
-              >
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={t('knowledgeGraphView.createLink')}
-                className={cn('flex max-h-[85vh] w-full max-w-lg flex-col gap-3 rounded-lg border p-5 shadow-2xl', border, isDark ? 'bg-ds-zinc-900 text-ds-zinc-200' : 'bg-ds-white text-ds-zinc-800')}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold">{t('knowledgeGraphView.createLink')}</div>
-                    <div className={cn('truncate text-xs', textMuted)}>{selectedNode.label}</div>
-                  </div>
-                  <button onClick={closeLinkPicker} aria-label={t('knowledgeGraphView.createLinkCancel')} className={cn('shrink-0 rounded p-1 transition-colors', textMuted, 'hover:text-ds-zinc-400')}>
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-                <div className={cn('flex items-center gap-2 rounded border px-2.5 py-2', border, isDark ? 'bg-ds-zinc-950' : 'bg-ds-zinc-50')}>
-                  <Search className="w-3.5 h-3.5 shrink-0 text-ds-zinc-500" />
-                  <input
-                    autoFocus
-                    value={linkPickerQuery}
-                    onChange={e => { setLinkPickerQuery(e.target.value); setLinkPickerTargetId(null); }}
-                    placeholder={t('knowledgeGraphView.createLinkTargetPlaceholder')}
-                    className={cn('w-full bg-transparent text-xs outline-none', textMain)}
-                  />
-                </div>
-                <div className="min-h-32 max-h-72 flex-1 overflow-y-auto space-y-0.5">
-                  {linkPickerCandidates.map(n => (
-                    <button key={n.id}
-                      onClick={() => setLinkPickerTargetId(n.id)}
-                      className={cn('w-full text-left flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors',
-                        linkPickerTargetId === n.id ? (isDark ? 'bg-ds-indigo-500/20' : 'bg-ds-indigo-100') : connRow)}>
-                      <KnowledgeNodeIcon node={n} className="w-3 h-3 shrink-0 text-ds-indigo-400" />
-                      <span className={cn('truncate', textMain)}>{n.label}</span>
-                      {linkPickerTargetId === n.id && <Check className="w-3 h-3 shrink-0 text-ds-indigo-400 ml-auto" />}
-                    </button>
-                  ))}
-                  {linkPickerCandidates.length === 0 && (
-                    <p className={cn('text-xs px-2 py-1.5', textMuted)}>{t('knowledgeGraphView.createLinkNoMatches')}</p>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <label htmlFor="manual-link-direction" className={cn('text-[0.625rem] shrink-0', textMuted)}>
-                    {t('knowledgeGraphView.createLinkDirectionLabel')}
-                  </label>
-                  <select
-                    id="manual-link-direction"
-                    value={manualLinkDirection}
-                    onChange={event => setManualLinkDirection(event.target.value as GraphEdgeDirection)}
-                    className={cn('min-w-0 flex-1 rounded border px-1.5 py-1 text-[0.625rem]', chipBase, isDark ? 'bg-ds-zinc-900 text-ds-zinc-200' : 'bg-ds-white text-ds-zinc-700')}>
-                    <option value="undirected">{t(EDGE_DIRECTION_TAXONOMY.undirected.labelKey)}</option>
-                    <option value="directed">{t(EDGE_DIRECTION_TAXONOMY.directed.labelKey)}</option>
-                    <option value="bidirectional">{t(EDGE_DIRECTION_TAXONOMY.bidirectional.labelKey)}</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label htmlFor="manual-link-description" className={cn('text-xs', textMuted)}>
-                    {t('knowledgeGraphView.createLinkDescriptionLabel')}
-                  </label>
-                  <textarea
-                    id="manual-link-description"
-                    value={linkDescription}
-                    onChange={event => setLinkDescription(event.target.value)}
-                    rows={3}
-                    maxLength={1000}
-                    placeholder={t('knowledgeGraphView.createLinkDescriptionPlaceholder')}
-                    className={cn('w-full resize-y rounded border px-2.5 py-2 text-xs outline-none', chipBase, isDark ? 'bg-ds-zinc-950 text-ds-zinc-200 placeholder:text-ds-zinc-500' : 'bg-ds-white text-ds-zinc-700 placeholder:text-ds-zinc-400')}
-                  />
-                </div>
-                {linkCreateError && <p className="text-xs text-ds-red-400">{linkCreateError}</p>}
-                <div className="flex items-center gap-2 justify-end">
-                  <button onClick={closeLinkPicker}
-                    className={cn('text-xs px-3 py-1.5 rounded transition-colors', textMuted, 'hover:text-ds-zinc-400')}>
-                    {t('knowledgeGraphView.createLinkCancel')}
-                  </button>
-                  <button
-                    disabled={!linkPickerTargetId || isCreatingLink}
-                    onClick={() => {
-                      const target = rawNodes.find(n => n.id === linkPickerTargetId);
-                      if (target) createManualLink(selectedNode, target);
-                    }}
-                    className={cn('text-xs px-3 py-1.5 rounded font-medium transition-colors',
-                      !linkPickerTargetId || isCreatingLink ? 'opacity-40 cursor-not-allowed bg-ds-indigo-500/40 text-ds-white' : 'bg-ds-indigo-500 hover:bg-ds-indigo-400 text-ds-white')}>
-                    {isCreatingLink ? t('knowledgeGraphView.createLinkSaving') : t('knowledgeGraphView.createLinkConfirm')}
-                  </button>
-                </div>
-              </div>
-              </div>,
-              document.body
-            )}
+            <ManualLinkDialog picker={linkPicker} selectedNode={selectedNode} rawNodes={rawNodes} isDark={isDark} tokens={graphTokens} />
 
             {selectedNode.url && (
               <a href={selectedNode.url} target="_blank" rel="noopener noreferrer"
@@ -1619,87 +1340,15 @@ export function KnowledgeGraphView({
 
       {/* Edge detail */}
       {selectedEdge && !selectedNode && (
-        <div className="px-3 py-3 space-y-4 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="w-5 shrink-0" style={{ height: 2, background: getGraphEdgeColor(graphEdgeType(selectedEdge)), display: 'inline-block', borderRadius: 1 }} />
-            <span className={cn('text-[0.625rem] px-1.5 py-0.5 rounded', badge)}>
-              {getLinkLabel(t, graphEdgeType(selectedEdge))}
-            </span>
-            {graphEdgeDirection(selectedEdge) !== 'directed' && (
-              <span className={cn('text-[0.625rem] px-1.5 py-0.5 rounded', badge)}>
-                {t(EDGE_DIRECTION_TAXONOMY[graphEdgeDirection(selectedEdge)].labelKey)}
-              </span>
-            )}
-            {selectedEdge.score !== null && (
-              <span className="text-[0.625rem] font-mono text-ds-emerald-500">
-                {Math.round((selectedEdge.score ?? 0) * 100)}%
-              </span>
-            )}
-          </div>
-
-          {edgeSrc && (
-            <div>
-              <p className={cn('text-[0.625rem] mb-1', textMuted)}>{t('knowledgeGraphView.fromLabel')}</p>
-              <button onClick={() => navigateInspector({ nodeId: edgeSrc.id, edgeId: null })}
-                className={cn('w-full text-left flex items-center gap-2 px-1.5 py-1 rounded text-xs transition-colors', connRow)}>
-                <KnowledgeNodeIcon node={edgeSrc} className="w-3 h-3 shrink-0 text-ds-indigo-400" />
-                <span className={cn('min-w-0 font-medium truncate', textMain)}>{getNodeDisplayLabel(edgeSrc)}</span>
-              </button>
-            </div>
-          )}
-
-          {edgeTgt && (
-            <div>
-              <p className={cn('text-[0.625rem] mb-1', textMuted)}>{t('knowledgeGraphView.toLabel')}</p>
-              <button onClick={() => navigateInspector({ nodeId: edgeTgt.id, edgeId: null })}
-                className={cn('w-full text-left flex items-center gap-2 px-1.5 py-1 rounded text-xs transition-colors', connRow)}>
-                <KnowledgeNodeIcon node={edgeTgt} className="w-3 h-3 shrink-0 text-ds-indigo-400" />
-                <span className={cn('min-w-0 font-medium truncate', textMain)}>{getNodeDisplayLabel(edgeTgt)}</span>
-              </button>
-            </div>
-          )}
-
-          {selectedEdge.context && (
-            <div className={cn('box-border min-w-0 w-full max-w-full whitespace-pre-wrap break-words [overflow-wrap:anywhere] p-2 rounded text-[0.625rem] leading-relaxed', isDark ? 'bg-ds-zinc-800 text-ds-zinc-300' : 'bg-ds-zinc-50 text-ds-zinc-600')}>
-              {selectedEdge.context}
-            </div>
-          )}
-
-          {selectedEdgeLocation && (
-            <div className="space-y-1">
-              <p className={cn('text-[0.625rem]', textMuted)}>{t('knowledgeGraphView.documentLocationLabel')}</p>
-              <p className={cn('text-[0.625rem] font-mono break-words', textMain)}>{selectedEdgeLocation}</p>
-            </div>
-          )}
-
-          {selectedEdge.code_file_path && edgeTgt && onFileSelect && (
-            <button
-              onClick={() => onFileSelect(
-                selectedEdge.code_file_path!,
-                selectedEdge.code_start_line ?? null,
-                edgeTgt.source_id ?? null,
-              )}
-              className="flex items-center gap-1.5 text-[0.6875rem] text-ds-indigo-400 hover:text-ds-indigo-300 transition-colors">
-              <ExternalLink className="w-3 h-3" />
-              {t('knowledgeGraphView.openCodeEvidence')}
-            </button>
-          )}
-
-          {selectedEdge.relation_type === 'documented' && edgeTgt && onFileSelect && (
-            <button
-              onClick={() => {
-                let path = selectedEdge.document_file_path || selectedEdge.document_url || edgeTgt.url || edgeTgt.label;
-                if (selectedEdge.document_url_anchor && !path.includes('#')) {
-                  path = `${path}#${selectedEdge.document_url_anchor}`;
-                }
-                onFileSelect(path, selectedEdge.document_start_line ?? null, selectedEdge.document_source_id ?? edgeTgt.source_id ?? null);
-              }}
-              className="flex items-center gap-1.5 text-[0.6875rem] text-ds-indigo-400 hover:text-ds-indigo-300 transition-colors">
-              <ExternalLink className="w-3 h-3" />
-              {t('knowledgeGraphView.openDocumentLocation')}
-            </button>
-          )}
-        </div>
+        <GraphEdgeDetails
+          selectedEdge={selectedEdge}
+          edgeSrc={edgeSrc}
+          edgeTgt={edgeTgt}
+          isDark={isDark}
+          tokens={graphTokens}
+          navigateInspector={navigateInspector}
+          onFileSelect={onFileSelect}
+        />
       )}
     </>
   );
