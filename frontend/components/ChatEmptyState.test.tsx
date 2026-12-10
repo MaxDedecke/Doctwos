@@ -47,6 +47,14 @@ describe('ChatEmptyState', () => {
     expect(screen.queryByText('COBOL-Programm erklären')).toBeNull();
   });
 
+  it('zeigt den Eingabevorschlag als Tooltip statt als eigene Zeile auf der Karte', () => {
+    vi.mocked(api.getTypingStatement).mockResolvedValue(axiosResponse({ statement: 'x' }));
+    renderEmpty({ chatMode: 'evidence' });
+    const card = document.getElementById('chat-hint-button-1')!;
+    expect(card.title).toBeTruthy();
+    expect(card.textContent).not.toContain(card.title);
+  });
+
   it('schneidet die Karten bei einem Java-Projekt auf Java zu und schimmert statt zu blinken', async () => {
     vi.mocked(api.getProjectPulse).mockResolvedValue(axiosResponse({
       project_id: 7,
@@ -109,7 +117,7 @@ describe('ChatEmptyState', () => {
     expect(Array.from(cards).some(card => !card.hasAttribute('disabled'))).toBe(true);
   });
 
-  it('zeigt keine Trennlinie mit Quadrat mehr unter der Frage, hält aber die Lücke', () => {
+  it('zeigt unter der Frage weder Trennlinie noch zusätzliche Lücke (kompakter Start)', () => {
     vi.mocked(api.getTypingStatement).mockResolvedValue(axiosResponse({ statement: 'x' }));
     const { container } = render(
       <LanguageProvider>
@@ -118,9 +126,7 @@ describe('ChatEmptyState', () => {
     );
     expect(container.querySelector('.animate-ds-trace')).toBeNull();
     expect(container.querySelector('.bg-ds-indigo-500\\/60')).toBeNull();
-    const gap = container.querySelector('div[aria-hidden="true"].h-1\\.5.mx-auto');
-    expect(gap).not.toBeNull();
-    expect(gap?.children.length).toBe(0);
+    expect(container.querySelector('div[aria-hidden="true"].h-1\\.5.mx-auto')).toBeNull();
   });
 
   it('Normal-Karten tragen ihren Satzanfang in die Eingabe ein', () => {

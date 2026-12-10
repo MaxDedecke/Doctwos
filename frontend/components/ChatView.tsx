@@ -264,28 +264,6 @@ export function ChatView({
       "@container/chat h-full flex flex-col transition-all duration-300 ease-in-out relative",
       (selectedFile || selectedDoc) ? splitClasses.chat : "w-full"
     )}>
-
-      {sessionChatMode === null && (
-      <div className="flex shrink-0 justify-center px-4 pt-2 @sm/chat:px-6">
-        <div role="group" aria-label={t('chatView.modeLabel')} className={cn(
-          "flex items-center rounded-full border p-1 shadow-sm",
-          theme === 'dark' ? 'border-ds-zinc-700 bg-ds-zinc-900' : 'border-ds-zinc-200 bg-ds-white'
-        )}>
-          {(['normal', 'evidence'] as const).map(mode => (
-            <button key={mode} type="button" aria-pressed={chatMode === mode} disabled={isLoading}
-              onClick={() => setChatMode?.(mode)} title={t(`chatView.mode.${mode}Description`)}
-              className={cn('rounded-full px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-60', chatMode === mode
-                // Nur die ds-Variante existiert im Tailwind-Theme (colors ersetzt die Defaults),
-                // die Beschriftung erbte daher die dunkle Textfarbe.
-                ? 'bg-ds-indigo-600 text-ds-white'
-                : 'text-ds-zinc-500 hover:text-ds-zinc-200')}>
-              {t(`chatView.mode.${mode}`)}
-            </button>
-          ))}
-        </div>
-      </div>
-      )}
-
       {/* Chat message stream container */}
       <ScrollArea className="flex-1 w-full min-w-0">
         <div ref={messageStreamRef} className={cn(
@@ -1062,6 +1040,7 @@ export function ChatView({
         handleSourceFocusChange={handleSourceFocusChange}
         sessionChatMode={sessionChatMode}
         activeChatMode={activeChatMode}
+        onChatModeChange={setChatMode}
         activeProfileId={activeProfileId}
         setActiveProfileId={setActiveProfileId}
         llmProfiles={llmProfiles}

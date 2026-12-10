@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { AtSign, Bookmark, Paperclip, BookOpen, Check, Code, Cpu, FileText, Plus, Send, Square, X } from 'lucide-react';
 import { applyMention, useEntityMentions } from '@/hooks/useEntityMentions';
 import { useRef, useState } from 'react';
+import { ChatModeSwitch } from './ChatModeSwitch';
 
 export interface ChatComposerProps {
   theme: string;
@@ -44,6 +45,8 @@ export interface ChatComposerProps {
   handleSourceFocusChange: (source: KnowledgeSource | null) => void;
   sessionChatMode: 'normal' | 'evidence' | null;
   activeChatMode: 'normal' | 'evidence';
+  /** Wechselt den Modus, solange der Chat noch leer ist. */
+  onChatModeChange?: (mode: 'normal' | 'evidence') => void;
   activeProfileId: string;
   setActiveProfileId: (value: string) => void;
   llmProfiles: LlmProfile[];
@@ -54,7 +57,7 @@ export interface ChatComposerProps {
 export function ChatComposer({
   theme, currentMessage, setCurrentMessage, handleSendChat, isLoading, onStop, canEditLast, onEditLast,
   selectedProject, selectedSource, setSelectedSource, pinnedCode, setPinnedCode, filteredSources,
-  handleSourceFocusChange, sessionChatMode, activeChatMode, activeProfileId, setActiveProfileId, llmProfiles, showToast,
+  handleSourceFocusChange, sessionChatMode, activeChatMode, onChatModeChange, activeProfileId, setActiveProfileId, llmProfiles, showToast,
 }: ChatComposerProps) {
   const { t } = useLanguage();
   const [caret, setCaret] = useState(0);
@@ -288,20 +291,8 @@ export function ChatComposer({
                     onRun={question => { if (!isLoading) handleSendChat(undefined, question); }} onClose={() => setSavedOpen(false)} />
                 )}
 
-                {sessionChatMode && (
-                  <span
-                    data-testid="chat-mode-badge"
-                    title={`${t('chatView.modeLabel')}: ${t(`chatView.mode.${sessionChatMode}Description`)}`}
-                    className={cn(
-                      "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border px-2 font-mono text-[0.625rem] font-semibold uppercase tracking-[0.16em] shadow-sm",
-                      theme === 'dark' ? "bg-ds-zinc-900/80 border-ds-zinc-800 text-ds-zinc-300" : "bg-ds-white border-ds-zinc-200 text-ds-zinc-700"
-                    )}
-                  >
-                    <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", sessionChatMode === 'evidence' ? "bg-ds-indigo-500" : "bg-ds-zinc-500")} />
-                    <span className="sr-only">{t('chatView.modeLabel')}: </span>
-                    {t(`chatView.mode.${sessionChatMode}`)}
-                  </span>
-                )}
+                <ChatModeSwitch theme={theme} sessionChatMode={sessionChatMode} activeChatMode={activeChatMode}
+                  onChange={onChatModeChange} disabled={isLoading} />
 
                 <Select
                   value={activeProfileId}

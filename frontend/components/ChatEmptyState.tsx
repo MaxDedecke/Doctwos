@@ -46,7 +46,7 @@ interface Scenario {
   label: string;
   desc: string;
   icon: React.ReactNode;
-  /** Was beim Klick in der Eingabe landet — Vorschau auf der Karte. */
+  /** Was beim Klick in der Eingabe landet — als Tooltip der Karte. */
   preview: string;
   onSelect: () => void;
   disabled?: boolean;
@@ -273,10 +273,11 @@ export function ChatEmptyState({
       ];
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-start text-center gap-5 @3xl/chat:gap-6 pt-2 pb-4 relative">
+    <div className="flex-1 flex flex-col items-center justify-start text-center gap-4 @3xl/chat:gap-5 pb-2 relative">
       <div className="relative z-10 w-full max-w-3xl space-y-3">
         <h1 className={cn(
-          'text-3xl @md/chat:text-4xl font-heading font-extrabold tracking-tight leading-tight text-center min-h-[2.2em] flex items-start justify-center',
+          // Schrift folgt auch der Fensterhöhe, damit Überschrift und Karten auf kleinen Bildschirmen ohne Scrollen passen.
+          'text-[clamp(1.375rem,4vh,1.875rem)] @md/chat:text-[clamp(1.5rem,4.5vh,2.25rem)] font-heading font-extrabold tracking-tight leading-tight text-center min-h-[2.2em] flex items-start justify-center',
           isDark ? 'text-ds-white' : 'text-ds-zinc-900'
         )}>
           <span className="inline-flex items-center justify-center gap-2.5 flex-wrap">
@@ -325,9 +326,6 @@ export function ChatEmptyState({
           </span>
         </h1>
 
-        {/* Nur im Evidenz-Modus: leere Lücke statt der früheren Linie mit Quadrat, damit der Abstand zu den Karten gleich bleibt. */}
-        {isEvidence && <div aria-hidden="true" className="mx-auto h-1.5" key={`gap-${chatMode}`} />}
-
       </div>
 
       {/* Szenario-Karten: neu aufgebaut beim Moduswechsel, damit der Wechsel sichtbar wird. */}
@@ -340,7 +338,7 @@ export function ChatEmptyState({
               key={scenario.id}
               id={`chat-hint-button-${idx}`}
               disabled={scenario.disabled}
-              title={scenario.disabled ? scenario.disabledTitle : undefined}
+              title={scenario.disabled ? scenario.disabledTitle : scenario.preview}
               onClick={scenario.onSelect}
               style={{ animationDelay: `${idx * 70}ms`, animationFillMode: 'backwards' }}
               className={cn(
@@ -369,8 +367,9 @@ export function ChatEmptyState({
                   className="absolute inset-y-0 left-0 w-0.5 origin-top scale-y-0 bg-ds-indigo-500 transition-transform duration-150 group-hover/card:scale-y-100 group-focus-visible/card:scale-y-100 motion-reduce:transition-none"
                 />
               )}
-              <div className="relative z-10 flex flex-col gap-2.5 p-4">
-                <div className="flex items-center justify-between font-mono text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-ds-zinc-500">
+              <div className="relative z-10 flex flex-col gap-2 p-3 @3xl/chat:p-3.5">
+                {/* Auf niedrigen Fenstern entfällt die Nummernzeile, damit der Start ohne Scrollen passt. */}
+                <div className="flex items-center justify-between font-mono text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-ds-zinc-500 [@media(max-height:720px)]:hidden">
                   <span>{String(idx + 1).padStart(2, '0')} · {scenario.tag}</span>
                   {interactive && (
                     <ArrowUpRight className="w-3.5 h-3.5 -translate-x-1 translate-y-1 opacity-0 transition duration-150 group-hover/card:translate-x-0 group-hover/card:translate-y-0 group-hover/card:opacity-100 group-focus-visible/card:translate-x-0 group-focus-visible/card:translate-y-0 group-focus-visible/card:opacity-100 motion-reduce:transition-none" />
@@ -384,22 +383,10 @@ export function ChatEmptyState({
                   )}>
                     {scenario.icon}
                   </div>
-                  <div className="space-y-0.5">
+                  <div className="min-w-0 space-y-0.5">
                     <span className="block text-sm font-bold">{scenario.label}</span>
-                    <span className="block text-xs text-ds-zinc-500 leading-snug">{scenario.desc}</span>
+                    <span className="block text-xs text-ds-zinc-500 leading-snug [@media(max-height:720px)]:truncate">{scenario.desc}</span>
                   </div>
-                </div>
-                {/* Vorschau des Eintrags: Platz ist reserviert (kein Layout-Sprung), Hover/Fokus schärft sie nur. */}
-                <div
-                  aria-hidden="true"
-                  className={cn(
-                    'flex items-center gap-1.5 rounded border px-2.5 py-1.5 font-mono text-[0.6875rem] opacity-60 transition-opacity duration-150 motion-reduce:transition-none',
-                    interactive && 'group-hover/card:opacity-100 group-focus-visible/card:opacity-100',
-                    isDark ? 'border-ds-zinc-800 bg-ds-zinc-950 text-ds-zinc-400' : 'border-ds-zinc-200 bg-ds-zinc-50 text-ds-zinc-600'
-                  )}
-                >
-                  <span className="text-ds-indigo-500">›</span>
-                  <span className="truncate whitespace-pre">{scenario.preview}</span>
                 </div>
               </div>
             </button>

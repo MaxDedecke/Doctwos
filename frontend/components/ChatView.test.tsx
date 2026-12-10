@@ -72,14 +72,16 @@ describe('ChatView', () => {
   });
 
   describe('Modus-Umschalter (Normal/Evidenz)', () => {
-    // `text-white` gibt es im Tailwind-Theme nicht; die aktive Beschriftung nutzt in beiden Themes `text-ds-white`.
-    it.each(['light', 'dark'] as const)('zeigt die aktive Beschriftung im %s-Mode weiß', (theme) => {
-      renderChat({ theme, chatMode: 'evidence', setChatMode: vi.fn() });
+    // Der Umschalter sitzt dezent in der Eingabeleiste, nicht als eigener Balken über dem Chat.
+    it.each(['light', 'dark'] as const)('markiert im %s-Mode den aktiven Modus und wechselt per Klick', (theme) => {
+      const setChatMode = vi.fn();
+      renderChat({ theme, chatMode: 'evidence', setChatMode });
+      expect(screen.getByRole('group', { name: 'Chatmodus' })).toBeTruthy();
       const active = screen.getByRole('button', { name: /Evidenz/ });
       expect(active.getAttribute('aria-pressed')).toBe('true');
-      expect(active.className).toContain('text-ds-white');
-      expect(active.className).not.toMatch(/(^|\s)text-white(\s|$)/);
-      expect(screen.getByRole('button', { name: /Normal/ }).className).not.toContain('text-ds-white');
+      expect(active.className).not.toContain('bg-ds-indigo-600');
+      fireEvent.click(screen.getByRole('button', { name: /Normal/ }));
+      expect(setChatMode).toHaveBeenCalledWith('normal');
     });
   });
 

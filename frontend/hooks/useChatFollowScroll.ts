@@ -12,6 +12,8 @@ export function useChatFollowScroll(contentRef: RefObject<HTMLElement | null>, m
   const followRef = useRef<() => void>(() => {});
   const viewportRef = useRef<HTMLElement | null>(null);
   const [following, setFollowing] = useState(true);
+  const countRef = useRef(messageCount);
+  countRef.current = messageCount;
 
   useEffect(() => {
     const content = contentRef.current;
@@ -20,6 +22,8 @@ export function useChatFollowScroll(contentRef: RefObject<HTMLElement | null>, m
     viewportRef.current = viewport;
     let programmatic = false;
     const follow = () => {
+      // Der leere Start (getippte Überschrift, Karten) bleibt oben stehen, sonst schneidet das Folgen die Überschrift ab.
+      if (countRef.current === 0) return;
       const anchor = content.querySelector<HTMLElement>('[data-chat-anchor="true"]');
       const anchorTop = anchor
         ? anchor.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop
