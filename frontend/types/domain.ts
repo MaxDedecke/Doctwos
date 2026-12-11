@@ -480,6 +480,8 @@ export interface User {
   username: string;
   name?: string | null;
   email?: string | null;
+  /** Schlüssel des prozeduralen Avatars (lib/avatar.ts); vom Server gespeichert. */
+  avatar_seed?: string | null;
   role?: string;
   auth_provider?: 'oidc' | 'local';
   is_admin?: boolean;

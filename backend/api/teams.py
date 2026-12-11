@@ -74,7 +74,15 @@ def get_team_members(team_id: int, db: Session = Depends(get_db)):
 
     memberships = db.query(TeamMembership).filter(TeamMembership.team_id == team_id).all()
     return [
-        {"id": m.user.id, "email": m.user.email, "name": m.user.name} for m in memberships if m.user
+        {
+            "id": m.user.id,
+            "email": m.user.email,
+            "name": m.user.name,
+            "username": m.user.username,
+            "avatar_seed": m.user.avatar_seed,
+        }
+        for m in memberships
+        if m.user
     ]
 
 

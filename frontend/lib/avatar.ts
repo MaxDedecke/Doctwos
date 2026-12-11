@@ -5,6 +5,11 @@
 
 export const AVATAR_GRID = 5;
 
+/** Schlüssel einer Person: gespeicherter `avatar_seed`, ältere Antworten ohne das Feld fallen auf den Benutzernamen zurück. */
+export function avatarSeedOf(user: { avatar_seed?: string | null; username?: string | null } | null | undefined): string {
+  return user?.avatar_seed || user?.username || 'local';
+}
+
 /** FNV-1a (32 Bit): klein, schnell und gut genug gestreut für ein Muster. */
 function fnv1a(text: string): number {
   let hash = 0x811c9dc5;

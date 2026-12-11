@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AVATAR_GRID, avatarPattern } from './avatar';
+import { AVATAR_GRID, avatarPattern, avatarSeedOf } from './avatar';
 
 describe('avatarPattern', () => {
   it('liefert für denselben Benutzer immer dasselbe Muster, unabhängig von Groß-/Kleinschreibung', () => {
@@ -28,5 +28,13 @@ describe('avatarPattern', () => {
       expect(hue).toBeGreaterThanOrEqual(0);
       expect(hue).toBeLessThan(360);
     }
+  });
+});
+
+describe('avatarSeedOf', () => {
+  it('nimmt den gespeicherten Schlüssel und fällt auf den Benutzernamen zurück', () => {
+    expect(avatarSeedOf({ avatar_seed: 'alt-name', username: 'neu' })).toBe('alt-name');
+    expect(avatarSeedOf({ avatar_seed: null, username: 'bob' })).toBe('bob');
+    expect(avatarSeedOf(null)).toBe('local');
   });
 });

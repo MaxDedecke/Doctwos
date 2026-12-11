@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/select";
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { cn, copyToClipboard } from "@/lib/utils";
-import { InitialsAvatar } from '@/components/settings/InitialsAvatar';
+import { UserAvatar } from '@/components/UserAvatar';
+import { avatarSeedOf } from '@/lib/avatar';
 import { badgeClass, cardClass, emptyStateClass, inputClass as fieldClass, primaryButtonClass, secondaryButtonClass, sectionTitleClass } from '@/components/settings/settingsStyles';
 import { Copy, KeyRound, Loader2, Lock, Plus, Trash2, Unlock, UserCheck, UserX, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
@@ -28,6 +29,7 @@ interface ManagedUser {
   username: string;
   name: string | null;
   email: string | null;
+  avatar_seed?: string | null;
   role: 'superuser' | 'user';
   auth_provider?: 'oidc' | 'local';
   is_active: boolean;
@@ -311,7 +313,7 @@ export const UsersSettingsTab: React.FC = () => {
                 )}
               >
                 <div className="flex flex-1 items-center gap-3 min-w-0">
-                  <InitialsAvatar label={user.name || user.username} />
+                  <UserAvatar seed={avatarSeedOf(user)} label={user.name || user.username} className="h-9 w-9" />
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                       <span className={cn("font-semibold text-xs truncate", dark ? "text-ds-zinc-100" : "text-ds-zinc-800")}>

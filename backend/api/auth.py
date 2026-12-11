@@ -279,6 +279,7 @@ async def me(
         "username": user.username,
         "email": user.email,
         "name": user.name,
+        "avatar_seed": user.avatar_seed,
         "role": user.role,
         "is_admin": is_admin(user),
         "must_change_password": bool(user.must_change_password),

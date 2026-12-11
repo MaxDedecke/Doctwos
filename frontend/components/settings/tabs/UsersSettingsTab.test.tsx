@@ -31,6 +31,7 @@ vi.mock('@/components/settings/SettingsContext', () => ({
 }));
 
 import { UsersSettingsTab } from './UsersSettingsTab';
+import { UserAvatar } from '@/components/UserAvatar';
 
 function axiosError(detail?: string) {
   return Object.assign(new Error('request failed'), {
@@ -40,7 +41,7 @@ function axiosError(detail?: string) {
 }
 
 const managedUser = (overrides: Partial<{
-  id: number; username: string; name: string | null; email: string | null;
+  id: number; username: string; name: string | null; email: string | null; avatar_seed: string | null;
   role: 'superuser' | 'user'; is_active: boolean; is_locked: boolean;
   must_change_password: boolean; failed_login_count: number; last_login_at: string | null;
 }> = {}) => ({
@@ -54,6 +55,14 @@ describe('UsersSettingsTab', () => {
     vi.clearAllMocks();
     settingsValue = createSettingsContextValue();
     apiMocks.getUsers.mockResolvedValue(axiosResponse([]));
+  });
+
+  it('zeigt bestehende Nutzer mit ihrem prozeduralen Avatar aus dem gespeicherten Schlüssel', async () => {
+    apiMocks.getUsers.mockResolvedValue(axiosResponse([managedUser({ username: 'bob', avatar_seed: 'bob-alt' })]));
+    render(<UsersSettingsTab />);
+    const avatar = await screen.findByTestId('user-avatar');
+    const { container } = render(<UserAvatar seed="bob-alt" label="x" />);
+    expect(avatar.querySelector('path')?.getAttribute('d')).toBe(container.querySelector('path')?.getAttribute('d'));
   });
 
   describe('Anlegen', () => {

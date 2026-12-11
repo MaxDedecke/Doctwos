@@ -52,6 +52,7 @@ import {
   X
 } from 'lucide-react';
 import { UserAvatar } from './UserAvatar';
+import { avatarSeedOf } from '@/lib/avatar';
 import React from 'react';
 import { AgentSteps, HistoryCompactedNotice } from "./AgentSteps";
 import { ChatComposer } from "./ChatComposer";
@@ -932,7 +933,7 @@ export function ChatView({
 
                     {/* User Avatar */}
                     {isUser && (
-                      <UserAvatar seed={currentUser?.username || 'local'} label={t('chatView.userAvatarAlt')} className="h-7 w-7" />
+                      <UserAvatar seed={avatarSeedOf(currentUser)} label={t('chatView.userAvatarAlt')} className="h-7 w-7" />
                     )}
                   </div>
                 );

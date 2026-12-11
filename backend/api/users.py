@@ -65,6 +65,7 @@ def _serialize(u: User) -> dict:
         "username": u.username,
         "email": u.email,
         "name": u.name,
+        "avatar_seed": u.avatar_seed,
         "role": u.role,
         "is_active": u.is_active,
         # Per SSO angelegte Konten (E-12) haben kein lokales Passwort — das

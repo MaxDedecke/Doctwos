@@ -67,6 +67,9 @@ def test_create_user_returns_the_initial_password_exactly_once(client, cleanup_u
     listed = next(u for u in client.get("/users").json() if u["username"] == NEW_USERNAME)
     assert "initial_password" not in listed
     assert "password_hash" not in listed
+    # Der Avatar-Schlüssel wird beim Anlegen aus dem Benutzernamen gespeichert.
+    assert body["avatar_seed"] == NEW_USERNAME
+    assert listed["avatar_seed"] == NEW_USERNAME
 
 
 def test_duplicate_username_is_rejected(client, cleanup_user):

@@ -30,6 +30,7 @@ def test_auth_me_returns_user_info_with_valid_session(client):
 def test_auth_me_describes_the_account_without_secrets(client):
     data = client.get("/auth/me").json()
     assert data["auth_provider"] == "local"
+    assert data["avatar_seed"] == data["username"]
     assert data["created_at"]
     assert "last_login_at" in data
     assert not {"password_hash", "failed_login_count", "locked_until", "oidc_subject"} & set(data)

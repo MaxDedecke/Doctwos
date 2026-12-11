@@ -15,6 +15,8 @@ import {
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { cn } from "@/lib/utils";
 import { InitialsAvatar } from '@/components/settings/InitialsAvatar';
+import { UserAvatar } from '@/components/UserAvatar';
+import { avatarSeedOf } from '@/lib/avatar';
 import { badgeClass, cardClass, dividerClass, emptyStateClass, inputClass as fieldClass, primaryButtonClass, secondaryButtonClass, sectionTitleClass } from '@/components/settings/settingsStyles';
 import { Check, ChevronRight, Edit, Loader2, Plus, Trash2, UserPlus, Users, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
@@ -308,7 +310,7 @@ export const TeamsSettingsTab: React.FC = () => {
                             )}
                           >
                             <span className="flex items-center gap-2.5 min-w-0">
-                              <InitialsAvatar label={member.name || member.email || '?'} className="h-6 w-6 text-[0.5625rem]" />
+                              <UserAvatar seed={avatarSeedOf(member)} label={member.name || member.email || member.username} className="h-6 w-6" />
                               <span className={cn("truncate font-medium", dark ? "text-ds-zinc-300" : "text-ds-zinc-700")}>
                                 {member.name || member.email}
                               </span>

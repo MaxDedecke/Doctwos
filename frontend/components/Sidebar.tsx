@@ -17,6 +17,7 @@ import {
   X
 } from 'lucide-react';
 import { UserAvatar } from './UserAvatar';
+import { avatarSeedOf } from '@/lib/avatar';
 import React, { useCallback, useEffect, useState } from 'react';
 import { KnowledgeNodeIcon } from './KnowledgeNodeIcon';
 import { LazySourceTree } from './sidebar/LazySourceTree';
@@ -432,7 +433,7 @@ export function Sidebar({
                     theme === 'dark' ? "hover:bg-ds-zinc-800" : "hover:bg-ds-zinc-200/50"
                   )}
                 >
-                  <UserAvatar seed={currentUser?.username || 'local'} label={t('chatView.userAvatarAlt')} className="h-8 w-8" />
+                  <UserAvatar seed={avatarSeedOf(currentUser)} label={t('chatView.userAvatarAlt')} className="h-8 w-8" />
                   {/* User info */}
                   <div className="min-w-0">
                     <p className={cn("text-xs font-semibold truncate leading-none mb-1", theme === 'dark' ? "text-ds-zinc-200" : "text-ds-zinc-800")}>

@@ -33,12 +33,19 @@ from .insight_models import (
 from .topic_models import SavedQuery as SavedQuery, Topic as Topic, TopicNode as TopicNode
 
 
+def _avatar_seed_default(context) -> str:
+    return context.get_current_parameters()["username"]
+
+
 class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True, index=True)
     username = Column(String, unique=True, index=True, nullable=False)
     email = Column(String, index=True, nullable=True)
     name = Column(String, nullable=True)
+    # Schlüssel des prozeduralen Avatars (frontend/lib/avatar.ts). Beim Anlegen der Benutzername; gespeichert,
+    # damit jede Ansicht dasselbe Bild zeigt und es bleibt, falls sich der Name einmal ändert (Migration 0060).
+    avatar_seed = Column(String, nullable=False, default=_avatar_seed_default)
     # Bewusst String und NICHT EncryptedString: gefordert ist ein gesalzener Hash
     # (Argon2id), keine reversible Verschlüsselung. Das Feld darf in keinem
     # Serializer, Log oder Diagnose-Bundle auftauchen (CI-Job no-password-leak).
