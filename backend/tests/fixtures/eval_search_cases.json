@@ -1089,6 +1089,57 @@
         "to": "VALIDIN1",
         "line": 31
       }
+    },
+    {
+      "id": "E-C7",
+      "project": "carddemo",
+      "kind": "evidence",
+      "case": "Datenbank COBOL: wer schreibt in eine Spalte (DDL + EXEC SQL UPDATE)",
+      "symbols": [
+        "TRANSACTION_TYPE.TR_DESCRIPTION"
+      ],
+      "topic": "Wer schreibt in die Spalte TR_DESCRIPTION der Tabelle TRANSACTION_TYPE?",
+      "block": "database",
+      "expect": {
+        "group": "writes",
+        "unit": "COTRTUPC",
+        "cite": "COTRTUPC.cbl:1546",
+        "defined_at": "TRNTYPE.ddl:3"
+      }
+    },
+    {
+      "id": "E-C8",
+      "project": "carddemo",
+      "kind": "evidence",
+      "case": "Datenbank COBOL: Spalten eines Programms (INSERT über DCLGEN-Hostvariablen)",
+      "symbols": [
+        "COBTUPDT"
+      ],
+      "topic": "Welche Tabellenspalten schreibt COBTUPDT in DB2?",
+      "block": "database",
+      "expect": {
+        "group": "writes",
+        "table": "TRANSACTION_TYPE",
+        "column": "TR_TYPE",
+        "cite": "COBTUPDT.cbl:139"
+      }
+    },
+    {
+      "id": "E-J7",
+      "project": "syncope",
+      "kind": "evidence",
+      "case": "Datenbank Java: JPA-Abbildung mit Tabellenname aus Konstante",
+      "symbols": [
+        "org.apache.syncope.core.persistence.jpa.entity.user.JPAUser"
+      ],
+      "topic": "Auf welche Datenbanktabelle und Spalten bildet JPAUser ab?",
+      "block": "database",
+      "expect": {
+        "group": "mapped",
+        "table": "SYNCOPEUSER",
+        "column": "TOKEN",
+        "cite": "JPAUser.java:99"
+      }
     }
   ]
 }

@@ -102,7 +102,7 @@ redis_client = redis.from_url(config.REDIS_URL)
 _DEFAULT_EXTENSIONS: dict[str, set[str]] = {
     **{language: set(suffixes) for language, suffixes in DEFAULT_LANGUAGE_EXTENSIONS.items()},
     "cobol": {".cbl", ".cob", ".cobol"},
-    "copybook": {".cpy", ".copy"},
+    "copybook": {".cpy", ".copy", ".dcl"},
     "jcl": {".jcl", ".proc", ".prc"},
 }
 _JAVA_MODULE_METADATA_NAMES = {

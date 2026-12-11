@@ -29,6 +29,7 @@ from services.concept_search import concept_hits
 from services.evidence_overview import OVERVIEW_INTENT, project_overview
 from services.source_access import site_excerpt as _site_excerpt
 from services.evidence_fit import fit_evidence as _fit_evidence
+from services.db_schema import DB_INTENT, database_evidence, prefer_schema
 
 
 from services.code_symbols import (
@@ -204,6 +205,7 @@ def _build_code_answer_context(
     includes_intent = bool(evidence_blocks.INCLUDES_INTENT.search(text))
     flow_intent = bool(evidence_blocks.FLOW_INTENT.search(text))
     shared_intent = bool(evidence_blocks.SHARED_FILES_INTENT.search(text))
+    db_intent = bool(DB_INTENT.search(text))
     given = [
         s.strip() for s in (symbols or []) if isinstance(s, str) and 2 < len(s.strip()) <= 160
     ][:8]
@@ -243,10 +245,12 @@ def _build_code_answer_context(
                 if scoped:
                     pool, candidates = scoped, scoped
                     break
-        if data_intent:
+        if data_intent or db_intent:
             data = [e for e in candidates if role_of(e.type) == "data" and e.type != "parameter"]
             if data:
                 pool = data
+        # Tabelle oder Spalte: die Schemadefinition statt der vielen Programmbezüge gleichen Namens.
+        pool = prefer_schema(pool, asked=db_intent)
         if not pool:
             unresolved.append(term)
             continue
@@ -266,8 +270,16 @@ def _build_code_answer_context(
         resolved.append((term, entity, others, mode))
     # A bare name that exists in many files (`1000-INITIALIZE`) belongs to the file of the symbols named next to it.
     named_files = {entity.file_path for _t, entity, _o, _m in resolved}
+    # Eine Spalte, die viele Tabellen haben (`STATUS`), gehört zur Tabelle, die die Frage nennt.
+    named_tables = {
+        entity.name.upper() for _t, entity, _o, _m in resolved if entity.type in {"db_table", "sql_table"}
+    }
     for term, structural, mode in ambiguous:
-        scoped = [e for e in structural if e.file_path in named_files]
+        scoped = [
+            e
+            for e in structural
+            if e.type == "db_column" and ((e.meta_json or {}).get("table") or "").upper() in named_tables
+        ] or [e for e in structural if e.file_path in named_files]
         entity, others = _pick_entity(scoped) if scoped else (None, [])
         if entity is None or entity.id in seen:
             if entity is None:
@@ -330,6 +342,14 @@ def _build_code_answer_context(
             shared = evidence_blocks.shared_files(db, user, entity)
             if shared:
                 entry["shared_files"] = shared
+        database = database_evidence(db, user, entity, asked=db_intent)
+        if database:
+            entry["database"] = database
+            entry["database_notice"] = (
+                "Tables and columns from the indexed schema (DDL, db2look or DCLGEN) matched by name to the "
+                "programs, scripts and JPA classes that read, write or map them. Cite each fact as `cite`; "
+                "`possible` means the statement names several tables and the schema does not rule the others out."
+            )
         if role in {"container", "routine"} and flow_intent:
             flow = evidence_blocks.control_flow(
                 db, user, project_id, entity, budget_chars=min(3000, per_entity)

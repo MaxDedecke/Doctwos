@@ -129,7 +129,30 @@ def evaluate_evidence(client, project_id, fact):
             ok = other["access"] == expect["access"] and other["cite"].endswith(expect["cite"])
             return ok, f"{other['unit']} {other['access']} {other['cite'].rsplit('/', 1)[-1]}"
         return False, f"{expect['file']} fehlt ({[x['file'] for x in data.get('files', [])][:4]})"
+    if block == "database":
+        return _evaluate_database(data, expect)
     return False, f"unbekannter Baustein {block!r}"
+
+
+def _evaluate_database(data, expect):
+    """Spalte (writes/reads mit unit) oder Einheit (tables[].writes/reads/mapped mit table und column)."""
+    if "defined_at" in expect and not (data.get("defined_at") or "").endswith(expect["defined_at"]):
+        return False, f"Definition {data.get('defined_at')!r}, erwartet {expect['defined_at']}"
+    group = expect["group"]
+    if "unit" in expect:
+        items = [item for item in data.get(group, []) if item["unit"].endswith(expect["unit"])]
+    else:
+        items = [
+            item
+            for table in data.get("tables", [])
+            if table["table"].rsplit(".", 1)[-1] == expect["table"]
+            for item in table.get(group, [])
+            if item["column"] == expect["column"]
+        ]
+    hit = next((item for item in items if item["cite"].endswith(expect["cite"])), None)
+    if hit is None:
+        return False, f"{group}: {expect['cite']} fehlt ({[item['cite'].rsplit('/', 1)[-1] for item in items][:5]})"
+    return True, f"{group} {hit['cite'].rsplit('/', 1)[-1]}"
 
 
 def evaluate_fact(client, project_id, fact):

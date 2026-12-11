@@ -9,10 +9,10 @@ export interface Token { text: string; kind: TokenKind }
 export type HighlightLanguage = 'cobol' | 'jcl' | 'java' | 'sql' | 'assembler';
 
 const ALIASES: Record<string, HighlightLanguage> = {
-  cobol: 'cobol', cbl: 'cobol', cob: 'cobol', cpy: 'cobol', copybook: 'cobol',
+  cobol: 'cobol', cbl: 'cobol', cob: 'cobol', cpy: 'cobol', dcl: 'cobol', copybook: 'cobol',
   jcl: 'jcl', proc: 'jcl',
   java: 'java',
-  sql: 'sql', db2: 'sql',
+  sql: 'sql', ddl: 'sql', db2: 'sql',
   assembler: 'assembler', asm: 'assembler', hlasm: 'assembler', mlc: 'assembler', mac: 'assembler',
 };
 

@@ -3,7 +3,7 @@
  * erreichbar. Alles, was nicht klar wie ein Dateipfad aussieht, bleibt unverändert.
  */
 
-const FILE_EXTENSIONS = 'py|cob|cbl|cpy|bms|jcl|proc|prc|java|groovy|jsp|js|jsx|ts|tsx|c|h|cpp|hpp|cs|go|rs|php|rb|sh|sql|'
+const FILE_EXTENSIONS = 'py|cob|cbl|cpy|dcl|ddl|bms|jcl|proc|prc|java|groovy|jsp|js|jsx|ts|tsx|c|h|cpp|hpp|cs|go|rs|php|rb|sh|sql|'
   + 'json|xml|xsd|xsl|xslt|yml|yaml|toml|ini|cfg|conf|properties|gradle|css|html|md|adoc|asciidoc|txt|csv|pdf|docx|doc';
 
 export const FILE_LIKE_RE = new RegExp(`\\b[\\w\\-./]+\\.(${FILE_EXTENSIONS})\\b`, 'i');

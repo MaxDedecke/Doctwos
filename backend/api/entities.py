@@ -160,7 +160,7 @@ def _select_file_root(file_entities: list[CodeEntity], path: str) -> CodeEntity 
     # Compatibility for entities persisted before the shared root marker was
     # introduced. New parsers should set is_file_root.
     suffix = PurePosixPath(path).suffix.lower()
-    wanted_type = "copybook" if suffix in {".cpy", ".copy"} else "program"
+    wanted_type = "copybook" if suffix in {".cpy", ".copy", ".dcl"} else "program"
     return next((candidate for candidate in file_entities if candidate.type == wanted_type), None)
 
 

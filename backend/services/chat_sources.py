@@ -42,6 +42,27 @@ def record_agent_source(
     agent_sources.append({"file": file_path, "lines": lines, "source_id": source_id})
 
 
+def _database_cites(block, limit: int = 40) -> list[str]:
+    found: list[str] = []
+
+    def walk(value) -> None:
+        if len(found) >= limit:
+            return
+        if isinstance(value, dict):
+            for key in ("defined_at", "cite", "mapped_at"):
+                if isinstance(value.get(key), str):
+                    found.append(value[key])
+            for item in value.values():
+                if isinstance(item, (dict, list)):
+                    walk(item)
+        elif isinstance(value, list):
+            for item in value:
+                walk(item)
+
+    walk(block)
+    return list(dict.fromkeys(found))[:limit]
+
+
 def extract_tool_sources(event: dict, agent_sources: list, source_id: Optional[int]) -> None:
     """
     Sammelt Dateien, die der Agent über Tools tatsächlich gelesen/gefunden hat
@@ -197,6 +218,17 @@ def extract_tool_sources(event: dict, agent_sources: list, source_id: Optional[i
                 *(shared.get("unresolved") or []),
             ]:
                 match = _FILE_LINE_RE.match(str(item.get("cite") or ""))
+                if match:
+                    record_agent_source(
+                        agent_sources,
+                        match.group(1),
+                        int(match.group(2)),
+                        int(match.group(2)),
+                        source_id,
+                    )
+            # Datenbank-Baustein: Definitionen, Spalten, Leser und Schreiber tragen `cite` (und `defined_at`).
+            for cite in _database_cites(entry.get("database")):
+                match = _FILE_LINE_RE.match(cite)
                 if match:
                     record_agent_source(
                         agent_sources,

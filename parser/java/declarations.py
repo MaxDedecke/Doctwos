@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from collections.abc import Iterator
+import json
 import re
 
 from antlr4 import ParserRuleContext
@@ -14,6 +15,7 @@ from ._antlr.JavaParser import JavaParser
 from ._antlr.JavaParserVisitor import JavaParserVisitor
 
 
+_STRING_LITERAL = re.compile(r'"(?:[^"\\]|\\.)*"')
 _TYPE_RULES = {
     "classDeclaration": "class",
     "interfaceDeclaration": "interface",
@@ -1077,8 +1079,20 @@ class JavaDeclarationVisitor(JavaParserVisitor):
                 field_type,
                 annotations=annotation_names,
             )
+            self._string_constant(field, field_type, declarator.variableInitializer())
             self._synthesize_lombok_accessors(field, field_type, field_context, annotations)
         return None
+
+    @staticmethod
+    def _string_constant(field: Entity, field_type: str, initializer) -> None:
+        """`static final String X = "…"`: der Wert, damit Annotationen wie `@Table(name = X)` belegt sind."""
+        if initializer is None or field_type not in {"String", "java.lang.String"}:
+            return
+        if not {"static", "final"} <= set(field.meta.get("modifiers") or []):
+            return
+        text = initializer.getText()
+        if _STRING_LITERAL.fullmatch(text):
+            field.meta["constant_value"] = json.loads(text)
 
     def visitConstDeclaration(self, context):
         field_type = context.typeType().getText()

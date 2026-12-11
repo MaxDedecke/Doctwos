@@ -2,7 +2,7 @@
 
 Belegt sind ``@Table(name=…, schema=…)``, ``@Column(name=…)`` und ``@JoinColumn(name=…)`` als Zeichenketten.
 Ohne Angabe gilt der JPA-Standardname (Klassen- bzw. Feldname); weil Spring Boot ihn in ``snake_case`` übersetzt,
-trägt die Kante beide Schreibweisen und ``naming: default``. Konstanten als Namen bleiben offen (kein Raten).
+trägt die Kante beide Schreibweisen und ``naming: default``. Konstanten derselben Datei (`@Table(name = JPAUser.TABLE)`) gelten mit ihrem Wert, andere bleiben offen (kein Raten).
 Statische, ``transient``- und ``@Transient``-Felder sowie reine Beziehungsfelder ohne ``@JoinColumn`` haben keine
 Spalte. Aufgelöst wird beim Lesen über das Schema im Index (``backend/services/db_schema.py``).
 """
@@ -41,17 +41,35 @@ def _snake(name: str) -> str:
     return _CAMEL.sub("_", name).upper()
 
 
-def _literal(values: dict, key: str) -> tuple[str | None, bool]:
-    """(Wert, angegeben): ein angegebener Nicht-Literal-Wert ist eine Lücke, kein Standardname."""
+def _literal(values: dict, key: str, constants: dict[str, str]) -> tuple[str | None, bool]:
+    """(Wert, angegeben): Zeichenkette oder Konstante dieser Datei (`JPAUser.TABLE`); sonst eine Lücke."""
     raw = values.get(key)
     if raw is None:
         return None, False
     found = strings(raw)
-    return (found[0] if found and found[0] else None), True
+    if found and found[0]:
+        return found[0], True
+    return constants.get(raw.strip()), True
+
+
+def _constants(result) -> dict[str, str]:
+    """`static final String`-Felder der Datei, erreichbar als `NAME` und `Klasse.NAME`."""
+    classes = {e.qualified_name: e.name for e in result.entities if e.type in {"class", "interface", "record", "enum"}}
+    values: dict[str, str] = {}
+    for entity in result.entities:
+        value = (entity.meta or {}).get("constant_value") if entity.type == "field" else None
+        if value is None:
+            continue
+        values.setdefault(entity.name, value)
+        owner = classes.get(entity.parent_qualified_name or "")
+        if owner:
+            values[f"{owner}.{entity.name}"] = value
+    return values
 
 
 def add_jpa_edges(result) -> None:
     edges: list[ParsedEdge] = []
+    constants = _constants(result)
     tables: dict[str, tuple[str, str | None]] = {}
     for entity in result.entities:
         if entity.type not in {"class", "record"}:
@@ -59,10 +77,10 @@ def add_jpa_edges(result) -> None:
         found = matching(entity, result, _NAMES)
         if "Entity" not in found:
             continue
-        table, given = _literal(found.get("Table", {}), "name")
+        table, given = _literal(found.get("Table", {}), "name", constants)
         if given and table is None:
             continue
-        schema, _given = _literal(found.get("Table", {}), "schema")
+        schema, _given = _literal(found.get("Table", {}), "schema", constants)
         naming = "explicit" if table else "default"
         table_name = (table or entity.name).upper()
         alternatives = [] if table else [_snake(entity.name)]
@@ -101,7 +119,7 @@ def add_jpa_edges(result) -> None:
         if explicit is None and {"ManyToOne", "OneToOne"} & set(found):
             # Beziehungsfeld ohne @JoinColumn: JPA bildet die Spalte aus Feld und Schlüssel, das bleibt offen.
             continue
-        column, given = _literal(explicit or {}, "name")
+        column, given = _literal(explicit or {}, "name", constants)
         if given and column is None:
             continue
         table_name, table_alternative = owner

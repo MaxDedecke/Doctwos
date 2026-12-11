@@ -176,7 +176,7 @@ def scan(
 # auch tasks/edge_resolver.py::resolve_global_edges, das denselben Namen
 # noch einmal DB-seitig gegen die Copybook-Entity abgleicht) bleiben für den
 # gesamten Bestand unresolved.
-_COPYBOOK_EXTENSIONS = (".cpy", ".copy")
+_COPYBOOK_EXTENSIONS = (".cpy", ".copy", ".dcl")
 
 
 def strip_copybook_extension(name: str) -> str:

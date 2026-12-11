@@ -13,7 +13,8 @@ export const detectLanguage = (filename: string | null) => {
     case 'pyw': return 'python';
     case 'cob':
     case 'cbl':
-    case 'cpy': return 'cobol';
+    case 'cpy':
+    case 'dcl': return 'cobol';
     case 'asm':
     case 'hlasm':
     case 'mlc':
@@ -43,6 +44,7 @@ export const detectLanguage = (filename: string | null) => {
     case 'xsl':
     case 'xslt': return 'xml';
     case 'properties': return 'ini';
+    case 'ddl':
     case 'sql': return 'sql';
     case 'css': return 'css';
     case 'sh': return 'shell';

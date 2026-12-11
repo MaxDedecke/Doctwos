@@ -60,7 +60,7 @@ def fit_evidence(evidence: list[dict], limit: int) -> None:
 
     Order: redundant extras first (a control-flow block makes ``callees`` and ``callee_chain`` redundant), then lists,
     then the primary source down to 30 lines, and last of all the evidence blocks (includes, shared files, control
-    flow, data origin) that answer the question directly. Whatever is still too large afterwards falls to the
+    flow, data origin, database) that answer the question directly. Whatever is still too large afterwards falls to the
     generic cut, which would drop whole blocks."""
 
     def size() -> int:
@@ -97,6 +97,33 @@ def fit_evidence(evidence: list[dict], limit: int) -> None:
         if len(files) > 2:
             files.pop()
             return True
+        return False
+
+    def trim_database(entry: dict) -> bool:
+        block = entry.get("database")
+        if not isinstance(block, dict):
+            return False
+        for key, keep in (
+            ("columns", 15),
+            ("reads", 8),
+            ("used_by", 8),
+            ("writes", 10),
+            ("mapped_by", 6),
+            ("tables", 6),
+            ("unresolved_columns", 5),
+        ):
+            items = block.get(key)
+            if isinstance(items, list) and len(items) > keep:
+                block[f"more_{key}"] = block.get(f"more_{key}", 0) + len(items) - keep
+                del items[keep:]
+                return True
+        for table in block.get("tables") or []:
+            for key in ("writes", "reads", "mapped"):
+                items = table.get(key)
+                if isinstance(items, list) and len(items) > 6:
+                    del items[6:]
+                    table["truncated"] = True
+                    return True
         return False
 
     def trim_flow(entry: dict) -> bool:
@@ -140,6 +167,7 @@ def fit_evidence(evidence: list[dict], limit: int) -> None:
             e.__setitem__("used_by", e["used_by"][:3]) if len(e.get("used_by") or []) > 3 else None
         ),
         lambda e: _shrink_primary_source(e, 30),
+        trim_database,
         trim_shared,
         trim_includes,
         trim_flow,

@@ -372,8 +372,8 @@
       "src_name": "EXECSQL.SQL-BLOCK@10",
       "dst_name": "EMPLOYEE.EMP-ID",
       "resolution": "unresolved",
-      "src_start_line": 11,
-      "src_end_line": 11,
+      "src_start_line": 12,
+      "src_end_line": 12,
       "scope": null,
       "meta": {
         "program": "EXECSQL",
@@ -389,8 +389,8 @@
           "kind": "source",
           "source": {
             "file_path": "cobol_corpus/fixtures/07_exec_sql.cbl",
-            "start_line": 11,
-            "end_line": 11
+            "start_line": 12,
+            "end_line": 12
           },
           "variant": {
             "key": "default",
@@ -408,8 +408,8 @@
       "src_name": "EXECSQL.SQL-BLOCK@10",
       "dst_name": "EMPLOYEE.EMP-NAME",
       "resolution": "unresolved",
-      "src_start_line": 11,
-      "src_end_line": 11,
+      "src_start_line": 12,
+      "src_end_line": 12,
       "scope": null,
       "meta": {
         "program": "EXECSQL",
@@ -425,8 +425,8 @@
           "kind": "source",
           "source": {
             "file_path": "cobol_corpus/fixtures/07_exec_sql.cbl",
-            "start_line": 11,
-            "end_line": 11
+            "start_line": 12,
+            "end_line": 12
           },
           "variant": {
             "key": "default",
@@ -444,8 +444,8 @@
       "src_name": "EXECSQL.SQL-BLOCK@10",
       "dst_name": "EMPLOYEE.DEPT-ID",
       "resolution": "unresolved",
-      "src_start_line": 13,
-      "src_end_line": 13,
+      "src_start_line": 14,
+      "src_end_line": 14,
       "scope": null,
       "meta": {
         "program": "EXECSQL",
@@ -461,8 +461,8 @@
           "kind": "source",
           "source": {
             "file_path": "cobol_corpus/fixtures/07_exec_sql.cbl",
-            "start_line": 13,
-            "end_line": 13
+            "start_line": 14,
+            "end_line": 14
           },
           "variant": {
             "key": "default",
@@ -541,8 +541,8 @@
       "src_name": "EXECSQL.SQL-BLOCK@19",
       "dst_name": "EMPLOYEE.EMP-ID",
       "resolution": "unresolved",
-      "src_start_line": 20,
-      "src_end_line": 20,
+      "src_start_line": 21,
+      "src_end_line": 21,
       "scope": null,
       "meta": {
         "program": "EXECSQL",
@@ -561,8 +561,8 @@
           "kind": "source",
           "source": {
             "file_path": "cobol_corpus/fixtures/07_exec_sql.cbl",
-            "start_line": 20,
-            "end_line": 20
+            "start_line": 21,
+            "end_line": 21
           },
           "variant": {
             "key": "default",
@@ -580,8 +580,8 @@
       "src_name": "EXECSQL.SQL-BLOCK@19",
       "dst_name": "EMPLOYEE.EMP-NAME",
       "resolution": "unresolved",
-      "src_start_line": 20,
-      "src_end_line": 20,
+      "src_start_line": 21,
+      "src_end_line": 21,
       "scope": null,
       "meta": {
         "program": "EXECSQL",
@@ -600,8 +600,8 @@
           "kind": "source",
           "source": {
             "file_path": "cobol_corpus/fixtures/07_exec_sql.cbl",
-            "start_line": 20,
-            "end_line": 20
+            "start_line": 21,
+            "end_line": 21
           },
           "variant": {
             "key": "default",

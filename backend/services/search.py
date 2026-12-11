@@ -209,6 +209,7 @@ def search_nodes(
                             "maven_project",
                             "maven_module",
                             "package",
+                            "db_table",
                         ]
                     ),
                     0,
@@ -222,6 +223,7 @@ def search_nodes(
                             "constructor",
                             "sql_block",
                             "sql_table",
+                            "db_column",
                         ]
                     ),
                     1,

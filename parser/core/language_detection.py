@@ -44,7 +44,7 @@ DEFAULT_LANGUAGE_EXTENSIONS: dict[str, set[str]] = {
     "shell": {".sh", ".bash", ".zsh", ".fish"},
     "swift": {".swift"},
     "typescript": {".ts", ".tsx", ".mts", ".cts"},
-    "sql": {".sql"},
+    "sql": {".sql", ".ddl"},
     "terraform": {".tf", ".tfvars"},
     "jsp": {".jsp", ".jspx", ".jspf", ".tag", ".tagx"},
     "properties": {".properties"},

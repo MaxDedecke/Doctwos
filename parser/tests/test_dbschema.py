@@ -146,11 +146,13 @@ def test_cobol_sql_blocks_report_column_access_at_the_physical_line():
         if edge.type in {"READS_COLUMN", "WRITES_COLUMN"}
     }
     write = edges[("WRITES_COLUMN", "CUSTUPD.SQL-BLOCK@15", "CUSTOMER.BALANCE")]
-    assert write.src_start_line == 16
+    assert write.src_start_line == 17  # SET-Zeile, nicht die Zeile von EXEC SQL oder UPDATE
     assert write.meta["operation"] == "UPDATE" and write.meta["operand_role"] == "set"
     assert write.meta["host_variables"] == ["WS-BAL"]
+    assert edges[("READS_COLUMN", "CUSTUPD.SQL-BLOCK@15", "CUSTOMER.CUST_ID")].src_start_line == 18
     # Die Kommentarzeile im Block verschiebt die Zeile der WHERE-Bedingung nicht.
     assert edges[("READS_COLUMN", "CUSTUPD.SQL-BLOCK@8", "CUSTOMER.BALANCE")].src_start_line == 11
+    assert edges[("READS_COLUMN", "CUSTUPD.SQL-BLOCK@8", "CUSTOMER.NAME")].src_start_line == 9
     fetch = edges[("READS_COLUMN", "CUSTUPD.SQL-BLOCK@20", "CUSTOMER.NAME")]
     assert fetch.meta["operand_role"] == "fetch" and fetch.meta["host_variables"] == ["WS-NAME"]
 
@@ -226,3 +228,21 @@ def test_jpa_entity_maps_class_to_table_and_fields_to_columns():
     balance = columns["accountBalance"]
     assert balance.meta["naming"] == "default"
     assert balance.meta["alternatives"] == ["ACCOUNT_BALANCE"]
+
+
+def test_jpa_table_name_from_a_string_constant_of_the_same_class():
+    source = """package demo;
+import jakarta.persistence.*;
+@Entity
+@Table(name = JPAUser.TABLE)
+public class JPAUser {
+    public static final String TABLE = "SyncopeUser";
+    @Column(nullable = true)
+    private String token;
+}
+"""
+    result = parse_java_file(source, "src/main/java/demo/JPAUser.java")
+    table = next(e for e in result.edges if e.type == "MAPS_TO_TABLE")
+    assert table.dst_name == "SYNCOPEUSER" and table.meta["naming"] == "explicit"
+    column = next(e for e in result.edges if e.type == "MAPS_TO_COLUMN")
+    assert column.dst_name == "SYNCOPEUSER.TOKEN" and column.meta["naming"] == "default"

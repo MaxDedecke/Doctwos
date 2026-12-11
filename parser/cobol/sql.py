@@ -182,11 +182,14 @@ def scan(
 
 def _statement_text(content: str) -> str:
     """Text der Anweisung ohne `EXEC SQL` und `END-EXEC`, mit gleicher Länge, damit Zeilen stimmen."""
+    def blank(text: str) -> str:
+        return re.sub(r"[^\n]", " ", text)
+
     match = _LEADING_EXEC_RE.match(content)
-    body = " " * match.end() + content[match.end() :] if match else content
+    body = blank(content[: match.end()]) + content[match.end() :] if match else content
     end = _END_EXEC_RE.search(body)
     if end:
-        body = body[: end.start()] + " " * (len(body) - end.start())
+        body = body[: end.start()] + blank(body[end.start() :])
     return body
 
 
