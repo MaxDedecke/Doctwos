@@ -784,3 +784,63 @@ Auflöser die aufrufbaren Typen aller Sprachen nehmen. Gleichnamige Ziele in zwe
 Abnahme: `parser/tests/test_assembler_parse.py` (Golden-Dateien unter `parser/tests/assembler_corpus/`, neu erzeugt
 mit `parser/tests/update_assembler_goldens.py`), `parser/tests/test_assembler_resolution.py` (COBOL/JCL → Assembler,
 `COPY`, Makros, Systemmakros) und `backend/tests/test_mcp_server.py` (Rollen, Zieltypen, Kontrollfluss-Baustein).
+
+## 5. Datenbankschema und Spaltenzugriffe (O-043)
+
+Auftrag vom 11.12.2026; Entscheidung E-23. Ziel: „Wer schreibt in Spalte X?“ und „Was ist betroffen, wenn sich
+Spalte Y ändert?“ in einem MCP-Aufruf.
+
+| Quelle | Parser | Ergebnis |
+|---|---|---|
+| DDL, `db2look`-Ausgabe (`.sql`, `.ddl`) | `parser/dbschema/ddl.py` über `resources/sqlscript.py` | `db_table` (Tabelle, Sicht, Alias) mit `db_column`; Schlüssel, Kommentare, Labels; `--#SET TERMINATOR`, `SET CURRENT SCHEMA/SQLID`, `ALTER TABLE ADD`, `COMMENT/LABEL ON`. Index und übrige Objekte bleiben `sql_object`. |
+| DCLGEN (`EXEC SQL DECLARE … TABLE` in Copybook oder Programm, `.dcl`) | `cobol/sql.py` + `dbschema/ddl.declared_table` | `db_table`/`db_column` mit `origin: dclgen` |
+| Eingebettetes SQL (COBOL), DML in SQL-Skripten | `parser/dbschema/dml.py`, `access.py` | `READS_COLUMN`/`WRITES_COLUMN` mit `operation`, `operand_role` (`select`, `where`, `set`, `insert`, `fetch`), `host_variables`; `FETCH` über die Spalten des Cursors |
+| JPA (`@Entity`, `@Table`, `@Column`, `@JoinColumn`) | `parser/java/jpa.py` | `MAPS_TO_TABLE`/`MAPS_TO_COLUMN`; Standardnamen mit `naming: default` und `alternatives` (snake_case); Namen aus String-Konstanten derselben Datei |
+
+Namen bleiben wie geschrieben und werden ohne Groß-/Kleinschreibung verglichen. Spaltenkanten sind Namenskanten
+(`TABELLE.SPALTE`, ohne Tabellenbezug nur `SPALTE` mit `meta.candidates`); das Backend ordnet sie beim Lesen dem
+Schema zu (`backend/services/db_schema.py`), DDL vor DCLGEN. Ein Block ohne `END-EXEC` erzeugt keine Spaltenkanten.
+
+Grenzen: Feldzuordnung DCLGEN-Hoststruktur ↔ Spalte (O-403), dynamisches SQL (`PREPARE`/`EXECUTE IMMEDIATE`),
+Spalten in Unterabfragen ohne Tabellenbezug bleiben `possible`. Abnahme: `parser/tests/test_dbschema.py`,
+`backend/tests/test_db_schema.py`, Eval-Fälle E-C7, E-C8 (CardDemo DB2) und E-J7 (Syncope JPA).
+
+## 6. Job-Scheduler-Exporte
+
+Auftrag vom 11.12.2026; Entscheidung E-23. Ziel: „Wann läuft Programm X?“, „Was hängt davon ab?“ und „Was bleibt
+stehen, wenn es abbricht?“ in einem Aufruf, verknüpft mit der indizierten JCL.
+
+Sprache `scheduler` (`parser/scheduler/`), erkannt am **Inhalt** (`scheduler/detect.py`), weil Exporte `.xml`, `.json`,
+`.txt`, `.controlm`, `.ca7` oder keine Endung tragen; alternativ `language_paths` im Buildprofil.
+
+| Format | Leser | Geprüft gegen |
+|---|---|---|
+| Control-M XML (`DEFTABLE`, `FOLDER`/`SMART_FOLDER`, `JOB`, `INCOND`/`OUTCOND`, `ON`/`DO…`) | `controlm.py` | CardDemo `app/scheduler/CardDemo.controlm` |
+| Control-M Automation API JSON (`Folder`, `Job:…`, `WaitForEvents`/`AddEvents`, `Flow`) | `controlm.py` | Herstellerdoku |
+| IBM Workload Scheduler Composer (`SCHEDULE … : … END`, `FOLLOWS`, Jobdefinitionen mit `SCRIPTNAME`/`DOCOMMAND`) | `iws.py` | Herstellerdoku |
+| IWS für z/OS Batch-Loader (`ADSTART`, `ADRUN`, `ADOP`, `ADDEP`) | `iws.py` | Herstellerdoku |
+| Automic `uc-export` (`JOBP` mit `task`/`pre`, `JOBS_*`, `JSCH`) | `automic.py` | Herstellerdoku |
+| Broadcom CA-7 `LJOB,…,LIST=ALL` (JCL-Member, `TRIGGERED JOBS`, `REQUIREMENTS`) | `ca7.py` | CardDemo `app/scheduler/CardDemo.ca7` |
+
+| Entität | Rolle | Inhalt |
+|---|---|---|
+| `sched_export` | Container | Datei |
+| `sched_flow` | Container | Folder, Jobstream, Application, Workflow, Zeitplan (`kind: schedule`); `meta.schedule` |
+| `sched_job` | Routine | `meta.schedule` (Zeitfenster, Tage, Kalender, Laufzyklen), `member`/`library` oder `script`/`command`, `waits_for`, `sets`, `on_failure`, `refs` (Namen, unter denen andere Jobs ihn nennen); Jobdefinitionen ohne Ablauf mit `definition: true` |
+
+| Kante | Bedeutung | Auflösung |
+|---|---|---|
+| `SCHEDULED_AFTER` | Job/Ablauf → Vorgänger (`via`: `follows`, `condition`, `trigger`, `requirement`, `flow`) | in der Datei, sonst Name mit `predecessor_job`/`predecessor_flow`/`predecessor_operation` |
+| `WAITS_FOR` / `SETS_CONDITION` | Control-M-Bedingungen, Automation-API-Events | Name; das Backend verbindet Setzer und Wartende über Exporte hinweg |
+| `SUBMITS` | Job → JCL-Member oder Skriptdatei | Name; das Backend sucht `jcl_file`/`jcl_job` bzw. `shell_script` |
+| `STARTS` | Automic-Zeitplan → Workflow/Job | in der Datei, sonst Name |
+
+Der Weg zum Code ist sprachneutral (`backend/services/job_schedule.py`): Programm ← `EXECUTES` ← JCL-Schritt ← Member
+← `SUBMITS`; Java-Klasse ← `STARTS_JAVA` ← Skript ← `SUBMITS`. Das Beweispaket trägt den Baustein `schedule`
+(`when`, `runs`, `after`, `before`, `if_it_fails` mit allen Nachfolgern bis Tiefe 8, `unresolved_after`); die
+Ablauf-View zeigt ihn unter „Zeitplan“.
+
+Grenzen: Formate ohne echten Kundenexport sind aus der Herstellerdoku gebaut und müssen am ersten Export geprüft
+werden (O-402). Kalenderinhalte (welche Tage ein Kalender meint) werden nicht aufgelöst, nur benannt. Laufzeitdaten
+(Historie, tatsächliche Startzeiten) sind nicht Teil der Exporte. Abnahme: `parser/tests/test_scheduler.py`,
+`backend/tests/test_job_schedule.py`, Eval-Fälle E-C9 (CA-7) und E-C10 (Control-M).

@@ -1067,3 +1067,25 @@ Schlüssel und alle Einstellungen bleiben dabei erhalten.
 **Stufen:** 1 Bestand und Verknüpfung, 2 Kontrollfluss (umgesetzt für HLASM); 3 Datenzugriffe über `USING`/DSECT
 (offen, O-395); weitere Dialekte mit Kundenbestand. Stand und Grenzen: `docs/PARSER.md`, Abschnitt 4.
 
+## E-23 — Datenbankschema und Scheduler: Namen werden beim Lesen zugeordnet (11.12.2026)
+
+**Anlass:** Auftrag 11.12.2026 (DB2-Schema, O-043; Job-Scheduler-Exporte). Schema-DDL und Scheduler-Exporte liegen
+beim Kunden meist in eigenen Repositories, getrennt von Programmen und JCL. Die Kantenauflösung arbeitet je
+Wissensquelle; Ziel-IDs über Quellen hinweg würden beim Löschen einer Quelle kaskadieren.
+
+**Entscheidung:**
+
+1. **Kein neuer Dienst, kein Datenbank-Connector.** Schema kommt aus DDL, `db2look` und DCLGEN im Git, Zeitpläne aus
+   Exportdateien; beides sind Parser (E-15), offline nutzbar.
+2. **Namenskanten, Zuordnung beim Lesen.** Spaltenzugriffe (`READS_COLUMN`/`WRITES_COLUMN`, `MAPS_TO_*`) und
+   Scheduler-Abhängigkeiten (`SCHEDULED_AFTER`, `WAITS_FOR`/`SETS_CONDITION`, `SUBMITS`) bleiben `unresolved` mit
+   großgeschriebenem `dst_name`; `backend/services/db_schema.py` und `job_schedule.py` ordnen über den Teilindex
+   `ix_code_edges_unresolved_project_name` zu. Innerhalb einer Datei Belegtes wird schon im Parser aufgelöst.
+3. **Kein Raten.** Eine Spalte ohne Tabellenbezug zählt nur, wenn das Schema die anderen Kandidaten ausschließt,
+   sonst `possible`; ein Vorgänger ohne Treffer steht als `unresolved_after`, eine fehlende JCL als `unknown`.
+4. **DDL vor DCLGEN**, Jobs im Ablauf vor Jobdefinitionen; Zeitplan-Bausteine nur bei Zeitplan-Fragen, am
+   Scheduler-Job immer.
+
+**Folgen:** Neue Schema- oder Scheduler-Formate brauchen nur einen Leser; Backend und Beweispaket bleiben unverändert.
+Stand und Grenzen: `docs/PARSER.md`, Abschnitte 5 und 6.
+

@@ -143,6 +143,11 @@ Regeln dafür:
   Namensziele im `LanguageProfile`), dann IBM HLASM Stufe 1+2 (Bestand, Verknüpfung, Kontrollfluss). Weitere Dialekte
   und Datenzugriffe (Stufe 3) folgen.
 
+- **Expliziter Auftrag 11.12.2026 (Datenbank und Scheduler):** DB2-Schema aus DDL, `db2look` und DCLGEN mit
+  Spaltenzugriffen aus eingebettetem SQL und JPA-Abbildung (O-043); Job-Scheduler-Exporte (Control-M, IBM Workload
+  Scheduler, Automic, dazu CA-7) mit Zeitplan, Abhängigkeiten und JCL-Bezug, im Beweispaket und in der Ablauf-View.
+  Namen werden beim Lesen zugeordnet, kein neuer Dienst (E-23, `docs/PARSER.md`, Abschnitte 5 und 6).
+
 - **Branch:** `develop`. `main` bleibt stabilen Releases vorbehalten.
 - **Lange Läufe** (Klonen, Parsen, Einbetten) gehören in Celery-Tasks im
   `parser`-Service, nie in einen Request-Handler.

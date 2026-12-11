@@ -1,6 +1,6 @@
 # Codena – offene Arbeit
 
-Stand: 10.12.2026
+Stand: 11.12.2026
 
 Je Punkt steht nur, was noch offen ist. Erledigtes wird gelöscht; der Verlauf liegt in der Git-Historie,
 dauerhafte Entscheidungen stehen in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md). Neue Punkte bekommen die nächste
@@ -108,6 +108,10 @@ Abnahmeregeln: [PARSER.md](PARSER.md), Abschnitt 2.8.
 | O-329 | JCL: symbolische Parameter in DSNs (`&LBNM..CNTL`) über `SET`/Prozedurparameter auflösen. | Kundenbestand. |
 | O-337 | PL/I-Module als Aufrufziele (Profileintrag mit `callables`, E-22). | Kundenbestand. |
 | O-395 | Assembler Stufe 3: Datenzugriffe (`READS`/`WRITES`) über symbolische Operanden, `USING` und DSECT-Felder aus `COPY`-Membern; Blocksteuerung der HLASM-Toolkit-Makros im Ablauf. | — |
+| O-402 | Scheduler-Leser am ersten echten Kundenexport prüfen: Control-M JSON, IWS Composer und z/OS-Batch-Loader, Automic (aus Herstellerdoku gebaut; Control-M XML und CA-7 sind an CardDemo geprüft). Kalenderinhalte optional auflösen. | Kundenexport. |
+| O-403 | DCLGEN: Hoststruktur-Felder (`DCL-…`) den Spalten zuordnen, damit Datenherkunft von der Spalte ins Programmfeld weiterläuft. | — |
+| O-404 | Spalten- und Scheduler-Namenskanten im Wissensgraphen als Verbindung zeigen (heute nur Beweispaket und Ablauf-View). | — |
+| O-405 | Eval-Fälle E-C7 bis E-C10 und E-J7 am Pilotmodell fahren (CardDemo mit DB2- und Scheduler-Dateien neu indizieren). | Pilotmodell. |
 | O-396 | Weitere Assembler-Dialekte (BS2000-Assembler, z/VSE) als Tabelle in `parser/assembler/dialects.py`; Dialektwahl im Buildprofil. | Kundenbestand. |
 
 ## P2 – On-Prem und Zielbestand
@@ -154,7 +158,6 @@ Suite und Ebenen: [TESTS.md](TESTS.md). Stand 09.12.2026: Zeilenabdeckung Backen
 | O-033 | Schutzbedarf von Chat-Metadaten und Feedback klären, ggf. verschlüsseln. | Datenschutz. |
 | O-035 | Prozessglobale Modellwahl auf Profil-/Request-Scope umstellen. | Mehrmandantenbetrieb. |
 | O-042 | Endevor-/Git-Bridge-Importweg. | Kundenumgebung. |
-| O-043 | Datenbankumfang festlegen, Connector/Resolver zuschneiden. | Schema-Metadaten oder Laufzeitdaten. |
 | O-045 bis O-049 | SharePoint, S3, ServiceNow, GitHub-Issues, Teams/Slack einzeln nach Bedarf. | Zielkundenbedarf. |
 | O-050 | Ausschreibungsnachweise, Pentest, Whitepaper. | Vertrieb. |
 | O-051 | Installer/Wizard, Upgrade-Pfad und Lizenzmodell für breiteren Vertrieb. | Mehr als einzelne Pilotkunden. |
