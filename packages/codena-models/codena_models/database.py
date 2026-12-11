@@ -865,6 +865,9 @@ class EntityDocLink(Base):
     doc_title = Column(String, nullable=True)
     doc_url = Column(String, nullable=True)
     source_type = Column(String, nullable=True)
+    # Manuell gewählte Zeile innerhalb der Entity bzw. des Abschnitts (chunk_id); NULL = die ganze Einheit.
+    entity_line = Column(Integer, nullable=True)
+    doc_line = Column(Integer, nullable=True)
     score = Column(Float, nullable=True)
     link_type = Column(String, default="semantic")  # "semantic" | "manual"
     status = Column(String, default="pending", index=True)  # "pending" | "approved" | "rejected"
@@ -1012,6 +1015,8 @@ class KnowledgeLink(Base):
     source_a_title = Column(Text, nullable=False)
     source_a_url = Column(Text, nullable=True)
     source_a_source_type = Column(String(50), nullable=True)  # 'Git', 'Confluence', 'Jira', 'Local'
+    # Manuell gewählte Zeile innerhalb der Entity bzw. des Abschnitts; NULL = die ganze Einheit.
+    source_a_line = Column(Integer, nullable=True)
 
     source_b_type = Column(String(20), nullable=False)  # 'entity' | 'document'
     source_b_entity_id = Column(
@@ -1023,6 +1028,7 @@ class KnowledgeLink(Base):
     source_b_title = Column(Text, nullable=False)
     source_b_url = Column(Text, nullable=True)
     source_b_source_type = Column(String(50), nullable=True)
+    source_b_line = Column(Integer, nullable=True)
 
     score = Column(Float, nullable=True)
     link_type = Column(String(20), default="semantic")  # 'semantic', 'keyword', 'chat', 'manual'

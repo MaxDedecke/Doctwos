@@ -283,3 +283,56 @@ def test_only_people_filters_offer_unassigned(db_session, test_project, test_tea
         v["value"] != document_filters.NONE_VALUE
         for v in document_filters.filter_values(db_session, jira, "priority")
     )
+
+
+def test_a_filter_can_exclude_people_and_keeps_unassigned_tickets(
+    db_session, test_project, test_team
+):
+    jira = _chunks(
+        db_session,
+        test_project,
+        test_team,
+        "Jira",
+        [
+            {"doc_state": "open", "assignee": "Anna Berg"},
+            {"doc_state": "open", "assignee": "Ben Kurz"},
+            {"doc_state": "open"},
+            {"doc_state": "closed", "assignee": "Carla Neu"},
+        ],
+    )
+    not_anna = document_filters.active_filters(jira, {"!assignee": "Anna Berg"})
+    assert not_anna == {"!assignee": ("Anna Berg",)}
+    assert _paths(db_session, jira, not_anna) == ["ISSUE-1", "ISSUE-2", "ISSUE-3"]
+
+    neither = document_filters.active_filters(
+        jira, {"!assignee": ["Anna Berg", "Ben Kurz"], "state": "open"}
+    )
+    assert _paths(db_session, jira, neither) == ["ISSUE-2"]
+    assert document_filters.chunk_matches(SimpleNamespace(metadata_json={}), "Jira", not_anna)
+    assert not document_filters.chunk_matches(
+        SimpleNamespace(metadata_json={"assignee": "Anna Berg"}), "Jira", not_anna
+    )
+
+    # Ohne die Ausgenommenen ohne Angabe: „alle außer nicht zugewiesen“.
+    assigned = document_filters.active_filters(jira, {"!assignee": document_filters.NONE_VALUE})
+    assert _paths(db_session, jira, assigned) == ["ISSUE-0", "ISSUE-1", "ISSUE-3"]
+
+    note = document_filters.prompt_note("Jira", neither, 1)
+    assert "Bearbeiter weder „Anna Berg“ noch „Ben Kurz“" in note
+    assert "Bearbeiter nicht „Anna Berg“" in document_filters.prompt_note("Jira", not_anna, 3)
+
+
+def test_labels_can_be_excluded_including_entries_without_labels(
+    db_session, test_project, test_team
+):
+    gitlab = _chunks(
+        db_session,
+        test_project,
+        test_team,
+        "GitLabIssues",
+        [{"labels": ["bug"]}, {"labels": ["feature"]}, {"labels": []}, {}],
+    )
+    no_bugs = document_filters.active_filters(gitlab, {"!label": ["bug"]})
+    assert _paths(db_session, gitlab, no_bugs) == ["ISSUE-1", "ISSUE-2", "ISSUE-3"]
+    # Unbekannte Filter fallen auch ausgeschlossen weg.
+    assert document_filters.active_filters(gitlab, {"!priority": "Major"}) == {}

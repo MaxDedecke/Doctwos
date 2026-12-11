@@ -82,3 +82,32 @@ def assert_link_sides_in_project(link, project_id, db):
             raise HTTPException(
                 status_code=422, detail="Beide Link-Seiten müssen zum Projekt gehören"
             )
+
+
+def assert_line_within(row, line, what: str) -> None:
+    """Eine manuell gewählte Zeile muss in der Entity bzw. im Dokumentabschnitt liegen, auf die der Link zeigt."""
+    if line is None:
+        return
+    if row is None:
+        raise HTTPException(status_code=422, detail=f"Eine Zeile braucht {what}.")
+    start = getattr(row, "start_line", None)
+    end = getattr(row, "end_line", None) or start
+    if start is not None and not start <= line <= end:
+        raise HTTPException(
+            status_code=422, detail=f"Zeile {line} liegt außerhalb von {what} (Zeilen {start}–{end})."
+        )
+
+
+def assert_side_lines(link, db) -> None:
+    """Zeilenangaben beider Seiten eines Knowledge-Links gegen ihre Entity bzw. ihren Abschnitt prüfen."""
+    for side in ("a", "b"):
+        line = getattr(link, f"source_{side}_line", None)
+        if line is None:
+            continue
+        entity_id = getattr(link, f"source_{side}_entity_id")
+        chunk_id = getattr(link, f"source_{side}_chunk_id")
+        if getattr(link, f"source_{side}_type") == "entity" and entity_id is not None:
+            assert_line_within(db.get(CodeEntity, entity_id), line, "der Code-Einheit")
+        else:
+            row = db.get(DocumentChunk, chunk_id) if chunk_id is not None else None
+            assert_line_within(row, line, "dem Dokumentabschnitt")

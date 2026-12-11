@@ -285,6 +285,10 @@ class ManualLinkCreate(BaseModel):
     doc_url: Optional[str] = None
     source_type: Optional[str] = None
     context: Optional[str] = None
+    # Gewählter Dokumentabschnitt und optional eine Zeile darin bzw. in der Entity.
+    chunk_id: Optional[int] = None
+    entity_line: Optional[int] = Field(default=None, ge=1)
+    doc_line: Optional[int] = Field(default=None, ge=1)
 
 
 class ModelUpdateRequest(BaseModel):
@@ -395,6 +399,7 @@ class KnowledgeLinkCreate(BaseModel):
     source_a_title: str
     source_a_url: Optional[str] = None
     source_a_source_type: Optional[str] = None
+    source_a_line: Optional[int] = Field(default=None, ge=1)
 
     source_b_type: str  # 'entity' | 'document'
     source_b_entity_id: Optional[int] = None
@@ -402,6 +407,7 @@ class KnowledgeLinkCreate(BaseModel):
     source_b_title: str
     source_b_url: Optional[str] = None
     source_b_source_type: Optional[str] = None
+    source_b_line: Optional[int] = Field(default=None, ge=1)
 
     link_type: Optional[str] = "manual"
     direction: Literal["directed", "undirected", "bidirectional"] = "undirected"

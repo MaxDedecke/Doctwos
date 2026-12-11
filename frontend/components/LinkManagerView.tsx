@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KnowledgeNodeIcon } from './KnowledgeNodeIcon';
+import { DocResultRow, EntityResultRow, PickedDocument, PickedEntity, lineFits, type PickerDocument, type PickerEntity } from './LinkManagerManualPickers';
 import { TopicsPanel } from './TopicsPanel';
 import { LinkManagerToolbar, LinkManagerFilters } from './LinkManagerControls';
 import { LinkRunWorkspace } from './LinkRunWorkspace';
@@ -39,8 +40,6 @@ import { useProjectLinks } from '@/hooks/useProjectLinks';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-interface PickerDocument { chunk_id?: number; title: string; url?: string | null; source_type?: string | null }
-interface PickerEntity { id: string | number; name: string; file_path: string; type?: string; start_line?: number }
 
 interface LinkManagerViewProps {
   selectedProject: { id: number; name: string } | null;
@@ -239,7 +238,7 @@ function ProjectLinkManagerView({
           const type = result.node_meta?.type as string | undefined;
           const filePath = result.node_meta?.file_path as string | undefined;
           if (!filePath || (type && DOCUMENTATION_ENTITY_TYPES.has(type))) return [];
-          return [{ id: result.node_id, name: result.node_label, file_path: filePath, type, start_line: result.node_meta?.start_line as number | undefined }];
+          return [{ id: result.node_id, name: result.node_label, file_path: filePath, type, start_line: result.node_meta?.start_line as number | undefined, end_line: result.node_meta?.end_line as number | undefined, source_id: result.node_meta?.source_id as number | undefined }];
         })))
         .catch(() => {});
     }, 300);
@@ -506,7 +505,11 @@ function ProjectLinkManagerView({
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ entity_id: selectedEntityId, doc_title: selectedDoc.title, doc_url: selectedDoc.url || null, source_type: selectedDoc.source_type || null, context: manualDescription.trim() || null }),
+          body: JSON.stringify({
+            entity_id: selectedEntityId, doc_title: selectedDoc.title, doc_url: selectedDoc.url || null, source_type: selectedDoc.source_type || null,
+            chunk_id: selectedDoc.chunk_id ?? null, entity_line: selectedEntityObj?.line ?? null, doc_line: selectedDoc.line ?? null,
+            context: manualDescription.trim() || null,
+          }),
         });
         if (!res.ok) { const err = await res.json(); setManualError(err.detail || t('linkManagerView.manualForm.genericError')); return; }
         resetManualForm();
@@ -521,8 +524,8 @@ function ProjectLinkManagerView({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             source_a_chunk_id: selectedDocA.chunk_id, source_b_chunk_id: selectedDocB.chunk_id,
-            source_a_type: 'document', source_a_title: selectedDocA.title, source_a_url: selectedDocA.url || null, source_a_source_type: selectedDocA.source_type || null,
-            source_b_type: 'document', source_b_title: selectedDocB.title, source_b_url: selectedDocB.url || null, source_b_source_type: selectedDocB.source_type || null,
+            source_a_type: 'document', source_a_title: selectedDocA.title, source_a_url: selectedDocA.url || null, source_a_source_type: selectedDocA.source_type || null, source_a_line: selectedDocA.line ?? null,
+            source_b_type: 'document', source_b_title: selectedDocB.title, source_b_url: selectedDocB.url || null, source_b_source_type: selectedDocB.source_type || null, source_b_line: selectedDocB.line ?? null,
             link_type: 'manual', direction: manualDirection, status: 'approved', context: manualDescription.trim() || null,
           }),
         });
@@ -575,6 +578,11 @@ function ProjectLinkManagerView({
     [entities, entitySearchInput]
   );
 
+  const docLineFits = (doc: PickerDocument | null) => !doc || lineFits(doc.line, doc.location?.start_line, doc.location?.end_line);
+  const manualSelectionComplete = manualKind === 'entity'
+    ? Boolean(selectedEntityId && selectedDoc) && lineFits(selectedEntityObj?.line, selectedEntityObj?.start_line, selectedEntityObj?.end_line) && docLineFits(selectedDoc)
+    : Boolean(selectedDocA && selectedDocB) && docLineFits(selectedDocA) && docLineFits(selectedDocB);
+
   const counts: LinkCounts = {
     pending: entityCounts.pending + knowledgeCounts.pending,
     approved: entityCounts.approved + knowledgeCounts.approved,
@@ -583,48 +591,28 @@ function ProjectLinkManagerView({
 
   // ── Doc picker sub-render (reused for entity-doc and doc-doc forms) ────────
 
+  const sourceBadge = (sourceType?: string | null) => sourceType ? (
+    <span className={cn('text-[0.625rem] px-1.5 py-0.5 rounded border shrink-0',
+      sourceColors[sourceType] ?? (isDark ? 'bg-ds-zinc-700 text-ds-zinc-400 border-ds-zinc-600' : 'bg-ds-zinc-100 text-ds-zinc-500 border-ds-zinc-300'))}>
+      {sourceType}
+    </span>
+  ) : null;
+  const pickedBox = isDark ? 'bg-ds-zinc-800 border-ds-zinc-600 text-ds-zinc-200' : 'bg-ds-white border-ds-zinc-300 text-ds-zinc-800';
+
   const renderDocPicker = (query: string, setQuery: (v: string) => void, results: PickerDocument[], selected: PickerDocument | null, setSelected: (v: PickerDocument | null) => void) => (
-    selected ? (
-      <div className={cn('flex items-center gap-2 px-3 py-2 rounded-md border', isDark ? 'bg-ds-zinc-800 border-ds-zinc-600' : 'bg-ds-white border-ds-zinc-300')}>
-        <KnowledgeNodeIcon
-          node={{ type: 'document', source_type: selected.source_type, url: selected.url }}
-          className={cn('w-3.5 h-3.5 shrink-0', selected.source_type && ['confluence', 'jira', 'web', 'webdav'].includes(selected.source_type.toLowerCase()) ? 'text-ds-emerald-400' : 'text-ds-zinc-500')}
-        />
-        {selected.source_type && (
-          <span className={cn('text-[0.625rem] px-1.5 py-0.5 rounded border shrink-0',
-            sourceColors[selected.source_type] ?? (isDark ? 'bg-ds-zinc-700 text-ds-zinc-400 border-ds-zinc-600' : 'bg-ds-zinc-100 text-ds-zinc-500 border-ds-zinc-300'))}>
-            {selected.source_type}
-          </span>
-        )}
-        <p className={cn('text-xs font-medium flex-1 truncate', cardLabel)}>{selected.title}</p>
-        <button onClick={() => { setSelected(null); setQuery(''); }}
-          className={cn('shrink-0 p-0.5', isDark ? 'text-ds-zinc-600 hover:text-ds-zinc-400' : 'text-ds-zinc-400 hover:text-ds-zinc-600')}>
-          <X className="w-3 h-3" />
-        </button>
-      </div>
+    selected && projectId ? (
+      <PickedDocument projectId={projectId} doc={selected} onChange={setSelected} onClear={() => { setSelected(null); setQuery(''); }}
+        onOpenDoc={onOpenDoc} boxClass={pickedBox} inputClass={inputCls} sourceBadge={sourceBadge(selected.source_type)} />
     ) : (
       <div className="relative">
         <input type="text" placeholder={t('linkManagerView.manualForm.docSearchPlaceholder')}
           value={query} onChange={e => { setQuery(e.target.value); setSelected(null); }}
           className={cn('w-full text-xs rounded-md px-2.5 py-1.5 border focus:outline-none', inputCls)} />
         {results.length > 0 && (
-          <div className={cn('absolute top-full mt-1 left-0 right-0 border rounded-md shadow-lg z-20 max-h-44 overflow-y-auto', dropdownBg)}>
+          <div className={cn('absolute top-full mt-1 left-0 right-0 border rounded-md shadow-lg z-20 max-h-64 overflow-y-auto', dropdownBg)}>
             {results.map((doc, i) => (
-              <button key={i}
-                onClick={() => { setSelected(doc); setQuery(doc.title); }}
-                className={cn('w-full text-left px-3 py-2 text-xs flex items-center gap-2 border-b last:border-0', dropItem, divider)}>
-                <KnowledgeNodeIcon
-                  node={{ type: 'document', source_type: doc.source_type, url: doc.url }}
-                  className="w-3.5 h-3.5 shrink-0 text-ds-emerald-400"
-                />
-                {doc.source_type && (
-                  <span className={cn('text-[0.625rem] px-1.5 py-0.5 rounded border shrink-0',
-                    sourceColors[doc.source_type] ?? (isDark ? 'bg-ds-zinc-700 text-ds-zinc-400 border-ds-zinc-600' : 'bg-ds-zinc-100 text-ds-zinc-500 border-ds-zinc-300'))}>
-                    {doc.source_type}
-                  </span>
-                )}
-                <span className="truncate">{doc.title}</span>
-              </button>
+              <DocResultRow key={doc.chunk_id ?? i} doc={doc} sourceBadge={sourceBadge(doc.source_type)} className={cn(dropItem, divider)}
+                onPick={() => { setSelected({ ...doc, anchor_chunk_id: doc.chunk_id, location: null, line: null }); setQuery(doc.title); }} />
             ))}
           </div>
         )}
@@ -771,32 +759,19 @@ function ProjectLinkManagerView({
                             <div className="flex-1 min-w-0">
                               <label className={cn('text-[0.6875rem] font-medium block mb-1.5', subText)}>{t('linkManagerView.manualForm.step1Label')}</label>
                               {selectedEntityObj ? (
-                                <div className={cn('flex items-center gap-2 px-3 py-2 rounded-md border', isDark ? 'bg-ds-zinc-800 border-ds-zinc-600' : 'bg-ds-white border-ds-zinc-300')}>
-                                  <FileCode className={cn('w-3.5 h-3.5 shrink-0', subText)} />
-                                  <div className="flex-1 min-w-0">
-                                    <p className={cn('text-xs font-medium truncate', cardLabel)}>{selectedEntityObj.name}</p>
-                                    <p className={cn('text-[0.625rem] truncate', subText)}>{selectedEntityObj.file_path}</p>
-                                  </div>
-                                  <button onClick={() => { setSelectedEntityId(null); setSelectedEntityObj(null); setEntitySearchInput(''); }}
-                                    className={cn('shrink-0 p-0.5', isDark ? 'text-ds-zinc-600 hover:text-ds-zinc-400' : 'text-ds-zinc-400 hover:text-ds-zinc-600')}>
-                                    <X className="w-3 h-3" />
-                                  </button>
-                                </div>
+                                <PickedEntity entity={selectedEntityObj} onChange={setSelectedEntityObj} onOpenCode={onOpenCode}
+                                  onClear={() => { setSelectedEntityId(null); setSelectedEntityObj(null); setEntitySearchInput(''); }}
+                                  boxClass={pickedBox} inputClass={inputCls} />
                               ) : (
                                 <div className="relative">
                                   <input type="text" placeholder={t('linkManagerView.manualForm.entitySearchPlaceholder')}
                                     value={entitySearchInput} onChange={e => setEntitySearchInput(e.target.value)}
                                     className={cn('w-full text-xs rounded-md px-2.5 py-1.5 border focus:outline-none', inputCls)} />
                                   {entitySearchInput && filteredEntityEntities.length > 0 && (
-                                    <div className={cn('absolute top-full mt-1 left-0 right-0 border rounded-md shadow-lg z-20 max-h-44 overflow-y-auto', dropdownBg)}>
+                                    <div className={cn('absolute top-full mt-1 left-0 right-0 border rounded-md shadow-lg z-20 max-h-64 overflow-y-auto', dropdownBg)}>
                                       {filteredEntityEntities.slice(0, 30).map(ent => (
-                                        <button key={ent.id}
-                                          onClick={() => { setSelectedEntityId(parseEntityId(ent.id)); setSelectedEntityObj(ent); setEntitySearchInput(''); }}
-                                          className={cn('w-full text-left px-3 py-2 text-xs flex items-center gap-2 border-b last:border-0', dropItem, divider)}>
-                                          <span className={cn('text-[0.625rem] px-1 py-0.5 rounded shrink-0', typeTag)}>{ent.type}</span>
-                                          <span className="font-medium truncate">{ent.name}</span>
-                                          <span className={cn('text-[0.625rem] truncate ml-auto', subText)}>{ent.file_path}</span>
-                                        </button>
+                                        <EntityResultRow key={ent.id} entity={ent} className={cn(dropItem, divider)}
+                                          onPick={() => { setSelectedEntityId(parseEntityId(ent.id)); setSelectedEntityObj({ ...ent, line: null }); setEntitySearchInput(''); }} />
                                       ))}
                                     </div>
                                   )}
@@ -862,7 +837,7 @@ function ProjectLinkManagerView({
                       {manualKind && (
                         <div className="flex gap-2 mt-4">
                           <button onClick={submitManualLink}
-                            disabled={(manualKind === 'entity' ? (!selectedEntityId || !selectedDoc) : (!selectedDocA || !selectedDocB)) || isSubmittingManual}
+                            disabled={!manualSelectionComplete || isSubmittingManual}
                             className={cn('text-xs flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium transition-colors disabled:opacity-40', 'bg-ds-indigo-600 text-ds-white hover:bg-ds-indigo-500')}>
                             {isSubmittingManual ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
                             {t('linkManagerView.manualForm.saveButton')}

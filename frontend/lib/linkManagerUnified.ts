@@ -44,10 +44,10 @@ export function buildUnifiedLinks(entityLinks: EntityDocLink[], knowledgeLinks: 
     rawId: l.id,
     left: {
       label: l.entity?.name ?? t('linkManagerView.entityFallbackName', { id: l.entity_id }),
-      caption: `${getEntityTypeLabel(l.entity?.type, language)}${l.entity?.file_path ? ' · ' + l.entity.file_path : ''}${l.entity?.start_line ? ':' + l.entity.start_line : ''}`,
+      caption: `${getEntityTypeLabel(l.entity?.type, language)}${l.entity?.file_path ? ' · ' + l.entity.file_path : ''}${(l.entity_line ?? l.entity?.start_line) ? ':' + (l.entity_line ?? l.entity?.start_line) : ''}`,
       icon: 'code',
       codeRef: l.entity
-        ? { file_path: l.entity.file_path, line: l.entity.start_line ?? null, source_id: l.entity.source_id ?? null }
+        ? { file_path: l.entity.file_path, line: l.entity_line ?? l.entity.start_line ?? null, source_id: l.entity.source_id ?? null }
         : null,
     },
     right: { label: l.doc_title, sourceType: l.source_type, url: l.doc_url, docSourceId: l.doc_source_id ?? null, location: l.doc_location ?? null, sectionMissing: l.section_missing ?? false, docPath: l.doc_path ?? null },

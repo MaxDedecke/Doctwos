@@ -21,6 +21,9 @@ export interface EntityDocLink {
   doc_source_id?: number | string | null;
   // Abschnitt/Seite/Zeilen der verknüpften Dokumentstelle (nur bei Verknüpfungen mit Chunk).
   doc_location?: DocLocation | null;
+  /** Manuell gewählte Zeile in der Entity bzw. im Abschnitt; fehlt = ganze Einheit. */
+  entity_line?: number | null;
+  doc_line?: number | null;
   /** Automatischer Vorschlag, dessen Abschnitt ein Re-Index entfernt hat. */
   section_missing?: boolean;
   doc_path?: string | null;
@@ -41,6 +44,7 @@ export interface KnowledgeLinkSide {
   code_ref?: CodeRef | null;
   doc_source_id?: number | string | null;
   doc_location?: DocLocation | null;
+  line?: number | null;
   doc_path?: string | null;
 }
 

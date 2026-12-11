@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from sqlalchemy import and_, case, cast, func, literal_column, or_, select
+from sqlalchemy import and_, case, cast, false, func, literal_column, not_, or_, select
 from sqlalchemy.dialects.postgresql import JSONB
 
 from codena_models.database import DocumentChunk
@@ -17,6 +17,7 @@ from codena_models.document_filters import (
     STATE_FIELD,
     DocumentFilter,
     clean_filters,
+    filter_key,
     filter_named,
     legacy_state_values,
 )
@@ -80,13 +81,25 @@ def _condition(source_type: Optional[str], spec: DocumentFilter, value: str):
     return condition
 
 
+def _specs(source_type: Optional[str], filters: Filters):
+    """(Filter, ausschließend, Werte) je gesetztem Filter, den der Quelltyp kennt."""
+    for key, values in filters.items():
+        name, exclude = filter_key(key)
+        spec = filter_named(source_type, name)
+        if spec is not None and _as_values(values):
+            yield spec, exclude, _as_values(values)
+
+
 def filter_clause(source_type: Optional[str], filters: Filters):
-    """SQL-Bedingung für die bereinigten Filter: Werte eines Filters mit „oder“, Filter untereinander mit „und“."""
-    conditions = [
-        or_(*(_condition(source_type, spec, value) for value in _as_values(values)))
-        for name, values in filters.items()
-        if (spec := filter_named(source_type, name)) is not None and _as_values(values)
-    ]
+    """SQL-Bedingung für die bereinigten Filter: Werte eines Filters mit „oder“, Filter untereinander mit „und“.
+
+    Ein ausschließender Filter verneint seine Bedingung; Dokumente ohne das Feld bleiben dabei drin
+    („alle außer Anna“ behält auch die nicht zugewiesenen Tickets).
+    """
+    conditions = []
+    for spec, exclude, values in _specs(source_type, filters):
+        matches = or_(*(_condition(source_type, spec, value) for value in values))
+        conditions.append(not_(func.coalesce(matches, false())) if exclude else matches)
     return and_(*conditions) if conditions else None
 
 
@@ -107,9 +120,8 @@ def _matches(meta: dict, source_type: Optional[str], spec: DocumentFilter, value
 def chunk_matches(chunk, source_type: Optional[str], filters: Filters) -> bool:
     meta = getattr(chunk, "metadata_json", None) or {}
     return all(
-        any(_matches(meta, source_type, spec, value) for value in _as_values(values))
-        for name, values in filters.items()
-        if (spec := filter_named(source_type, name)) is not None and _as_values(values)
+        any(_matches(meta, source_type, spec, value) for value in values) != exclude
+        for spec, exclude, values in _specs(source_type, filters)
     )
 
 
@@ -174,9 +186,15 @@ def _value_label(name: str, value: str) -> str:
     return _STATE_LABELS.get(value, value) if name == "state" else value
 
 
-def _describe(name: str, values) -> str:
+def _describe(key: str, values) -> str:
+    name, exclude = filter_key(key)
     label = _FILTER_LABELS.get(name, name)
     shown = [_value_label(name, value) for value in _as_values(values)]
+    if exclude:
+        quoted = [f"„{value}“" for value in shown]
+        if len(quoted) == 1:
+            return f"{label} nicht {quoted[0]}"
+        return f"{label} weder " + " noch ".join(quoted)
     text = f"{label} " + " oder ".join(f"„{value}“" for value in shown)
     if name == "state":
         # Jira nennt offene Einträge oft „In Progress“, „Reopened“ o. ä.; ohne Hinweis verwirft das Modell sie.

@@ -24,6 +24,7 @@ from services.link_run_start import queue_knowledge_link_run
 from services.link_project_scope import (
     assert_link_project,
     assert_link_sides_in_project,
+    assert_side_lines,
     filter_project_links,
 )
 from sqlalchemy import or_
@@ -279,6 +280,7 @@ def create_knowledge_link(
     if project_id is not None:
         assert_link_project(project_id, user, db)
         assert_link_sides_in_project(link, project_id, db)
+    assert_side_lines(link, db)
     if not (
         is_side_visible(
             link.source_a_type, link.source_a_entity_id, link.source_a_chunk_id, user, db
@@ -297,12 +299,14 @@ def create_knowledge_link(
         source_a_title=link.source_a_title,
         source_a_url=link.source_a_url,
         source_a_source_type=link.source_a_source_type,
+        source_a_line=link.source_a_line,
         source_b_type=link.source_b_type,
         source_b_entity_id=link.source_b_entity_id,
         source_b_chunk_id=link.source_b_chunk_id,
         source_b_title=link.source_b_title,
         source_b_url=link.source_b_url,
         source_b_source_type=link.source_b_source_type,
+        source_b_line=link.source_b_line,
         link_type=link.link_type or "manual",
         direction=link.direction,
         status=link.status or "approved",

@@ -16,6 +16,8 @@ MAX_VALUE_LENGTH = 200
 MAX_VALUES_PER_FILTER = 20
 # Auswahlwert „ohne Angabe“ (z. B. nicht zugewiesen): passt auf Dokumente, deren Feld fehlt oder leer ist.
 NONE_VALUE = "__none__"
+# Vorangestellt vor den Filternamen kehrt ein Filter um: ``{"!assignee": ["Anna"]}`` heißt „alle außer Anna“.
+EXCLUDE_PREFIX = "!"
 
 
 @dataclass(frozen=True)
@@ -70,14 +72,20 @@ def filter_named(source_type: str | None, name: str) -> DocumentFilter | None:
     return next((spec for spec in filters_for_source_type(source_type) if spec.name == name), None)
 
 
+def filter_key(key: str) -> tuple[str, bool]:
+    """(Filtername, ausschließend) eines Schlüssels; ``!assignee`` ist der ausschließende Bearbeiter-Filter."""
+    return (key[len(EXCLUDE_PREFIX) :], True) if key.startswith(EXCLUDE_PREFIX) else (key, False)
+
+
 def clean_filters(source_type: str | None, filters: dict | None) -> dict[str, tuple[str, ...]]:
     """Nur Filter, die der Quelltyp kennt, mit erlaubten Werten; alles andere fällt weg.
 
-    Ein Filter trägt einen Wert oder eine Liste (Mehrfachauswahl, im Abruf mit „oder“ verknüpft).
+    Ein Filter trägt einen Wert oder eine Liste (Mehrfachauswahl, im Abruf mit „oder“ verknüpft). Mit
+    ``EXCLUDE_PREFIX`` vor dem Namen schließt er die Werte aus („alle außer“).
     """
     cleaned: dict[str, tuple[str, ...]] = {}
     for name, raw in (filters or {}).items():
-        spec = filter_named(source_type, name)
+        spec = filter_named(source_type, filter_key(str(name))[0])
         if not spec:
             continue
         values: list[str] = []

@@ -12,6 +12,7 @@ Endpunkte:
     DELETE /entity-doc-links/{id}                       — Link löschen
     GET  /projects/{project_id}/entities/{id}/links    — Alle approved Links einer Entity
     GET  /projects/{project_id}/doc-chunks/search      — Dokument-Chunks durchsuchen (für Titel-Picker)
+    GET  /projects/{project_id}/doc-chunks/{id}/sections — Abschnitte desselben Dokuments (Stelle wählen)
 """
 
 from datetime import datetime, timezone
@@ -23,7 +24,7 @@ from sqlalchemy.orm import Session
 
 import core.config as cfg
 from api.schemas import LinkStatusUpdate, LlmReviewRequest, ManualLinkCreate
-from api.serializers import serialize_link
+from api.serializers import doc_location, doc_path, serialize_link
 from core.db_setup import get_db
 from codena_models.database import (
     CodeEntity,
@@ -42,6 +43,7 @@ from codena_models.link_evidence import REASON_FIELDS_PROMPT, REASON_RULE_PROMPT
 from services.ollama_client import ask_llm_json_for_profile
 from services.ai_settings import get_profile
 from services.link_run_start import had_full_run, queue_entity_link_run
+from services.link_project_scope import assert_line_within
 
 
 def _serialize_link_builder_run(run: LinkBuilderRun) -> dict:
@@ -139,6 +141,8 @@ def create_manual_link(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+    """Manueller Code→Doku-Link, sofort bestätigt; optional auf einen Abschnitt und eine Zeile darin bzw. in der Entity
+    verengt. Ein bereits vorgeschlagener Link für dieselbe Entity und denselben Abschnitt wird übernommen."""
     _visible_project(project_id, user, db)
 
     entity = (
@@ -148,36 +152,65 @@ def create_manual_link(
     )
     if not entity:
         raise HTTPException(status_code=404, detail="Code entity not found")
+    chunk = _project_chunk(db, project_id, body.chunk_id) if body.chunk_id is not None else None
+    if body.chunk_id is not None and chunk is None:
+        raise HTTPException(status_code=404, detail="Dokumentabschnitt nicht gefunden")
+    assert_line_within(entity, body.entity_line, "der Code-Einheit")
+    assert_line_within(chunk, body.doc_line, "dem Dokumentabschnitt")
 
-    # Duplicate check
-    existing = (
-        db.query(EntityDocLink)
-        .filter(
-            EntityDocLink.entity_id == body.entity_id,
-            EntityDocLink.doc_title == body.doc_title,
-            EntityDocLink.status == "approved",
+    if chunk is not None:
+        link = (
+            db.query(EntityDocLink)
+            .filter(EntityDocLink.entity_id == entity.id, EntityDocLink.chunk_id == chunk.id)
+            .first()
         )
-        .first()
-    )
-    if existing:
-        raise HTTPException(status_code=409, detail="This link already exists")
+        same_place = link is not None and (link.entity_line, link.doc_line) == (
+            body.entity_line,
+            body.doc_line,
+        )
+        if link is not None and link.status == "approved" and same_place:
+            raise HTTPException(status_code=409, detail="This link already exists")
+    else:
+        link = None
+        if (
+            db.query(EntityDocLink)
+            .filter(
+                EntityDocLink.entity_id == body.entity_id,
+                EntityDocLink.doc_title == body.doc_title,
+                EntityDocLink.chunk_id.is_(None),
+                EntityDocLink.status == "approved",
+            )
+            .first()
+        ):
+            raise HTTPException(status_code=409, detail="This link already exists")
 
-    link = EntityDocLink(
-        project_id=project_id,
-        entity_id=body.entity_id,
-        doc_title=body.doc_title,
-        doc_url=body.doc_url,
-        source_type=body.source_type,
-        score=None,
-        link_type="manual",
-        context=body.context,
-        status="approved",
-        created_by="user",
-    )
-    db.add(link)
+    if link is None:
+        link = EntityDocLink(project_id=project_id, entity_id=entity.id, chunk_id=chunk.id if chunk else None)
+        db.add(link)
+    link.doc_title = body.doc_title
+    link.doc_url = body.doc_url
+    link.source_type = body.source_type
+    link.entity_line = body.entity_line
+    link.doc_line = body.doc_line
+    link.score = None
+    link.link_type = "manual"
+    link.context = body.context
+    link.status = "approved"
+    link.created_by = "user"
+    link.reviewed_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(link)
-    return serialize_link(link, entity)
+    return serialize_link(link, entity, chunk)
+
+
+def _project_chunk(db: Session, project_id: int, chunk_id: int) -> Optional[DocumentChunk]:
+    """Ein Dokument-Chunk aus einer Wissensquelle des Projekts, sonst None."""
+    return (
+        db.query(DocumentChunk)
+        .join(KnowledgeSource, KnowledgeSource.id == DocumentChunk.source_id)
+        .filter(DocumentChunk.id == chunk_id, KnowledgeSource.project_id == project_id)
+        .first()
+    )
 
 
 @router.get("/projects/{project_id}/link-recommendations/estimate")
@@ -633,7 +666,15 @@ def search_doc_chunks(
                 DocumentChunk.metadata_json["title"].as_string().ilike(f"%{q}%"),
             )
         )
-    rows = query.distinct(DocumentChunk.file_path).limit(20).all()
+    # Je Dokument der erste Abschnitt: „ganzes Dokument“ springt damit an den Anfang.
+    rows = (
+        query.order_by(
+            DocumentChunk.file_path, DocumentChunk.start_line.asc().nullslast(), DocumentChunk.id
+        )
+        .distinct(DocumentChunk.file_path)
+        .limit(20)
+        .all()
+    )
 
     results = []
     seen: set[str] = set()
@@ -648,6 +689,58 @@ def search_doc_chunks(
                     "source_id": source_id,
                     "url": (meta or {}).get("url"),
                     "source_type": (meta or {}).get("source_type"),
+                    "path": file_path.split("#", 1)[0] if file_path else None,
                 }
             )
     return results
+
+
+MAX_DOC_SECTIONS = 300
+
+
+def _escape_like(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+_PREVIEW_CHARS = 160
+
+
+@router.get("/projects/{project_id}/doc-chunks/{chunk_id}/sections")
+def list_doc_sections(
+    project_id: int,
+    chunk_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Abschnitte des Dokuments, zu dem der Chunk gehört, in Lesereihenfolge: Damit verweist ein manueller Link
+    auf eine bestimmte Stelle statt auf das ganze Dokument."""
+    _visible_project(project_id, user, db)
+    anchor = _project_chunk(db, project_id, chunk_id)
+    if anchor is None:
+        raise HTTPException(status_code=404, detail="Dokumentabschnitt nicht gefunden")
+    path = doc_path(anchor)
+    chunks = (
+        db.query(DocumentChunk)
+        .filter(
+            DocumentChunk.source_id == anchor.source_id,
+            or_(
+                DocumentChunk.file_path == path,
+                DocumentChunk.file_path.like(f"{_escape_like(path)}#%", escape="\\"),
+            ),
+        )
+        .order_by(DocumentChunk.start_line.asc().nullslast(), DocumentChunk.id)
+        .limit(MAX_DOC_SECTIONS + 1)
+        .all()
+    )
+    return {
+        "path": path,
+        "truncated": len(chunks) > MAX_DOC_SECTIONS,
+        "sections": [
+            {
+                "chunk_id": chunk.id,
+                "location": doc_location(chunk),
+                "preview": " ".join((chunk.content or "").split())[:_PREVIEW_CHARS],
+            }
+            for chunk in chunks[:MAX_DOC_SECTIONS]
+        ],
+    }

@@ -241,6 +241,33 @@ def test_create_knowledge_link(client, db_session, two_chunks):
     db_session.commit()
 
 
+def test_create_knowledge_link_at_a_line_of_each_section(client, db_session, two_chunks):
+    source, chunk_a, chunk_b = two_chunks
+    payload = {
+        "source_a_type": "document",
+        "source_a_chunk_id": chunk_a.id,
+        "source_a_title": chunk_a.file_path,
+        "source_a_line": 2,
+        "source_b_type": "document",
+        "source_b_chunk_id": chunk_b.id,
+        "source_b_title": chunk_b.file_path,
+    }
+    res = client.post("/knowledge-links", json=payload)
+    assert res.status_code == 200, res.text
+    link_id = res.json()["id"]
+    try:
+        assert res.json()["source_a"]["line"] == 2
+        listed = next(link for link in client.get("/knowledge-links").json() if link["id"] == link_id)
+        assert listed["source_a"]["doc_location"]["start_line"] == 2
+        assert listed["source_a"]["doc_location"]["end_line"] == 2
+        assert listed["source_b"]["line"] is None
+        outside = client.post("/knowledge-links", json={**payload, "source_b_line": 40})
+        assert outside.status_code == 422
+    finally:
+        db_session.query(KnowledgeLink).filter(KnowledgeLink.id == link_id).delete()
+        db_session.commit()
+
+
 def test_create_knowledge_link_rejects_invisible_side(
     unauthenticated_client, team_outsider, two_chunks
 ):

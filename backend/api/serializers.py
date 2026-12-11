@@ -138,6 +138,18 @@ def doc_location(chunk) -> Optional[dict]:
     }
 
 
+def with_line(location: Optional[dict], line: Optional[int]) -> Optional[dict]:
+    """Fundstelle auf eine manuell gewählte Zeile verengen; Abschnitt und Seite bleiben."""
+    if not line:
+        return location
+    return {
+        "section": (location or {}).get("section"),
+        "page": (location or {}).get("page"),
+        "start_line": line,
+        "end_line": line,
+    }
+
+
 def doc_path(chunk) -> Optional[str]:
     """Index-Pfad der Seite ohne Abschnittssuffix (``#...``)."""
     file_path = getattr(chunk, "file_path", None) if chunk is not None else None
@@ -170,7 +182,10 @@ def serialize_link(
         # O-114: Gegenstück für die Doku-Seite — None bei manuell angelegten Links
         # ohne Chunk-Bezug, dann bleibt die Navigation dorthin aus.
         "doc_source_id": chunk.source_id if chunk else None,
-        "doc_location": doc_location(chunk),
+        "doc_location": with_line(doc_location(chunk), getattr(link, "doc_line", None)),
+        # Manuell gewählte Zeilen (None = ganze Entity bzw. ganzer Abschnitt).
+        "entity_line": getattr(link, "entity_line", None),
+        "doc_line": getattr(link, "doc_line", None),
         # Index-Pfad der Dokumentseite: Der Link-Manager folgt damit dem im Dokument-Panel gewählten Eintrag.
         "doc_path": doc_path(chunk),
         # Ein automatischer Vorschlag ohne Abschnitt: Ein Re-Index hat ihn entfernt, die Begründung lässt sich
@@ -225,6 +240,7 @@ def _knowledge_link_side(
     doc_source_id,
     doc_location_of=None,
     doc_path_of=None,
+    line=None,
 ) -> dict:
     side = {
         "type": source_type,
@@ -233,17 +249,20 @@ def _knowledge_link_side(
         "title": title,
         "url": url,
         "source_type": source_type_label,
+        "line": line,
     }
     # O-114: Navigationsdaten für "Code-/Doku-Seite öffnen" im Link-Manager —
     # optionale Callables, damit diese Funktion nicht von der (in knowledge_links.py
     # lebenden) Sichtbarkeits-/Batch-Nachschlagelogik abhängen muss.
     nav = entity_nav(entity_id) if entity_nav and entity_id else None
     if nav:
-        side["code_ref"] = nav
+        side["code_ref"] = {**nav, "line": line} if line else nav
     src_id = doc_source_id(chunk_id) if doc_source_id and chunk_id else None
     if src_id:
         side["doc_source_id"] = src_id
     location = doc_location_of(chunk_id) if doc_location_of and chunk_id else None
+    if source_type != "entity" and chunk_id:
+        location = with_line(location, line)
     if location:
         side["doc_location"] = location
     path = doc_path_of(chunk_id) if doc_path_of and chunk_id else None
@@ -268,6 +287,7 @@ def serialize_knowledge_link(
             doc_source_id,
             doc_location_of,
             doc_path_of,
+            getattr(link, "source_a_line", None),
         ),
         "source_b": _knowledge_link_side(
             link.source_b_type,
@@ -280,6 +300,7 @@ def serialize_knowledge_link(
             doc_source_id,
             doc_location_of,
             doc_path_of,
+            getattr(link, "source_b_line", None),
         ),
         "score": link.score,
         "link_type": link.link_type,

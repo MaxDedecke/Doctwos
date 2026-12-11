@@ -71,12 +71,13 @@ function knowledgeLink(overrides: Record<string, unknown> = {}) {
 }
 
 interface Routes {
+  sections?: unknown;
   entityLinks?: EntityLink[];
   entityCounts?: { pending: number; approved: number; rejected: number };
   knowledgeLinks?: ReturnType<typeof knowledgeLink>[];
   knowledgeCounts?: { pending: number; approved: number; rejected: number };
   entities?: Array<Omit<CodeEntity, 'id' | 'start_line'> & { id: number | string; start_line?: number }>;
-  docSearch?: Array<{ title: string; url?: string | null; source_type?: string | null }>;
+  docSearch?: Array<{ title: string; url?: string | null; source_type?: string | null; source_id?: number; chunk_id?: number; path?: string }>;
   patchOk?: boolean;
   postOk?: boolean;
   postError?: string;
@@ -131,6 +132,7 @@ function stubFetch(routes: Routes = {}) {
     if (url.includes('/link-recommendations/estimate')) return json(routes.entityEstimate ?? { entities_to_scan: 12, estimated_llm_reviews_max: 12, estimated_embedding_calls_max: 12 });
     if (url.includes('/knowledge-links/estimate')) return json(routes.knowledgeEstimate ?? { chunk_count: 4, estimated_llm_reviews_max: 20 });
 
+    if (url.includes('/sections')) return json(routes.sections ?? { sections: [] });
     if (url.includes('/doc-chunks/search')) return json(routes.docSearch ?? []);
     if (url.includes('/knowledge-sources')) return json(routes.projectSources ?? [{ id: 7, name: 'Code' }, { id: 9, name: 'Handbuch' }]);
     if (url.includes('/entities')) return json(routes.entities ?? []);
@@ -659,6 +661,53 @@ describe('LinkManagerView', () => {
 
       await waitFor(() => expect(screen.queryByText('Verknüpfung speichern')).toBeNull());
       await waitFor(() => expect(calls(fetchMock, '/link-recommendations').some(u => u.includes('status=approved'))).toBe(true));
+    });
+
+    it('verknüpft eine Zeile im Code mit einer Zeile in einem Abschnitt und öffnet beide Seiten', async () => {
+      const fetchMock = stubFetch({
+        entities: [{ id: 'ent_11', name: 'ZAHLUNG-PRUEFEN', type: 'paragraph', file_path: 'src/ZAHLUNG.cbl', start_line: 120, end_line: 180, source_id: 7 }],
+        docSearch: [{ title: 'Zahlungslauf-Handbuch', url: null, source_type: 'Local', source_id: 9, chunk_id: 31, path: 'handbuch/zahlung.md' }],
+        sections: { sections: [
+          { chunk_id: 31, location: { section: 'Einleitung', page: null, start_line: 1, end_line: 10 }, preview: 'Zweck' },
+          { chunk_id: 32, location: { section: 'Prüfung', page: null, start_line: 11, end_line: 40 }, preview: 'Die Prüfung' },
+        ] },
+      });
+      const onOpenCode = vi.fn();
+      const onOpenDoc = vi.fn();
+      renderView({ onOpenCode, onOpenDoc });
+      fireEvent.click(await screen.findByRole('button', { name: 'Manuell' }));
+      fireEvent.click(screen.getByRole('button', { name: /Code-Element ↔ Dokument/ }));
+
+      fireEvent.change(await screen.findByPlaceholderText('Entity suchen…'), { target: { value: 'ZAHLUNG' } });
+      // Pfad und Zeilen stehen in der Trefferzeile selbst, nicht nur im Tooltip.
+      const result = await screen.findByTestId('manual-entity-result');
+      expect(result.textContent).toContain('src/ZAHLUNG.cbl:120–180');
+      expect(result.getAttribute('title')).toBe('paragraph · ZAHLUNG-PRUEFEN · src/ZAHLUNG.cbl:120–180');
+      fireEvent.click(result);
+
+      fireEvent.change(screen.getByLabelText('Zeile (optional, 120–180)'), { target: { value: '200' } });
+      const save = (screen.getByText('Verknüpfung speichern').closest('button')) as HTMLButtonElement;
+      fireEvent.change(screen.getByPlaceholderText('Seitentitel suchen…'), { target: { value: 'Zahlung' } });
+      fireEvent.click(await screen.findByTestId('manual-doc-result'));
+      expect(save.disabled).toBe(true);
+      expect(screen.getByText('Die Zeile muss zwischen 120 und 180 liegen.')).toBeTruthy();
+      fireEvent.change(screen.getByLabelText('Zeile (optional, 120–180)'), { target: { value: '150' } });
+
+      const section = await screen.findByLabelText('Stelle im Dokument');
+      fireEvent.change(section, { target: { value: '32' } });
+      fireEvent.change(screen.getByLabelText('Zeile (optional, 11–40)'), { target: { value: '25' } });
+
+      fireEvent.click(within(screen.getByTestId('manual-picked-entity')).getByRole('button', { name: 'Code-Seite öffnen' }));
+      expect(onOpenCode).toHaveBeenCalledWith('src/ZAHLUNG.cbl', 150, 7);
+      fireEvent.click(within(screen.getByTestId('manual-picked-doc')).getByRole('button', { name: 'Doku-Seite öffnen' }));
+      expect(onOpenDoc).toHaveBeenCalledWith('Zahlungslauf-Handbuch', 9, expect.objectContaining({ section: 'Prüfung', startLine: 25, endLine: 25 }));
+
+      expect(save.disabled).toBe(false);
+      fireEvent.click(save);
+      await waitFor(() => expect(calls(fetchMock, '/link-recommendations', 'POST')).toHaveLength(1));
+      expect(calls(fetchMock, '/doc-chunks/31/sections')).toHaveLength(1);
+      const body = bodyOf(fetchMock, '/link-recommendations', 'POST');
+      expect(body).toMatchObject({ entity_id: 11, chunk_id: 32, entity_line: 150, doc_line: 25 });
     });
 
     it('legt eine Dokument-Dokument-Verknüpfung sofort als bestätigt an', async () => {

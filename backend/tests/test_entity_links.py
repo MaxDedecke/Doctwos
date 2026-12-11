@@ -999,3 +999,104 @@ def test_search_doc_chunks_rejects_team_member_without_project(
         f"/projects/{test_project}/doc-chunks/search"
     )
     assert res.status_code == 403
+
+
+# ── Manuelle Links auf eine Stelle (Abschnitt, Zeile) ───────────────────────
+
+
+@pytest.fixture
+def second_section(source_entity_chunk, db_session, test_project):
+    source, entity, chunk = source_entity_chunk
+    section = DocumentChunk(
+        project_id=test_project,
+        source_id=source.id,
+        file_path="handbuch.md#buchung",
+        content="Buchung   einer\nZahlung.",
+        start_line=6,
+        end_line=12,
+        metadata_json={"title": "Handbuch Kontoführung", "section": "Buchung"},
+    )
+    db_session.add(section)
+    db_session.commit()
+    db_session.refresh(section)
+    yield section
+    db_session.query(EntityDocLink).filter(EntityDocLink.chunk_id == section.id).delete()
+    db_session.delete(section)
+    db_session.commit()
+
+
+def test_sections_of_a_document_come_in_reading_order(client, test_project, source_entity_chunk, second_section):
+    source, entity, chunk = source_entity_chunk
+    res = client.get(f"/projects/{test_project}/doc-chunks/{second_section.id}/sections")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["path"] == "handbuch.md"
+    assert [s["chunk_id"] for s in body["sections"]] == [chunk.id, second_section.id]
+    assert body["sections"][1]["location"]["section"] == "Buchung"
+    assert body["sections"][1]["preview"] == "Buchung einer Zahlung."
+    assert client.get(f"/projects/{test_project}/doc-chunks/99999999/sections").status_code == 404
+
+
+def test_doc_search_names_the_path_and_starts_at_the_first_section(
+    client, test_project, source_entity_chunk, second_section
+):
+    source, entity, chunk = source_entity_chunk
+    hits = client.get(f"/projects/{test_project}/doc-chunks/search", params={"q": "Kontoführung"}).json()
+    (hit,) = [h for h in hits if h["title"] == "Handbuch Kontoführung"]
+    assert hit["chunk_id"] == chunk.id
+    assert hit["path"] == "handbuch.md"
+
+
+def test_manual_link_points_to_a_section_and_lines(
+    client, db_session, test_project, source_entity_chunk, second_section
+):
+    source, entity, chunk = source_entity_chunk
+    payload = {
+        "entity_id": entity.id,
+        "doc_title": "Handbuch Kontoführung",
+        "chunk_id": second_section.id,
+        "entity_line": 15,
+        "doc_line": 8,
+    }
+    res = client.post(f"/projects/{test_project}/link-recommendations", json=payload)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert (body["entity_line"], body["doc_line"]) == (15, 8)
+    assert body["doc_source_id"] == source.id
+    assert body["doc_location"] == {"section": "Buchung", "page": None, "start_line": 8, "end_line": 8}
+
+    listed = client.get(f"/projects/{test_project}/link-recommendations", params={"status": "approved"}).json()
+    assert any(link["id"] == body["id"] and link["entity_line"] == 15 for link in listed["links"])
+    assert client.post(f"/projects/{test_project}/link-recommendations", json=payload).status_code == 409
+
+
+def test_manual_link_rejects_lines_outside_the_entity_or_section(
+    client, test_project, source_entity_chunk, second_section
+):
+    source, entity, chunk = source_entity_chunk
+    base = {"entity_id": entity.id, "doc_title": "Handbuch", "chunk_id": second_section.id}
+    outside_code = client.post(f"/projects/{test_project}/link-recommendations", json={**base, "entity_line": 25})
+    assert outside_code.status_code == 422
+    assert "10–20" in outside_code.json()["detail"]
+    outside_doc = client.post(f"/projects/{test_project}/link-recommendations", json={**base, "doc_line": 2})
+    assert outside_doc.status_code == 422
+    no_section = client.post(
+        f"/projects/{test_project}/link-recommendations",
+        json={"entity_id": entity.id, "doc_title": "Handbuch", "doc_line": 3},
+    )
+    assert no_section.status_code == 422
+
+
+def test_manual_link_takes_over_a_pending_suggestion_for_the_same_section(
+    client, db_session, test_project, source_entity_chunk
+):
+    source, entity, chunk = source_entity_chunk
+    suggestion = _make_link(db_session, test_project, entity, chunk)
+    res = client.post(
+        f"/projects/{test_project}/link-recommendations",
+        json={"entity_id": entity.id, "doc_title": "Handbuch", "chunk_id": chunk.id, "entity_line": 12},
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["id"] == suggestion.id
+    db_session.refresh(suggestion)
+    assert (suggestion.status, suggestion.link_type, suggestion.entity_line) == ("approved", "manual", 12)

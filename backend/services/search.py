@@ -254,6 +254,7 @@ def search_nodes(
                         "source_id": e.source_id,
                         "project_id": e.project_id,
                         "start_line": e.start_line,
+                        "end_line": e.end_line,
                     },
                 }
             )

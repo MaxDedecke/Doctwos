@@ -171,6 +171,39 @@ describe('ChatComposer source filter', () => {
     expect(setSelectedSource).toHaveBeenLastCalledWith({ ...source, filters: { assignee: ['Ben Ott'] } });
   });
 
+  it('switches a filter to "all except" and excludes the chosen people', async () => {
+    getSourceFilterValues.mockResolvedValue({ data: { name: 'assignee', values: [{ value: 'Anna Berg', count: 4 }, { value: 'Ben Ott', count: 2 }] } });
+    const setSelectedSource = vi.fn();
+    const source = { ...jira, document_filters: { assignee: [] }, filters: null };
+    const { rerender } = render(<ChatComposer {...props({ selectedSource: source, filteredSources: [source], setSelectedSource })} />);
+
+    // Ohne Wert merkt sich das Menü den Modus nur; erst der Wert landet ausschließend in der Auswahl.
+    fireEvent.click(screen.getByTestId('chat-source-filter-mode-exclude'));
+    expect(setSelectedSource).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByText('Anna Berg'));
+    expect(setSelectedSource).toHaveBeenLastCalledWith({ ...source, filters: { '!assignee': ['Anna Berg'] } });
+
+    const excluding = { ...source, filters: { '!assignee': ['Anna Berg'] } };
+    rerender(<ChatComposer {...props({ selectedSource: excluding, filteredSources: [source], setSelectedSource })} />);
+    expect(screen.getByTestId('chat-source-filter-mode-exclude').getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(await screen.findByText('Ben Ott'));
+    expect(setSelectedSource).toHaveBeenLastCalledWith({ ...source, filters: { '!assignee': ['Anna Berg', 'Ben Ott'] } });
+
+    // Zurück auf „Nur diese“ behält die Werte und kehrt die Wirkung um.
+    fireEvent.click(screen.getByTestId('chat-source-filter-mode-include'));
+    expect(setSelectedSource).toHaveBeenLastCalledWith({ ...source, filters: { assignee: ['Anna Berg'] } });
+  });
+
+  it('shows an excluding filter on the chip and removes it as a whole', () => {
+    const setSelectedSource = vi.fn();
+    const source = { ...jira, document_filters: { assignee: [] }, filters: { '!assignee': ['Anna Berg'], state: ['open'] } };
+    render(<ChatComposer {...props({ selectedSource: source, filteredSources: [jira], setSelectedSource })} />);
+
+    expect(screen.getAllByTestId('chat-source-filter-chip')[0].getAttribute('title')).toBe('chatView.sourceFilterExcept');
+    fireEvent.click(screen.getAllByLabelText('chatView.sourceFilterRemove')[0]);
+    expect(setSelectedSource).toHaveBeenCalledWith({ ...source, filters: { state: ['open'] } });
+  });
+
   it('shows the filter button only while a source with filters is pinned, with the number of active filters', () => {
     const { rerender } = render(<ChatComposer {...props({ selectedSource: null, filteredSources: [jira] })} />);
     expect(document.getElementById('chat-source-filter-btn')).toBeNull();

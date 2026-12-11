@@ -1040,6 +1040,23 @@ bekommen nur einen Übersetzungseintrag (`linkManagerView.workspace.languages|so
 - Neue Typzuordnung zu einer Sprache: `link_set_options._TYPE_LANGUAGES` (sonst Sprachprofil bzw. Präfix).
 - Neue Analyseart: Eintrag in `link_sets.PAIRINGS` und ein Lauf, der A und B über `set_condition` liest.
 
+### 7.3 Manuelle Verknüpfung auf eine Stelle (Fujitsu-Rückmeldung 11.12.2026)
+
+Eine manuelle Verknüpfung zeigt nicht nur auf ein ganzes Dokument, sondern auf eine Stelle:
+
+- **Dokumentseite:** Nach der Auswahl listet „Stelle im Dokument“ die Abschnitte desselben Dokuments in
+  Lesereihenfolge (`GET /projects/{id}/doc-chunks/{chunk_id}/sections`: Abschnitt, Seite, Zeilen, Textanfang).
+  „Ganzes Dokument“ speichert den ersten Abschnitt. Innerhalb eines Abschnitts mit Zeilen ist zusätzlich eine
+  Zeile wählbar.
+- **Codeseite:** In der gewählten Code-Einheit ist eine einzelne Zeile wählbar (`entity_line`).
+- **Speicherung:** `entity_doc_links.chunk_id/entity_line/doc_line`, `knowledge_links.source_{a,b}_line`
+  (Migration `0061_link_lines`). Der Server prüft, dass die Zeile in der Einheit bzw. im Abschnitt liegt (422 sonst);
+  die Liste zeigt sie als Fundstelle und öffnet Code und Dokument an genau dieser Zeile. Ein offener Vorschlag für
+  dieselbe Entity und denselben Abschnitt wird von der manuellen Verknüpfung übernommen.
+- **Lesbarkeit in schmalen Panels:** Treffer stehen zweizeilig (Name, darunter Pfad mit Zeilen) und brechen um,
+  statt abgeschnitten zu werden; der Tooltip trägt alle Angaben. Gewählte Objekte haben wie die Prüfliste ein
+  Icon zum Öffnen von Code bzw. Dokument.
+
 ## 8. Gestaltungsrichtlinien
 
 ### 8.1 Leitidee: Structured Intelligence

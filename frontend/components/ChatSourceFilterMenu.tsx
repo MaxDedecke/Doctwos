@@ -14,7 +14,7 @@ import {
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { cn } from "@/lib/utils";
 import type { KnowledgeSource } from '@/types/domain';
-import { Check, Filter, X } from 'lucide-react';
+import { Ban, Check, Filter, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 type Filters = Record<string, string[]>;
@@ -22,18 +22,41 @@ type Filters = Record<string, string[]>;
 /** Auswahlwert „ohne Angabe“ (z. B. nicht zugewiesen); gleich ``NONE_VALUE`` in ``codena_models.document_filters``. */
 export const NONE_VALUE = '__none__';
 
+/** Vor dem Filternamen: der Filter schließt seine Werte aus („alle außer“); gleich ``EXCLUDE_PREFIX`` im Server. */
+export const EXCLUDE_PREFIX = '!';
+
+/** (Filtername, ausschließend) eines Schlüssels der Auswahl. */
+export function sourceFilterKey(key: string): { name: string; exclude: boolean } {
+  return key.startsWith(EXCLUDE_PREFIX) ? { name: key.slice(EXCLUDE_PREFIX.length), exclude: true } : { name: key, exclude: false };
+}
+
+/** Gewählte Werte eines Filters, gleich ob einschließend oder ausschließend gesetzt. */
+export function sourceFilterValues(filters: Filters | null | undefined, name: string): string[] {
+  return filters?.[name] ?? filters?.[EXCLUDE_PREFIX + name] ?? [];
+}
+
+export function isSourceFilterExcluded(filters: Filters | null | undefined, name: string): boolean {
+  return Boolean(filters?.[EXCLUDE_PREFIX + name]?.length);
+}
+
 /** Setzt die Werte eines Filters (leer entfernt ihn); ohne Filter bleibt ``null``. */
-export function withSourceFilter(filters: Filters | null | undefined, name: string, values: string[]): Filters | null {
-  const { [name]: _previous, ...rest } = filters ?? {};
-  const next = values.length ? { ...rest, [name]: values } : rest;
+export function withSourceFilter(
+  filters: Filters | null | undefined, name: string, values: string[],
+  exclude = isSourceFilterExcluded(filters, name),
+): Filters | null {
+  const { [name]: _included, [EXCLUDE_PREFIX + name]: _excluded, ...rest } = filters ?? {};
+  const next = values.length ? { ...rest, [exclude ? EXCLUDE_PREFIX + name : name]: values } : rest;
   return Object.keys(next).length ? next : null;
 }
 
-/** Nimmt einen Wert in die Auswahl eines Filters auf oder wieder heraus (Mehrfachauswahl, „oder“). */
-export function toggleSourceFilterValue(filters: Filters | null | undefined, name: string, value: string): Filters | null {
-  const current = filters?.[name] ?? [];
+/** Nimmt einen Wert in die Auswahl eines Filters auf oder wieder heraus (Mehrfachauswahl, „oder“ bzw. „weder … noch“). */
+export function toggleSourceFilterValue(
+  filters: Filters | null | undefined, name: string, value: string,
+  exclude = isSourceFilterExcluded(filters, name),
+): Filters | null {
+  const current = sourceFilterValues(filters, name);
   const values = current.includes(value) ? current.filter(entry => entry !== value) : [...current, value];
-  return withSourceFilter(filters, name, values);
+  return withSourceFilter(filters, name, values, exclude);
 }
 
 function useFilterLabels() {
@@ -48,10 +71,11 @@ function useFilterLabels() {
 
 interface FilterValue { value: string; count: number | null }
 
-/** Werte eines Filters: feste Werte direkt, sonst aus dem Index der Quelle (häufigste zuerst, durchsuchbar). */
-function FilterValues({ source, filter, fixed, chosen, onToggle, onClear }: {
-  source: KnowledgeSource; filter: string; fixed: string[]; chosen: string[];
-  onToggle: (value: string) => void; onClear: () => void;
+/** Werte eines Filters: feste Werte direkt, sonst aus dem Index der Quelle (häufigste zuerst, durchsuchbar).
+ *  Oben wählt „Nur diese | Alle außer“, ob die gewählten Werte gelten oder ausgeschlossen werden. */
+function FilterValues({ source, filter, fixed, chosen, exclude, onToggle, onClear, onMode }: {
+  source: KnowledgeSource; filter: string; fixed: string[]; chosen: string[]; exclude: boolean;
+  onToggle: (value: string) => void; onClear: () => void; onMode: (exclude: boolean) => void;
 }) {
   const { t, value: label } = useFilterLabels();
   const [query, setQuery] = useState('');
@@ -72,8 +96,28 @@ function FilterValues({ source, filter, fixed, chosen, onToggle, onClear }: {
   const listed = values ?? [];
   const missing = chosen.filter(value => !listed.some(entry => entry.value === value)).map(value => ({ value, count: null }));
 
+  const MarkIcon = exclude ? Ban : Check;
   return (
     <>
+      <div role="radiogroup" aria-label={t('chatView.sourceFilterModeLabel')} className="mx-1 mb-1 grid grid-cols-2 gap-0.5 rounded border border-ds-zinc-500/30 p-0.5">
+        {[false, true].map(mode => (
+          <button
+            key={String(mode)}
+            type="button"
+            role="radio"
+            aria-checked={exclude === mode}
+            data-testid={`chat-source-filter-mode-${mode ? 'exclude' : 'include'}`}
+            onClick={() => onMode(mode)}
+            onKeyDown={event => event.stopPropagation()}
+            className={cn(
+              "rounded px-1.5 py-0.5 text-[0.6875rem] transition-colors",
+              exclude === mode ? "bg-ds-blue-500/15 text-ds-blue-500 font-medium" : "text-ds-zinc-500 hover:text-ds-zinc-300",
+            )}
+          >
+            {t(mode ? 'chatView.sourceFilterModeExclude' : 'chatView.sourceFilterModeInclude')}
+          </button>
+        ))}
+      </div>
       {!fixed.length && (
         <input
           type="search"
@@ -100,7 +144,7 @@ function FilterValues({ source, filter, fixed, chosen, onToggle, onClear }: {
           onSelect={event => event.preventDefault()}
           onClick={() => onToggle(entry.value)}
         >
-          <Check className={cn("w-3.5 h-3.5 shrink-0", chosen.includes(entry.value) ? "opacity-100" : "opacity-0")} />
+          <MarkIcon className={cn("w-3.5 h-3.5 shrink-0", chosen.includes(entry.value) ? "opacity-100" : "opacity-0", exclude && "text-ds-red-500")} />
           <span className="truncate">{label(filter, entry.value)}</span>
           {entry.count != null && <span className="ml-auto pl-2 text-[0.625rem] text-ds-zinc-500 tabular-nums">{entry.count}</span>}
         </DropdownMenuItem>
@@ -120,14 +164,24 @@ export function ChatSourceFilterButton({ theme, source, available, onChange }: {
   theme: string; source: KnowledgeSource; available: Record<string, string[]>; onChange: (filters: Filters | null) => void;
 }) {
   const { t, name, value } = useFilterLabels();
+  // Modus eines Filters, solange er noch keinen Wert hat (mit Werten steht er im Schlüssel der Auswahl).
+  const [pendingExclude, setPendingExclude] = useState<Record<string, boolean>>({});
   const names = Object.keys(available);
   if (!names.length) return null;
   const chosen = source.filters ?? {};
   const active = Object.values(chosen).filter(values => values.length).length;
+  const excluded = (filter: string) =>
+    sourceFilterValues(chosen, filter).length ? isSourceFilterExcluded(chosen, filter) : Boolean(pendingExclude[filter]);
   const summary = (filter: string) => {
-    const values = chosen[filter] ?? [];
+    const values = sourceFilterValues(chosen, filter);
     if (!values.length) return t('chatView.sourceFilterAll');
-    return values.length === 1 ? value(filter, values[0]) : t('chatView.sourceFilterMore', { value: value(filter, values[0]), count: values.length - 1 });
+    const shown = values.length === 1 ? value(filter, values[0]) : t('chatView.sourceFilterMore', { value: value(filter, values[0]), count: values.length - 1 });
+    return isSourceFilterExcluded(chosen, filter) ? t('chatView.sourceFilterExcept', { value: shown }) : shown;
+  };
+  const setMode = (filter: string, exclude: boolean) => {
+    setPendingExclude(previous => ({ ...previous, [filter]: exclude }));
+    const values = sourceFilterValues(chosen, filter);
+    if (values.length && exclude !== isSourceFilterExcluded(chosen, filter)) onChange(withSourceFilter(source.filters, filter, values, exclude));
   };
   return (
     <DropdownMenu>
@@ -163,7 +217,7 @@ export function ChatSourceFilterButton({ theme, source, available, onChange }: {
           <DropdownMenuSub key={filter}>
             <DropdownMenuSubTrigger className="text-xs gap-3" data-testid={`chat-source-filter-${filter}`}>
               <span className="flex-1 truncate">{name(filter)}</span>
-              <span className={cn("max-w-32 truncate text-right", chosen[filter]?.length ? "text-ds-blue-500 font-medium" : "text-ds-zinc-500")}>
+              <span className={cn("max-w-32 truncate text-right", sourceFilterValues(chosen, filter).length ? "text-ds-blue-500 font-medium" : "text-ds-zinc-500")}>
                 {summary(filter)}
               </span>
             </DropdownMenuSubTrigger>
@@ -172,9 +226,11 @@ export function ChatSourceFilterButton({ theme, source, available, onChange }: {
                 source={source}
                 filter={filter}
                 fixed={available[filter]}
-                chosen={chosen[filter] ?? []}
-                onToggle={next => onChange(toggleSourceFilterValue(source.filters, filter, next))}
+                chosen={sourceFilterValues(chosen, filter)}
+                exclude={excluded(filter)}
+                onToggle={next => onChange(toggleSourceFilterValue(source.filters, filter, next, excluded(filter)))}
                 onClear={() => onChange(withSourceFilter(source.filters, filter, []))}
+                onMode={mode => setMode(filter, mode)}
               />
             </DropdownMenuSubContent>
           </DropdownMenuSub>
@@ -200,10 +256,14 @@ export function ChatSourceFilterChips({ source, onChange }: {
   const { t, name, value } = useFilterLabels();
   return (
     <>
-      {Object.entries(source.filters ?? {}).map(([filter, values]) => {
-        const shown = values.map(raw => value(filter, raw)).join(t('chatView.sourceFilterOr'));
+      {Object.entries(source.filters ?? {}).map(([key, values]) => {
+        const { name: filter, exclude } = sourceFilterKey(key);
+        const listed = values.map(raw => value(filter, raw));
+        const shown = exclude
+          ? t('chatView.sourceFilterExcept', { value: listed.join(', ') })
+          : listed.join(t('chatView.sourceFilterOr'));
         return (
-          <span key={filter} data-testid="chat-source-filter-chip" title={shown} className="flex shrink-0 items-center gap-0.5 rounded-sm bg-ds-blue-500/15 px-1">
+          <span key={key} data-testid="chat-source-filter-chip" title={shown} className={cn("flex shrink-0 items-center gap-0.5 rounded-sm px-1", exclude ? "bg-ds-red-500/15" : "bg-ds-blue-500/15")}>
             <span className="truncate max-w-[160px]">{t('chatView.sourceFilterChip', { label: name(filter), value: shown })}</span>
             <button
               type="button"
