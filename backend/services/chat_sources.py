@@ -226,8 +226,8 @@ def extract_tool_sources(event: dict, agent_sources: list, source_id: Optional[i
                         int(match.group(2)),
                         source_id,
                     )
-            # Datenbank-Baustein: Definitionen, Spalten, Leser und Schreiber tragen `cite` (und `defined_at`).
-            for cite in _database_cites(entry.get("database")):
+            # Datenbank- und Zeitplan-Baustein: Definitionen, Spalten, Jobs, Vorgänger und JCL tragen `cite`/`defined_at`.
+            for cite in _database_cites(entry.get("database")) + _database_cites(entry.get("schedule")):
                 match = _FILE_LINE_RE.match(cite)
                 if match:
                     record_agent_source(

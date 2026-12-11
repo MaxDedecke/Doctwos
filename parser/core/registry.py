@@ -26,6 +26,7 @@ from resources.javascript import parse_javascript_file
 from resources.csd import parse_csd_file
 from resources.properties import parse_properties_file
 from resources.sqlscript import parse_sql_file
+from scheduler.parse import parse_scheduler_file
 from shell.parse import parse_shell_file
 from xslt.parse import parse_xslt_file
 
@@ -162,6 +163,11 @@ STRUCTURE_PARSERS: dict[str, ParserEntry] = {
         parse=parse_sql_file,
         root_entity_types=("sql_script",),
         parser_version="sql-structure-2",
+    ),
+    "scheduler": ParserEntry(
+        parse=parse_scheduler_file,
+        root_entity_types=("sched_export",),
+        parser_version="scheduler-structure-1",
     ),
     "asciidoc": ParserEntry(
         parse=parse_asciidoc_file,

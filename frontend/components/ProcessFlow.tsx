@@ -69,6 +69,27 @@ async function fetchSharedData(entityId: number, projectId: number | null | unde
   return (await response.json()).resources;
 }
 
+type ScheduleRef = { job?: string; flow?: string; cite: string; via?: string; condition?: string; depth?: number; from?: string };
+type ScheduleStep = { step: string; program?: string; procedure?: string; cite: string };
+type ScheduleJob = {
+  job?: string; flow?: string; scheduler?: string; defined_at?: string; note?: string;
+  when?: Record<string, unknown>;
+  runs?: { member?: string; script?: string; command?: string; host?: string; jcl?: 'unknown' | { jcl: string; cite: string; steps: ScheduleStep[] }[]; note?: string };
+  after?: ScheduleRef[]; before?: ScheduleRef[];
+  unresolved_after?: { ref: string; via?: string; cite: string }[];
+  on_failure?: { code?: string; action: string; name?: string }[];
+  if_it_fails?: { stops: ScheduleRef[]; count: number; more: boolean };
+  jobs?: { job: string; cite: string; after?: string[] }[];
+};
+type ScheduleBlock = ScheduleJob & { scheduled_as?: ScheduleJob[]; unknown?: string; started_from?: { from: string; cite: string }[] };
+
+async function fetchSchedule(entityId: number, projectId: number | null | undefined): Promise<ScheduleBlock | null> {
+  const projectParam = projectId ? `&project_id=${projectId}` : '';
+  const response = await api.fetch(`${API_URL}/process/schedule?entity_id=${entityId}${projectParam}`);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return (await response.json()).schedule;
+}
+
 export function ProcessFlow({ theme, focusedEntity: focusFromView, projectId, onFileSelect, onOpenDoc }: Props) {
   const { t } = useLanguage();
   const isDark = theme === 'dark';
@@ -89,6 +110,7 @@ export function ProcessFlow({ theme, focusedEntity: focusFromView, projectId, on
   const [gate, setGate] = useState<Gate>({ truncated: false });
   const [callers, setCallers] = useState<Caller[] | 'loading' | null>(null);
   const [sharedData, setSharedData] = useState<SharedResource[] | 'loading' | null>(null);
+  const [schedule, setSchedule] = useState<ScheduleBlock | 'loading' | 'none' | null>(null);
   const [expandingAll, setExpandingAll] = useState(false);
   const [expandLimited, setExpandLimited] = useState(false);
   const requested = useRef<Set<string>>(new Set());
@@ -132,6 +154,7 @@ export function ProcessFlow({ theme, focusedEntity: focusFromView, projectId, on
       setExpandLimited(false);
       setCallers(null);
       setSharedData(null);
+      setSchedule(null);
       if (rootEntityId != null) load(`entity:${rootEntityId}`, rootEntityId);
     });
     // load hängt nur an projectId/t; ein Sprachwechsel soll nicht neu laden.
@@ -183,6 +206,20 @@ export function ProcessFlow({ theme, focusedEntity: focusFromView, projectId, on
     } catch (err) {
       if (generation.current !== current) return;
       setSharedData(null);
+      setError((err instanceof Error ? err.message : undefined) || t('processFlow.loadError'));
+    }
+  };
+
+  const toggleSchedule = async () => {
+    if (schedule !== null || rootEntityId == null) { setSchedule(null); return; }
+    const current = generation.current;
+    setSchedule('loading');
+    try {
+      const found = await fetchSchedule(rootEntityId, projectId);
+      if (generation.current === current) setSchedule(found ?? 'none');
+    } catch (err) {
+      if (generation.current !== current) return;
+      setSchedule(null);
       setError((err instanceof Error ? err.message : undefined) || t('processFlow.loadError'));
     }
   };
@@ -239,6 +276,10 @@ export function ProcessFlow({ theme, focusedEntity: focusFromView, projectId, on
   // Der Lauf eines Schritts: alle Vorfahren (von oben), er selbst und alles darunter (nach unten).
   const inRun = (key: string) => selectedKey != null && (key === selectedKey || selectedKey.startsWith(`${key}/`) || key.startsWith(`${selectedKey}/`));
 
+  const openCite = (cite: string) => {
+    const match = /^(.*):(\d+)$/.exec(cite);
+    if (match) open({ filePath: match[1], line: Number(match[2]) });
+  };
   const open = (row: { filePath: string; line: number; sourceId?: number | null }) => {
     if (row.filePath && row.filePath !== '<unknown>') onFileSelect(row.filePath, row.line, row.sourceId);
   };
@@ -292,6 +333,15 @@ export function ProcessFlow({ theme, focusedEntity: focusFromView, projectId, on
           className="h-7 px-2 rounded border border-ds-zinc-700 hover:border-ds-indigo-500 text-[0.625rem] font-bold text-ds-zinc-400 hover:text-ds-indigo-400 transition-colors"
         >
           {t('processFlow.sharedData')}
+        </button>
+        <button
+          type="button"
+          onClick={() => void toggleSchedule()}
+          aria-expanded={schedule !== null}
+          title={t('processFlow.scheduleTitle')}
+          className="h-7 px-2 rounded border border-ds-zinc-700 hover:border-ds-indigo-500 text-[0.625rem] font-bold text-ds-zinc-400 hover:text-ds-indigo-400 transition-colors"
+        >
+          {t('processFlow.schedule')}
         </button>
         {(hiddenData > 0 || !hideData) && (
           <button
@@ -393,6 +443,10 @@ export function ProcessFlow({ theme, focusedEntity: focusFromView, projectId, on
         />
       )}
 
+      {schedule !== null && (
+        <SchedulePanel data={schedule} isDark={isDark} t={t} onOpenCite={cite => openCite(cite)} />
+      )}
+
       {/* Legende der Markierungen auf dem Zeitstrahl */}
       <div className={cn('flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b px-3 py-1.5 text-[0.625rem] uppercase tracking-[0.12em]', isDark ? 'border-ds-zinc-800 bg-ds-zinc-900/40 text-ds-zinc-400' : 'border-ds-zinc-200 bg-ds-zinc-50 text-ds-zinc-500')}>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-2 border-ds-indigo-500" /><Workflow className="h-3 w-3" />{t('processFlow.laneControl')}</span>
@@ -491,6 +545,112 @@ function SharedDataPanel({ data, isDark, t, onOpenSource, onFollow }: {
         </div>
       ))}
       {alone > 0 && <p className="text-ds-zinc-500">{t('processFlow.sharedDataAlone', { count: alone })}</p>}
+    </div>
+  );
+}
+
+const SCHEDULE_KEYS = new Set([
+  'from_time', 'to_time', 'at', 'days', 'weekdays', 'calendar', 'rule_calendars', 'run_cycles', 'months', 'cyclic',
+  'interval', 'input_arrival', 'deadline', 'except', 'until', 'every', 'timezone', 'flow', 'period', 'rule', 'type', 'description',
+]);
+
+function formatScheduleValue(value: unknown, t: Translate): string {
+  if (Array.isArray(value)) return value.map(item => formatScheduleValue(item, t)).join('; ');
+  if (value && typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>)
+      .map(([key, item]) => `${SCHEDULE_KEYS.has(key) ? t(`processFlow.scheduleKeys.${key}`) : key} ${formatScheduleValue(item, t)}`)
+      .join(', ');
+  }
+  return String(value);
+}
+
+function SchedulePanel({ data, isDark, t, onOpenCite }: {
+  data: ScheduleBlock | 'loading' | 'none'; isDark: boolean; t: Translate; onOpenCite: (cite: string) => void;
+}) {
+  const border = isDark ? 'border-ds-zinc-800' : 'border-ds-zinc-200';
+  if (data === 'loading') return <div className={cn('shrink-0 border-b px-3 py-2', border)}><Loader2 className="h-3 w-3 animate-spin text-ds-indigo-500" /></div>;
+  const jobs = data === 'none' ? [] : data.scheduled_as ?? (data.job || data.flow ? [data] : []);
+  const unknown = data === 'none' ? null : data.unknown;
+  const cite = (value: string) => (
+    <button type="button" onClick={() => onOpenCite(value)} className="font-mono text-[0.625rem] text-ds-zinc-500 hover:text-ds-indigo-400">{value.split('/').pop()}</button>
+  );
+  const refName = (ref: ScheduleRef) => [ref.flow && ref.job ? `${ref.flow}.` : '', ref.job ?? ref.flow].join('');
+  return (
+    <div className={cn('max-h-72 shrink-0 space-y-3 overflow-y-auto border-b px-3 py-2 text-[0.6875rem]', border)}>
+      {jobs.length === 0 && <p className="text-ds-zinc-500">{unknown || t('processFlow.scheduleEmpty')}</p>}
+      {jobs.map(job => (
+        <div key={job.defined_at ?? job.job ?? job.flow} className="space-y-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 font-semibold">
+            <Workflow className="h-3 w-3 shrink-0 text-ds-indigo-400" />
+            <span className="font-mono">{job.job ?? job.flow}</span>
+            {job.job && job.flow && <span className="text-ds-zinc-500">{t('processFlow.scheduleFlow')} {job.flow}</span>}
+            {job.scheduler && <Badge tone="slate">{job.scheduler}</Badge>}
+            {job.defined_at && cite(job.defined_at)}
+          </div>
+          {job.when && Object.keys(job.when).length > 0 && (
+            <p><span className="text-ds-zinc-500">{t('processFlow.scheduleWhen')}: </span>{formatScheduleValue(job.when, t)}</p>
+          )}
+          {job.runs && (job.runs.member || job.runs.script || job.runs.command) && (
+            <div>
+              <span className="text-ds-zinc-500">{t('processFlow.scheduleRuns')}: </span>
+              <span className="font-mono">{job.runs.member ?? job.runs.script ?? job.runs.command}</span>
+              {Array.isArray(job.runs.jcl) && job.runs.jcl.map(jcl => (
+                <ul key={jcl.cite} className="pl-3">
+                  {jcl.steps.map(step => (
+                    <li key={step.cite} className="flex flex-wrap items-center gap-x-1.5">
+                      <span className="text-ds-zinc-500">{step.step}</span>
+                      <span className="font-mono font-semibold">{step.program ?? step.procedure}</span>
+                      {cite(step.cite)}
+                    </li>
+                  ))}
+                </ul>
+              ))}
+              {job.runs.note && <span className="text-ds-zinc-500"> · {job.runs.note}</span>}
+            </div>
+          )}
+          {[['scheduleAfter', job.after], ['scheduleBefore', job.before]].map(([label, refs]) => (
+            Array.isArray(refs) && refs.length > 0 && (
+              <div key={label as string} className="flex flex-wrap items-center gap-x-2">
+                <span className="text-ds-zinc-500">{t(`processFlow.${label}`)}:</span>
+                {(refs as ScheduleRef[]).map(ref => (
+                  <span key={`${ref.cite}:${ref.job ?? ref.flow}`} className="inline-flex items-center gap-1">
+                    <button type="button" onClick={() => onOpenCite(ref.cite)} className="font-mono text-ds-indigo-400 hover:underline">{refName(ref)}</button>
+                    {ref.condition && <span className="text-ds-zinc-500">{t('processFlow.scheduleVia', { name: ref.condition })}</span>}
+                  </span>
+                ))}
+              </div>
+            )
+          ))}
+          {job.unresolved_after && job.unresolved_after.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-2">
+              <span className="text-ds-amber-500">{t('processFlow.scheduleOpen')}:</span>
+              {job.unresolved_after.map(ref => <span key={`${ref.cite}:${ref.ref}`} className="font-mono">{ref.ref}</span>)}
+            </div>
+          )}
+          {job.if_it_fails && job.if_it_fails.count > 0 && (
+            <div>
+              <span className="text-ds-amber-500">{t('processFlow.scheduleStops', { count: job.if_it_fails.count })}: </span>
+              {job.if_it_fails.stops.slice(0, 12).map(ref => (
+                <button key={`${ref.cite}:${ref.job ?? ref.flow}`} type="button" onClick={() => onOpenCite(ref.cite)} className="mr-2 font-mono hover:text-ds-indigo-400">{refName(ref)}</button>
+              ))}
+              {(job.if_it_fails.more || job.if_it_fails.stops.length > 12) && <span className="text-ds-zinc-500">{t('processFlow.scheduleStopsMore')}</span>}
+            </div>
+          )}
+          {job.on_failure && job.on_failure.length > 0 && (
+            <p><span className="text-ds-zinc-500">{t('processFlow.scheduleOnFailure')}: </span>{job.on_failure.map(action => [action.action, action.name].filter(Boolean).join(' ')).join('; ')}</p>
+          )}
+          {job.jobs && job.jobs.length > 0 && (
+            <ul className="pl-3">
+              {job.jobs.map(item => (
+                <li key={item.cite} className="flex flex-wrap items-center gap-x-1.5">
+                  <button type="button" onClick={() => onOpenCite(item.cite)} className="font-mono text-ds-indigo-400 hover:underline">{item.job}</button>
+                  {item.after && <span className="text-ds-zinc-500">← {item.after.join(', ')}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

@@ -431,6 +431,7 @@ def _build_edge(
         "shell",
         "jcl",
         "assembler",
+        "scheduler",
     }:
         # Java and XSLT have no COBOL-style scope column.  Local resolution is
         # represented by a stable target QName in edge metadata.  Only mark a

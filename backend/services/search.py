@@ -210,6 +210,7 @@ def search_nodes(
                             "maven_module",
                             "package",
                             "db_table",
+                            "sched_flow",
                         ]
                     ),
                     0,
@@ -224,6 +225,7 @@ def search_nodes(
                             "sql_block",
                             "sql_table",
                             "db_column",
+                            "sched_job",
                         ]
                     ),
                     1,

@@ -174,6 +174,11 @@ export const ENTITY_TYPE_LABELS: Record<string, { de: string; en: string }> = {
   sql_object: { de: 'SQL-Objekt', en: 'SQL object' },
   sql_script: { de: 'SQL-Skript', en: 'SQL script' },
   sql_statement: { de: 'SQL-Anweisung', en: 'SQL statement' },
+  db_table: { de: 'DB-Tabelle', en: 'DB table' },
+  db_column: { de: 'DB-Spalte', en: 'DB column' },
+  sched_export: { de: 'Scheduler-Export', en: 'Scheduler export' },
+  sched_flow: { de: 'Scheduler-Ablauf', en: 'Scheduler flow' },
+  sched_job: { de: 'Scheduler-Job', en: 'Scheduler job' },
   wsdl_binding: { de: 'WSDL-Binding', en: 'WSDL binding' },
   wsdl_message: { de: 'WSDL-Nachricht', en: 'WSDL message' },
   wsdl_operation: { de: 'WSDL-Operation', en: 'WSDL operation' },
@@ -296,6 +301,16 @@ const EDGE_TYPE_LABEL_KEYS: Record<string, string> = {
   USES_PLUGIN: 'graphLabels.linkTypes.usesPlugin',
   USES_RESOURCE: 'graphLabels.linkTypes.usesResource',
   USES_XML_TYPE: 'graphLabels.linkTypes.usesXmlType',
+  READS_COLUMN: 'graphLabels.linkTypes.readsColumn',
+  WRITES_COLUMN: 'graphLabels.linkTypes.writesColumn',
+  MAPS_TO_TABLE: 'graphLabels.linkTypes.mapsToTable',
+  MAPS_TO_COLUMN: 'graphLabels.linkTypes.mapsToColumn',
+  REFERS_TO_TABLE: 'graphLabels.linkTypes.refersToTable',
+  SCHEDULED_AFTER: 'graphLabels.linkTypes.scheduledAfter',
+  WAITS_FOR: 'graphLabels.linkTypes.waitsFor',
+  SETS_CONDITION: 'graphLabels.linkTypes.setsCondition',
+  SUBMITS: 'graphLabels.linkTypes.submits',
+  STARTS: 'graphLabels.linkTypes.starts',
 };
 
 const CODE_ENTITY_TYPES = new Set([
@@ -309,6 +324,7 @@ const CODE_ENTITY_TYPES = new Set([
   'xslt_stylesheet', 'xslt_template', 'xslt_section', 'xml_document', 'jsp_page',
   'jsp_taglib', 'jsp_scriptlet', 'jsp_el_expression', 'html_document', 'html_form',
   'shell_script', 'shell_function',
+  'sql_script', 'sql_statement', 'db_table', 'db_column', 'sched_export', 'sched_flow', 'sched_job',
 ]);
 
 /** Dokumentations-Objekte (AsciiDoc): keine Code-Objekte, z. B. nicht im Code-Picker des Link Managers. */

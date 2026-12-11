@@ -45,7 +45,12 @@ from git_utils import MAX_READ_BYTES, SIZE_SKIP_REASON
 from core.model import ParseResult, classify_completeness
 from core.dependency_fingerprints import DependencyFingerprints, analysis_is_current
 from codena_models.inference_admission import track_admission_wait
-from core.language_detection import DEFAULT_LANGUAGE_EXTENSIONS, detect_language
+from core.language_detection import (
+    DEFAULT_LANGUAGE_EXTENSIONS,
+    SCHEDULER_SNIFF_LANGUAGES,
+    detect_language,
+)
+from scheduler.detect import SNIFF_SUFFIXES as SCHEDULER_SUFFIXES
 from core.failure_location import describe_failure
 from core.source_decoder import (
     SourceDecodeError,
@@ -328,19 +333,23 @@ def _classify_paths(
     result: dict[str, str] = {}
     for path in paths:
         language = classify_extension(path, extensions)
+        ruled = False
         if language == "text":
             for prefix, label in language_paths:
                 if path.startswith(prefix + "/"):
-                    language = label
+                    language, ruled = label, True
                     break
-            else:
-                if not os.path.splitext(path)[1]:
-                    try:
-                        with open(os.path.join(wt, path), "rb") as handle:
-                            head = handle.read(_CLASSIFY_HEAD_BYTES)
-                    except OSError:
-                        head = None
-                    language = classify_extension(path, extensions, content=head)
+        suffix = os.path.splitext(path)[1].lower()
+        if not ruled and (
+            (language == "text" and not suffix)
+            or (language in SCHEDULER_SNIFF_LANGUAGES and suffix in SCHEDULER_SUFFIXES)
+        ):
+            try:
+                with open(os.path.join(wt, path), "rb") as handle:
+                    head = handle.read(_CLASSIFY_HEAD_BYTES)
+            except OSError:
+                head = None
+            language = classify_extension(path, extensions, content=head)
         result[path] = language
     return result
 

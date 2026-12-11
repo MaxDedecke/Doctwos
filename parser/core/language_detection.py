@@ -12,6 +12,9 @@ from __future__ import annotations
 import os
 import re
 
+from scheduler.detect import SNIFF_SUFFIXES as _SCHEDULER_SUFFIXES
+from scheduler.detect import sniff_format as _sniff_scheduler
+
 
 # Keep this mapping intentionally conservative. The labels describe the
 # detected source family; they do not promise that a structure parser exists.
@@ -54,6 +57,9 @@ DEFAULT_LANGUAGE_EXTENSIONS: dict[str, set[str]] = {
     "xslt": {".xsl", ".xslt"},
 }
 
+
+# Sprachen, deren Dateien ein Scheduler-Export sein können (Inhaltsblick in detect_language).
+SCHEDULER_SNIFF_LANGUAGES = frozenset({"text", "xml", "configuration"})
 
 _SHELL_INTERPRETERS = {
     "ash",
@@ -178,9 +184,17 @@ def detect_language(
     if os.path.basename(path).lower() == "pom.xml":
         return "maven"
     suffix = os.path.splitext(path)[1].lower()
-    for language, suffixes in configured.items():
-        if suffix in suffixes:
-            return language
+    language = next((label for label, suffixes in configured.items() if suffix in suffixes), "text")
+    # Scheduler-Exporte heißen .xml, .json, .txt oder haben keine Endung; nur ihr Inhalt verrät sie.
+    if (
+        content is not None
+        and suffix in _SCHEDULER_SUFFIXES
+        and language in SCHEDULER_SNIFF_LANGUAGES
+        and _sniff_scheduler(content)
+    ):
+        return "scheduler"
+    if language != "text":
+        return language
     if not suffix and _looks_like_shell_shebang(content):
         return "shell"
     if not suffix:

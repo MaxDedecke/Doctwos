@@ -126,6 +126,29 @@ def fit_evidence(evidence: list[dict], limit: int) -> None:
                     return True
         return False
 
+    def trim_schedule(entry: dict) -> bool:
+        block = entry.get("schedule")
+        if not isinstance(block, dict):
+            return False
+        for item in [block, *(block.get("scheduled_as") or [])]:
+            failure = item.get("if_it_fails")
+            if isinstance(failure, dict) and len(failure.get("stops") or []) > 12:
+                failure["more"] = True
+                del failure["stops"][12:]
+                return True
+            for key, keep in (("jobs", 15), ("before", 8), ("after", 8), ("jcl_steps", 5)):
+                items = item.get(key)
+                if isinstance(items, list) and len(items) > keep:
+                    item[f"more_{key}"] = item.get(f"more_{key}", 0) + len(items) - keep
+                    del items[keep:]
+                    return True
+        scheduled = block.get("scheduled_as")
+        if isinstance(scheduled, list) and len(scheduled) > 2:
+            block["more"] = block.get("more", 0) + len(scheduled) - 2
+            del scheduled[2:]
+            return True
+        return False
+
     def trim_flow(entry: dict) -> bool:
         flow = (entry.get("control_flow") or {}).get("flow")
         if not flow or len(flow) <= 6:
@@ -168,6 +191,7 @@ def fit_evidence(evidence: list[dict], limit: int) -> None:
         ),
         lambda e: _shrink_primary_source(e, 30),
         trim_database,
+        trim_schedule,
         trim_shared,
         trim_includes,
         trim_flow,

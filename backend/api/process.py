@@ -22,6 +22,7 @@ from codena_models.database import CodeEdge, CodeEntity, KnowledgeSource, User
 from codena_models.language_profile import JAVA, REALIZATION_EDGES, role_of
 from services.call_flow import TEST_PATH_PATTERN, cobol_entry_paragraph
 from services.provenance import build_provenance
+from services.job_schedule import schedule_evidence
 from services.shared_data import shared_data
 
 router = APIRouter(prefix="/process", tags=["process"])
@@ -872,6 +873,22 @@ def process_shared_data(
         raise HTTPException(status_code=404, detail="Entity nicht gefunden")
     _assert_entity_visible(entity, user, db, project_id)
     return shared_data(db, entity)
+
+
+@router.get("/schedule")
+def process_schedule(
+    entity_id: int,
+    project_id: int | None = Query(default=None),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Zeitplan aus den Scheduler-Exporten: wann der Job (oder der Job, der dieses Programm startet) läuft, wonach,
+    und was beim Abbruch stehen bleibt; derselbe Baustein wie im Beweispaket."""
+    entity = db.query(CodeEntity).filter(CodeEntity.id == entity_id).first()
+    if entity is None:
+        raise HTTPException(status_code=404, detail="Entity nicht gefunden")
+    _assert_entity_visible(entity, user, db, project_id)
+    return {"schedule": schedule_evidence(db, user, entity, asked=True)}
 
 
 @router.get("/focus", response_model=ProcessProjection)

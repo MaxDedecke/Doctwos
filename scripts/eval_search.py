@@ -131,7 +131,25 @@ def evaluate_evidence(client, project_id, fact):
         return False, f"{expect['file']} fehlt ({[x['file'] for x in data.get('files', [])][:4]})"
     if block == "database":
         return _evaluate_database(data, expect)
+    if block == "schedule":
+        return _evaluate_schedule(data, expect)
     return False, f"unbekannter Baustein {block!r}"
+
+
+def _evaluate_schedule(data, expect):
+    """Scheduler-Job (direkt oder über das Programm unter ``scheduled_as``): Fundstelle, Vorgänger, Nachfolger."""
+    jobs = data.get("scheduled_as") or [data]
+    job = next((item for item in jobs if item.get("job") == expect["job"]), None)
+    if job is None:
+        return False, f"Job {expect['job']} fehlt ({[item.get('job') for item in jobs][:5]}; {data.get('unknown', '')})"
+    if not (job.get("defined_at") or "").endswith(expect["cite"]):
+        return False, f"Fundstelle {job.get('defined_at')!r}, erwartet {expect['cite']}"
+    for key, group in (("after", job.get("after") or []), ("before", job.get("before") or [])):
+        if key in expect and expect[key] not in {item.get("job") for item in group}:
+            return False, f"{key}: {expect[key]} fehlt ({[item.get('job') for item in group][:5]})"
+    if "stops" in expect and expect["stops"] not in {item.get("job") for item in (job.get("if_it_fails") or {}).get("stops", [])}:
+        return False, f"Abbruch: {expect['stops']} fehlt"
+    return True, f"{job['job']} {job['defined_at'].rsplit('/', 1)[-1]}"
 
 
 def _evaluate_database(data, expect):

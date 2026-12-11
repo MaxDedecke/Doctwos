@@ -1140,6 +1140,40 @@
         "column": "TOKEN",
         "cite": "JPAUser.java:99"
       }
+    },
+    {
+      "id": "E-C9",
+      "project": "carddemo",
+      "kind": "evidence",
+      "case": "Zeitplan COBOL: Programm → JCL → CA-7-Job und was beim Abbruch stehen bleibt",
+      "symbols": [
+        "CBTRN02C"
+      ],
+      "topic": "Wann läuft CBTRN02C und was bleibt stehen, wenn es abbricht?",
+      "block": "schedule",
+      "expect": {
+        "job": "POSTTRAN",
+        "cite": "CardDemo.ca7:72",
+        "after": "CBPAUP0J",
+        "stops": "WAITSTEP"
+      }
+    },
+    {
+      "id": "E-C10",
+      "project": "carddemo",
+      "kind": "evidence",
+      "case": "Zeitplan Control-M: Bedingungskette im Folder",
+      "symbols": [
+        "INTCALC"
+      ],
+      "topic": "Wann läuft der Control-M-Job INTCALC und welcher Job läuft danach?",
+      "block": "schedule",
+      "expect": {
+        "job": "INTCALC",
+        "cite": "CardDemo.controlm:69",
+        "after": "CLOSEFIL",
+        "before": "COMBTRAN"
+      }
     }
   ]
 }

@@ -98,6 +98,20 @@ SQL = LanguageProfile(
     include_edges=frozenset(),
 )
 
+# Job scheduler exports (Control-M, IBM Workload Scheduler, Automic): a flow holds jobs.  Dependencies point back
+# to the predecessor (``SCHEDULED_AFTER``) or meet at a named condition (``WAITS_FOR``/``SETS_CONDITION``); a job
+# submits a JCL member or script (``SUBMITS``).  The server matches these names when reading
+# (``backend/services/job_schedule.py``), like table and column names.
+SCHEDULER = LanguageProfile(
+    name="scheduler",
+    containers=frozenset({"sched_export", "sched_flow"}),
+    routines=frozenset({"sched_job"}),
+    data=frozenset(),
+    control_edges=frozenset(),
+    include_edges=frozenset(),
+)
+SCHEDULE_EDGES = frozenset({"SCHEDULED_AFTER", "WAITS_FOR", "SETS_CONDITION", "SUBMITS", "STARTS"})
+
 # Column access of a statement and the mapping of program objects to tables and columns.
 COLUMN_ACCESS_EDGES = frozenset({"READS_COLUMN", "WRITES_COLUMN"})
 SCHEMA_MAPPING_EDGES = frozenset({"MAPS_TO_TABLE", "MAPS_TO_COLUMN", "REFERS_TO_TABLE"})
@@ -120,7 +134,7 @@ DATA_EDGES = frozenset(
 # A unit only names another one (import statements); the weakest sign of a dependency between files.
 NAMING_EDGES = frozenset({"IMPORTS", "IMPORTS_MODULE"})
 
-PROFILES: tuple[LanguageProfile, ...] = (COBOL, JAVA, JCL, BMS, ASSEMBLER, SQL)
+PROFILES: tuple[LanguageProfile, ...] = (COBOL, JAVA, JCL, BMS, ASSEMBLER, SQL, SCHEDULER)
 
 CONTROL_EDGES = frozenset().union(*(profile.control_edges for profile in PROFILES))
 INCLUDE_EDGES = frozenset().union(*(profile.include_edges for profile in PROFILES))

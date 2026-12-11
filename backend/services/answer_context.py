@@ -30,6 +30,7 @@ from services.evidence_overview import OVERVIEW_INTENT, project_overview
 from services.source_access import site_excerpt as _site_excerpt
 from services.evidence_fit import fit_evidence as _fit_evidence
 from services.db_schema import DB_INTENT, database_evidence, prefer_schema
+from services.job_schedule import SCHEDULE_INTENT, prefer_schedule, schedule_evidence
 
 
 from services.code_symbols import (
@@ -206,6 +207,7 @@ def _build_code_answer_context(
     flow_intent = bool(evidence_blocks.FLOW_INTENT.search(text))
     shared_intent = bool(evidence_blocks.SHARED_FILES_INTENT.search(text))
     db_intent = bool(DB_INTENT.search(text))
+    schedule_intent = bool(SCHEDULE_INTENT.search(text))
     given = [
         s.strip() for s in (symbols or []) if isinstance(s, str) and 2 < len(s.strip()) <= 160
     ][:8]
@@ -251,6 +253,8 @@ def _build_code_answer_context(
                 pool = data
         # Tabelle oder Spalte: die Schemadefinition statt der vielen Programmbezüge gleichen Namens.
         pool = prefer_schema(pool, asked=db_intent)
+        # Ein Name, der Scheduler-Job, JCL-Member und Programm ist: bei einer Zeitplan-Frage zählt der Job.
+        pool = prefer_schedule(pool, candidates, asked=schedule_intent)
         if not pool:
             unresolved.append(term)
             continue
@@ -349,6 +353,15 @@ def _build_code_answer_context(
                 "Tables and columns from the indexed schema (DDL, db2look or DCLGEN) matched by name to the "
                 "programs, scripts and JPA classes that read, write or map them. Cite each fact as `cite`; "
                 "`possible` means the statement names several tables and the schema does not rule the others out."
+            )
+        schedule = schedule_evidence(db, user, entity, asked=schedule_intent)
+        if schedule:
+            entry["schedule"] = schedule
+            entry["schedule_notice"] = (
+                "From the indexed job scheduler exports (Control-M, IBM Workload Scheduler, Automic), matched by "
+                "job, condition and JCL member name: `when` is the schedule as exported, `after` the predecessors, "
+                "`before` the direct successors, `if_it_fails.stops` everything downstream that waits for this job. "
+                "Cite each fact as `cite`; `unresolved_after` and `unknown` are gaps in the index, not facts."
             )
         if role in {"container", "routine"} and flow_intent:
             flow = evidence_blocks.control_flow(
