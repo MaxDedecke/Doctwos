@@ -259,6 +259,8 @@ class SqlBlock:
     host_variables: list[str] = field(default_factory=list)
     cursor_name: str | None = None
     include_name: str | None = None
+    # DCLGEN: `DECLARE … TABLE (…)` beschreibt eine Tabelle samt Spalten (dbschema.ddl.TableDef).
+    declared_table: object | None = None
 
 
 @dataclass

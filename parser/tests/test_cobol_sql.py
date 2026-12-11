@@ -213,8 +213,14 @@ def test_sql_string_literal_does_not_create_spurious_table():
     _, blocks, edges, errors = _scan(text)
     assert errors == []
     assert blocks[0].tables == ["ACCOUNTS"]
-    assert [e.dst_name for e in edges] == ["ACCOUNTS"]
-    assert edges[0].type == "READS"
+    table_edges = [e for e in edges if not e.type.endswith("_COLUMN")]
+    assert [e.dst_name for e in table_edges] == ["ACCOUNTS"]
+    assert table_edges[0].type == "READS"
+    # Die Zeichenkette nennt keine Spalte: gelesen werden nur NAME und NOTE.
+    assert sorted(e.dst_name for e in edges if e.type == "READS_COLUMN") == [
+        "ACCOUNTS.NAME",
+        "ACCOUNTS.NOTE",
+    ]
 
 
 def test_insert_select_separates_target_and_source_table_access():

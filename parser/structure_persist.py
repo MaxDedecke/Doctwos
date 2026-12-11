@@ -51,15 +51,16 @@ from link_dirty import enqueue_dirty_item
 
 def _result_language(result: ParseResult) -> str | None:
     """Return the parser language without making persistence parser-specific."""
+    root_type = result.entities[0].type if result.entities else None
+    # COBOL-Wurzeln zuerst: Ein Programm oder Copybook kann DCLGEN-Tabellen mit `language: sql` enthalten.
+    fixed = {"program": "cobol", "copybook": "copybook"}.get(root_type)
+    if fixed:
+        return fixed
     for entity in result.entities:
         language = (entity.meta or {}).get("language")
         if language:
             return language
-    root_type = result.entities[0].type if result.entities else None
-    return {
-        "program": "cobol",
-        "copybook": "copybook",
-    }.get(root_type)
+    return None
 
 
 SHARED_JAVA_CONTAINER_TYPES = ("package", "module")

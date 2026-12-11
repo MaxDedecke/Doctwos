@@ -29,6 +29,8 @@ class EmbeddedBlock:
     start_line: int
     end_line: int
     content: str
+    # Physische Zeile jeder Textzeile in `content` (Kommentarzeilen im Block fehlen dort).
+    line_numbers: list[int] | None = None
 
 
 def mask(lines: list[LogicalLine]) -> tuple[list[LogicalLine], list[EmbeddedBlock]]:
@@ -61,7 +63,15 @@ def mask(lines: list[LogicalLine]) -> tuple[list[LogicalLine], list[EmbeddedBloc
             content = "\n".join(bl.text for bl in code_lines)
             start_line = line.phys_start_line
             end_line = block_lines[-1].phys_end_line
-            blocks.append(EmbeddedBlock(dialect, start_line, end_line, content))
+            blocks.append(
+                EmbeddedBlock(
+                    dialect,
+                    start_line,
+                    end_line,
+                    content,
+                    [bl.phys_start_line for bl in code_lines],
+                )
+            )
 
             # Bindestrich statt Unterstrich: der Lexer kennt WORD-Zeichen nur
             # als Buchstaben/Ziffern/Bindestrich, ein '_' würde den Platzhalter

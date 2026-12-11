@@ -63,6 +63,21 @@ for prefix in ("jakarta", "javax"):
             "XmlTransient",
             "XmlSchema",
         ],
+        "persistence": [
+            "Entity",
+            "Table",
+            "Column",
+            "JoinColumn",
+            "Id",
+            "Transient",
+            "Embedded",
+            "EmbeddedId",
+            "OneToMany",
+            "ManyToMany",
+            "ManyToOne",
+            "OneToOne",
+            "ElementCollection",
+        ],
     }.items():
         KNOWN[prefix + "." + package] = names
 

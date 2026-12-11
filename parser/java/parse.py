@@ -14,6 +14,7 @@ from .resolution import resolve_global_edges, resolve_local_edges
 from .endpoints import add_endpoints
 from .injection import add_bean_metadata
 from .jaxb import add_jaxb_edges
+from .jpa import add_jpa_edges
 from ._antlr.JavaParser import JavaParser
 
 
@@ -104,6 +105,7 @@ def parse_java_file(
     add_bean_metadata(result)
     add_endpoints(result)
     add_jaxb_edges(result)
+    add_jpa_edges(result)
     from .lambda_dispatch import derive_lambda_dispatch
 
     result.edges.extend(edge for _, edge in derive_lambda_dispatch([result]))

@@ -98,6 +98,258 @@
   ],
   "edges": [
     {
+      "type": "READS_COLUMN",
+      "src_name": ".SQL-BLOCK@3",
+      "dst_name": "NOWHERE.X",
+      "resolution": "unresolved",
+      "src_start_line": 3,
+      "src_end_line": 3,
+      "scope": null,
+      "meta": {
+        "program": "",
+        "language": "sql",
+        "host_language": "cobol",
+        "operation": "SELECT",
+        "operand_role": "where",
+        "column": "X",
+        "source_qualified_name": ".SQL-BLOCK@3",
+        "table": "NOWHERE",
+        "evidence": {
+          "schema_version": 1,
+          "kind": "source",
+          "source": {
+            "file_path": "cobol_corpus/fixtures/99_garbage.cbl",
+            "start_line": 3,
+            "end_line": 3
+          },
+          "variant": {
+            "key": "default",
+            "compiler_family": null,
+            "compiler_version": null,
+            "source_format": null,
+            "resolved_from": {}
+          },
+          "condition": null
+        }
+      }
+    },
+    {
+      "type": "READS_COLUMN",
+      "src_name": ".SQL-BLOCK@3",
+      "dst_name": "NOWHERE.MORE",
+      "resolution": "unresolved",
+      "src_start_line": 4,
+      "src_end_line": 4,
+      "scope": null,
+      "meta": {
+        "program": "",
+        "language": "sql",
+        "host_language": "cobol",
+        "operation": "SELECT",
+        "operand_role": "where",
+        "column": "MORE",
+        "source_qualified_name": ".SQL-BLOCK@3",
+        "table": "NOWHERE",
+        "evidence": {
+          "schema_version": 1,
+          "kind": "source",
+          "source": {
+            "file_path": "cobol_corpus/fixtures/99_garbage.cbl",
+            "start_line": 4,
+            "end_line": 4
+          },
+          "variant": {
+            "key": "default",
+            "compiler_family": null,
+            "compiler_version": null,
+            "source_format": null,
+            "resolved_from": {}
+          },
+          "condition": null
+        }
+      }
+    },
+    {
+      "type": "READS_COLUMN",
+      "src_name": ".SQL-BLOCK@3",
+      "dst_name": "NOWHERE.GARBAGE",
+      "resolution": "unresolved",
+      "src_start_line": 4,
+      "src_end_line": 4,
+      "scope": null,
+      "meta": {
+        "program": "",
+        "language": "sql",
+        "host_language": "cobol",
+        "operation": "SELECT",
+        "operand_role": "where",
+        "column": "GARBAGE",
+        "source_qualified_name": ".SQL-BLOCK@3",
+        "table": "NOWHERE",
+        "evidence": {
+          "schema_version": 1,
+          "kind": "source",
+          "source": {
+            "file_path": "cobol_corpus/fixtures/99_garbage.cbl",
+            "start_line": 4,
+            "end_line": 4
+          },
+          "variant": {
+            "key": "default",
+            "compiler_family": null,
+            "compiler_version": null,
+            "source_format": null,
+            "resolved_from": {}
+          },
+          "condition": null
+        }
+      }
+    },
+    {
+      "type": "READS_COLUMN",
+      "src_name": ".SQL-BLOCK@3",
+      "dst_name": "NOWHERE.AN",
+      "resolution": "unresolved",
+      "src_start_line": 4,
+      "src_end_line": 4,
+      "scope": null,
+      "meta": {
+        "program": "",
+        "language": "sql",
+        "host_language": "cobol",
+        "operation": "SELECT",
+        "operand_role": "where",
+        "column": "AN",
+        "source_qualified_name": ".SQL-BLOCK@3",
+        "table": "NOWHERE",
+        "evidence": {
+          "schema_version": 1,
+          "kind": "source",
+          "source": {
+            "file_path": "cobol_corpus/fixtures/99_garbage.cbl",
+            "start_line": 4,
+            "end_line": 4
+          },
+          "variant": {
+            "key": "default",
+            "compiler_family": null,
+            "compiler_version": null,
+            "source_format": null,
+            "resolved_from": {}
+          },
+          "condition": null
+        }
+      }
+    },
+    {
+      "type": "READS_COLUMN",
+      "src_name": ".SQL-BLOCK@3",
+      "dst_name": "NOWHERE.UNCLOSED",
+      "resolution": "unresolved",
+      "src_start_line": 4,
+      "src_end_line": 4,
+      "scope": null,
+      "meta": {
+        "program": "",
+        "language": "sql",
+        "host_language": "cobol",
+        "operation": "SELECT",
+        "operand_role": "where",
+        "column": "UNCLOSED",
+        "source_qualified_name": ".SQL-BLOCK@3",
+        "table": "NOWHERE",
+        "evidence": {
+          "schema_version": 1,
+          "kind": "source",
+          "source": {
+            "file_path": "cobol_corpus/fixtures/99_garbage.cbl",
+            "start_line": 4,
+            "end_line": 4
+          },
+          "variant": {
+            "key": "default",
+            "compiler_family": null,
+            "compiler_version": null,
+            "source_format": null,
+            "resolved_from": {}
+          },
+          "condition": null
+        }
+      }
+    },
+    {
+      "type": "READS_COLUMN",
+      "src_name": ".SQL-BLOCK@3",
+      "dst_name": "NOWHERE.EMBEDDED",
+      "resolution": "unresolved",
+      "src_start_line": 4,
+      "src_end_line": 4,
+      "scope": null,
+      "meta": {
+        "program": "",
+        "language": "sql",
+        "host_language": "cobol",
+        "operation": "SELECT",
+        "operand_role": "where",
+        "column": "EMBEDDED",
+        "source_qualified_name": ".SQL-BLOCK@3",
+        "table": "NOWHERE",
+        "evidence": {
+          "schema_version": 1,
+          "kind": "source",
+          "source": {
+            "file_path": "cobol_corpus/fixtures/99_garbage.cbl",
+            "start_line": 4,
+            "end_line": 4
+          },
+          "variant": {
+            "key": "default",
+            "compiler_family": null,
+            "compiler_version": null,
+            "source_format": null,
+            "resolved_from": {}
+          },
+          "condition": null
+        }
+      }
+    },
+    {
+      "type": "READS_COLUMN",
+      "src_name": ".SQL-BLOCK@3",
+      "dst_name": "NOWHERE.BLOCK",
+      "resolution": "unresolved",
+      "src_start_line": 4,
+      "src_end_line": 4,
+      "scope": null,
+      "meta": {
+        "program": "",
+        "language": "sql",
+        "host_language": "cobol",
+        "operation": "SELECT",
+        "operand_role": "where",
+        "column": "BLOCK",
+        "source_qualified_name": ".SQL-BLOCK@3",
+        "table": "NOWHERE",
+        "evidence": {
+          "schema_version": 1,
+          "kind": "source",
+          "source": {
+            "file_path": "cobol_corpus/fixtures/99_garbage.cbl",
+            "start_line": 4,
+            "end_line": 4
+          },
+          "variant": {
+            "key": "default",
+            "compiler_family": null,
+            "compiler_version": null,
+            "source_format": null,
+            "resolved_from": {}
+          },
+          "condition": null
+        }
+      }
+    },
+    {
       "type": "READS",
       "src_name": "SQL-BLOCK@3",
       "dst_name": "UNDEFINED-FIELD",

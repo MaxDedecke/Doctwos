@@ -70,6 +70,7 @@ from .model import (
 from .profile import BuildProfile
 from .names import canonical_identifier
 from core.evidence import source_evidence, variant_key
+from dbschema.entities import table_entities
 
 
 def _determine_source_format(
@@ -434,6 +435,10 @@ def _build_entities(
                 )
             )
 
+        for entity in _declared_table_entities(program.name, block):
+            if entity.qualified_name not in used_qnames:
+                add_entity(entity)
+
         for table in block.tables:
             table_qname = f"{program.name}.SQL-TABLE@{table.upper()}"
             if table_qname in used_qnames:
@@ -682,6 +687,20 @@ def _build_field_entities(
         )
 
     return entities
+
+
+def _declared_table_entities(owner: str, block: SqlBlock) -> list[Entity]:
+    """DCLGEN: `DECLARE … TABLE` als Tabelle mit Spalten unter dem Programm oder Copybook."""
+    table = block.declared_table
+    if table is None:
+        return []
+    return table_entities(
+        table,
+        qualified_name=f"{owner}.DB-TABLE@{table.qualified.upper()}",
+        parent_name=block.name,
+        parent_qualified_name=f"{owner}.{block.name}",
+        origin="dclgen",
+    )
 
 
 def _qualify(parent_qname: str | None, name: str) -> str:
@@ -1149,6 +1168,7 @@ def parse_copybook(
                     meta={"statement_type": sb.statement_type, "tables": sb.tables},
                 )
             )
+            entities.extend(_declared_table_entities(name, sb))
         for eb in exec_blocks:
             entities.append(
                 Entity(
@@ -1216,6 +1236,7 @@ def parse_copybook(
                     meta={"statement_type": sb.statement_type, "tables": sb.tables},
                 )
             )
+            entities.extend(_declared_table_entities(name, sb))
         for eb in exec_blocks:
             entities.append(
                 Entity(

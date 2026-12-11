@@ -28,6 +28,11 @@ from __future__ import annotations
 
 import re
 
+from dbschema.access import edges_for_uses
+from dbschema.ddl import declared_table
+from dbschema.dml import analyze, fetch_columns
+from dbschema.tokens import LineMap, tokenize
+
 from .embedded import EmbeddedBlock
 from .model import CobolProgram, DataItem, ParsedEdge, SqlBlock
 from .xref import build_index
@@ -91,6 +96,8 @@ def scan(
     sql_blocks: list[SqlBlock] = []
     edges: list[ParsedEdge] = []
     index = build_index(items) if items else {}
+    # Auswahlliste je Cursor, damit FETCH … INTO die Spalten den Hostvariablen zuordnen kann.
+    cursors: dict[str, list] = {}
 
     # O-138: `blocks` stammt aus embedded.mask() über die GESAMTE Datei - bei
     # mehreren/verschachtelten Programmen setzt parse.py `own_range` (aus den
@@ -125,6 +132,7 @@ def scan(
             include_name=include_name,
         )
         sql_blocks.append(sql_block)
+        edges.extend(_column_edges(program, block, sql_block, cursors))
 
         for var in host_variables:
             candidates = index.get(var.upper(), [])
@@ -170,6 +178,53 @@ def scan(
             )
 
     return sql_blocks, edges, errors
+
+
+def _statement_text(content: str) -> str:
+    """Text der Anweisung ohne `EXEC SQL` und `END-EXEC`, mit gleicher Länge, damit Zeilen stimmen."""
+    match = _LEADING_EXEC_RE.match(content)
+    body = " " * match.end() + content[match.end() :] if match else content
+    end = _END_EXEC_RE.search(body)
+    if end:
+        body = body[: end.start()] + " " * (len(body) - end.start())
+    return body
+
+
+def _column_edges(
+    program: CobolProgram, block: EmbeddedBlock, sql_block: SqlBlock, cursors: dict[str, list]
+) -> list[ParsedEdge]:
+    """Spalten, die der Block liest oder schreibt (`READS_COLUMN`/`WRITES_COLUMN`), und DCLGEN-Tabellen."""
+    if not _END_EXEC_RE.search(block.content):
+        return []  # Block ohne END-EXEC: der Rest der Datei ist kein SQL
+    text = _statement_text(block.content)
+    tokens = tokenize(text)
+    lines = LineMap(text, block.start_line, block.line_numbers)
+    kind = sql_block.statement_type
+    if kind == "OTHER" and len(tokens) >= 3 and tokens[0].upper == "DECLARE":
+        table = declared_table(tokens, lines)
+        if table is not None:
+            sql_block.statement_type = "DECLARE_TABLE"
+            sql_block.declared_table = table
+        return []
+    if kind == "FETCH":
+        items = cursors.get((sql_block.cursor_name or "").upper())
+        uses = fetch_columns(tokens, items) if items else []
+    elif kind in {"SELECT", "INSERT", "UPDATE", "DELETE", "MERGE", "DECLARE_CURSOR"}:
+        statement = analyze(tokens, kind)
+        uses = statement.uses
+        if kind == "DECLARE_CURSOR" and sql_block.cursor_name:
+            cursors[sql_block.cursor_name.upper()] = statement.select_items
+    else:
+        return []
+    qualified = f"{program.name}.{sql_block.name}"
+    return edges_for_uses(
+        uses,
+        kind,
+        source_qualified_name=qualified,
+        src_name=qualified,
+        line_of=lines.line,
+        meta={"program": program.name, "language": "sql", "host_language": "cobol"},
+    )
 
 
 def _clean_sql_text(content: str) -> str:

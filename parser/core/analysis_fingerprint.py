@@ -21,7 +21,7 @@ from typing import Mapping
 # Parserversion von COBOL und Copybook in core/registry.py, die der Git-Sync
 # in den Fingerprint übernimmt (bis 07.11.2026 stand dort ein eigener Wert
 # "cobol-structure-19", der diese Konstante nicht kannte).
-COBOL_PARSER_VERSION = "20"
+COBOL_PARSER_VERSION = "21"
 
 
 def grammar_fingerprint() -> str:

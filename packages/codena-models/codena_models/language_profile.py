@@ -86,6 +86,22 @@ ASSEMBLER = LanguageProfile(
     ),
 )
 
+# Database schema from DDL and DCLGEN (Auftrag 11.12.2026): tables and columns are data, a script holds statements.
+# Programs reach a table by name across repositories; the server matches name and schema when reading
+# (``backend/services/db_schema.py``), so column accesses stay name edges (``READS_COLUMN``/``WRITES_COLUMN``).
+SQL = LanguageProfile(
+    name="sql",
+    containers=frozenset({"sql_script"}),
+    routines=frozenset({"sql_statement"}),
+    data=frozenset({"db_table", "db_column"}),
+    control_edges=frozenset(),
+    include_edges=frozenset(),
+)
+
+# Column access of a statement and the mapping of program objects to tables and columns.
+COLUMN_ACCESS_EDGES = frozenset({"READS_COLUMN", "WRITES_COLUMN"})
+SCHEMA_MAPPING_EDGES = frozenset({"MAPS_TO_TABLE", "MAPS_TO_COLUMN", "REFERS_TO_TABLE"})
+
 # Use of values and types (reads, writes, dataset use, type use); the "data" kind of the drop view.
 DATA_EDGES = frozenset(
     {
@@ -97,13 +113,14 @@ DATA_EDGES = frozenset(
         "USES_TYPE",
         "INSTANTIATES",
         "USES_MAP",
+        *COLUMN_ACCESS_EDGES,
     }
 )
 
 # A unit only names another one (import statements); the weakest sign of a dependency between files.
 NAMING_EDGES = frozenset({"IMPORTS", "IMPORTS_MODULE"})
 
-PROFILES: tuple[LanguageProfile, ...] = (COBOL, JAVA, JCL, BMS, ASSEMBLER)
+PROFILES: tuple[LanguageProfile, ...] = (COBOL, JAVA, JCL, BMS, ASSEMBLER, SQL)
 
 CONTROL_EDGES = frozenset().union(*(profile.control_edges for profile in PROFILES))
 INCLUDE_EDGES = frozenset().union(*(profile.include_edges for profile in PROFILES))

@@ -99,7 +99,7 @@ STRUCTURE_PARSERS: dict[str, ParserEntry] = {
     "java": ParserEntry(
         parse=_parse_java,
         root_entity_types=("compilation_unit",),
-        parser_version="java-structure-18",
+        parser_version="java-structure-19",
         grammar_fingerprint=java_grammar_fingerprint,
     ),
     "maven": ParserEntry(
@@ -161,7 +161,7 @@ STRUCTURE_PARSERS: dict[str, ParserEntry] = {
     "sql": ParserEntry(
         parse=parse_sql_file,
         root_entity_types=("sql_script",),
-        parser_version="sql-structure-1",
+        parser_version="sql-structure-2",
     ),
     "asciidoc": ParserEntry(
         parse=parse_asciidoc_file,
