@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { topicDotClass } from './topicColors';
 import { api, API_URL } from '@/app/services/api';
 import { getEntityTypeLabel } from '@/lib/graphTaxonomy';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
@@ -49,19 +50,19 @@ const COLORS = ['indigo', 'emerald', 'amber', 'rose', 'violet', 'sky', 'orange']
 
 type Color = typeof COLORS[number];
 
-const COLOR_MAP: Record<Color, { dot: string; lightBg: string; darkBg: string }> = {
-  indigo:  { dot: 'bg-ds-indigo-500',  lightBg: 'bg-ds-indigo-100 text-ds-indigo-700',  darkBg: 'bg-ds-indigo-900/40 text-ds-indigo-300'  },
-  emerald: { dot: 'bg-ds-emerald-500', lightBg: 'bg-ds-emerald-100 text-ds-emerald-700', darkBg: 'bg-ds-emerald-900/40 text-ds-emerald-300' },
-  amber:   { dot: 'bg-ds-amber-500',   lightBg: 'bg-ds-amber-100 text-ds-amber-700',    darkBg: 'bg-ds-amber-900/40 text-ds-amber-300'    },
-  rose:    { dot: 'bg-ds-rose-500',    lightBg: 'bg-ds-rose-100 text-ds-rose-700',      darkBg: 'bg-ds-rose-900/40 text-ds-rose-300'      },
-  violet:  { dot: 'bg-ds-violet-500',  lightBg: 'bg-ds-violet-100 text-ds-violet-700',  darkBg: 'bg-ds-violet-900/40 text-ds-violet-300'  },
-  sky:     { dot: 'bg-ds-sky-500',     lightBg: 'bg-ds-sky-100 text-ds-sky-700',        darkBg: 'bg-ds-sky-900/40 text-ds-sky-300'        },
-  orange:  { dot: 'bg-ds-orange-500',  lightBg: 'bg-ds-orange-100 text-ds-orange-700',  darkBg: 'bg-ds-orange-900/40 text-ds-orange-300'  },
+const COLOR_MAP: Record<Color, { lightBg: string; darkBg: string }> = {
+  indigo:  { lightBg: 'bg-ds-indigo-100 text-ds-indigo-700',  darkBg: 'bg-ds-indigo-900/40 text-ds-indigo-300'  },
+  emerald: { lightBg: 'bg-ds-emerald-100 text-ds-emerald-700', darkBg: 'bg-ds-emerald-900/40 text-ds-emerald-300' },
+  amber:   { lightBg: 'bg-ds-amber-100 text-ds-amber-700',    darkBg: 'bg-ds-amber-900/40 text-ds-amber-300'    },
+  rose:    { lightBg: 'bg-ds-rose-100 text-ds-rose-700',      darkBg: 'bg-ds-rose-900/40 text-ds-rose-300'      },
+  violet:  { lightBg: 'bg-ds-violet-100 text-ds-violet-700',  darkBg: 'bg-ds-violet-900/40 text-ds-violet-300'  },
+  sky:     { lightBg: 'bg-ds-sky-100 text-ds-sky-700',        darkBg: 'bg-ds-sky-900/40 text-ds-sky-300'        },
+  orange:  { lightBg: 'bg-ds-orange-100 text-ds-orange-700',  darkBg: 'bg-ds-orange-900/40 text-ds-orange-300'  },
 };
 
 function getColor(color: string, isDark: boolean) {
   const c = COLOR_MAP[color as Color] ?? COLOR_MAP.indigo;
-  return { dot: c.dot, badge: isDark ? c.darkBg : c.lightBg };
+  return { dot: topicDotClass(color), badge: isDark ? c.darkBg : c.lightBg };
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -346,7 +347,7 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
                         onClick={() => setNewColor(c)}
                         className={cn(
                           'w-4 h-4 rounded-full transition-all',
-                          COLOR_MAP[c].dot,
+                          topicDotClass(c),
                           newColor === c ? 'ring-2 ring-offset-1 ring-ds-zinc-400 scale-125' : 'opacity-60 hover:opacity-100',
                         )}
                       />
@@ -418,7 +419,7 @@ export function TopicsPanel({ theme, projectId }: TopicsPanelProps) {
                         onClick={() => setEditColor(c)}
                         className={cn(
                           'w-4 h-4 rounded-full transition-all',
-                          COLOR_MAP[c].dot,
+                          topicDotClass(c),
                           editColor === c ? 'ring-2 ring-offset-1 ring-ds-zinc-400 scale-125' : 'opacity-60 hover:opacity-100',
                         )}
                       />
