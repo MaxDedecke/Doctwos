@@ -257,7 +257,9 @@ def test_create_knowledge_link_at_a_line_of_each_section(client, db_session, two
     link_id = res.json()["id"]
     try:
         assert res.json()["source_a"]["line"] == 2
-        listed = next(link for link in client.get("/knowledge-links").json() if link["id"] == link_id)
+        listed = next(
+            link for link in client.get("/knowledge-links").json() if link["id"] == link_id
+        )
         assert listed["source_a"]["doc_location"]["start_line"] == 2
         assert listed["source_a"]["doc_location"]["end_line"] == 2
         assert listed["source_b"]["line"] is None

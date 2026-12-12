@@ -88,9 +88,7 @@ def test_column_access_names_role_and_host_variable():
         ("CUSTOMER", "UPDATED", "write", "set", []),
         ("CUSTOMER", "CUST_ID", "read", "where", []),
     ]
-    assert _uses(
-        "INSERT INTO ORDERS (ORDER_ID, AMOUNT) VALUES (:O-ID, :AMT)", "INSERT"
-    ) == [
+    assert _uses("INSERT INTO ORDERS (ORDER_ID, AMOUNT) VALUES (:O-ID, :AMT)", "INSERT") == [
         ("ORDERS", "ORDER_ID", "write", "insert", ["O-ID"]),
         ("ORDERS", "AMOUNT", "write", "insert", ["AMT"]),
     ]

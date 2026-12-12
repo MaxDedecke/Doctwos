@@ -61,13 +61,18 @@ def test_controlm_xml_jobs_with_schedule_conditions_and_jcl_member():
     assert pay010.meta["on_failure"][0]["action"] == "mail"
     assert jobs["PAYCLEAN"].meta["script"] == "/opt/pay/bin/cleanup.sh"
 
-    after = {(edge.src_name.rsplit(":", 1)[-1], edge.dst_name): edge for edge in _edges(result, "SCHEDULED_AFTER")}
+    after = {
+        (edge.src_name.rsplit(":", 1)[-1], edge.dst_name): edge
+        for edge in _edges(result, "SCHEDULED_AFTER")
+    }
     # PAY020 wartet auf die Bedingung, die PAY010 setzt: innerhalb der Datei aufgelöst.
     pay020 = after[("PAY020", "PAY010")]
     assert pay020.resolution == "resolved" and pay020.meta["via"] == "condition"
     assert pay020.meta["condition"] == "PAY010-ENDED-OK" and pay020.src_start_line == 17
     waits = {edge.dst_name: edge for edge in _edges(result, "WAITS_FOR")}
-    assert waits["ACCT900-ENDED-OK"].resolution == "unresolved"  # Erzeuger liegt in einem anderen Export
+    assert (
+        waits["ACCT900-ENDED-OK"].resolution == "unresolved"
+    )  # Erzeuger liegt in einem anderen Export
     submits = {edge.dst_name: edge.meta for edge in _edges(result, "SUBMITS")}
     assert submits["PAY010"]["target_kind"] == "jcl"
     assert submits["CLEANUP.SH"]["target_kind"] == "script"
@@ -104,7 +109,10 @@ def test_controlm_json_events_and_flow_sequence():
     jobs = {job.name: job for job in _by_type(result, "sched_job")}
     assert jobs["Extract"].start_line == 6 and jobs["Extract"].end_line == 11
     assert jobs["Extract"].meta["member"] == "PAY010"
-    after = {(edge.src_name.rsplit(":", 1)[-1], edge.dst_name): edge for edge in _edges(result, "SCHEDULED_AFTER")}
+    after = {
+        (edge.src_name.rsplit(":", 1)[-1], edge.dst_name): edge
+        for edge in _edges(result, "SCHEDULED_AFTER")
+    }
     assert after[("Load", "EXTRACT")].resolution == "resolved"
     assert after[("Report", "LOAD")].meta["via"] == "flow"
 
@@ -140,19 +148,32 @@ def test_iws_composer_streams_jobs_follows_and_definitions():
     assert flow.name == "PAYROLL_DAILY" and flow.meta["description"] == "Gehaltslauf"
     assert flow.meta["schedule"]["run_cycles"] == ['RUNCYCLE WORK "FREQ=DAILY;INTERVAL=1"']
     assert flow.meta["schedule"]["at"] == "0200"
-    jobs = {(job.name, job.meta.get("definition", False)): job for job in _by_type(result, "sched_job")}
+    jobs = {
+        (job.name, job.meta.get("definition", False)): job for job in _by_type(result, "sched_job")
+    }
     assert jobs[("PAYEXTR", False)].meta["schedule"] == {"at": "0230"}
     assert jobs[("PAYLOAD", False)].meta["alias"] == "LOAD"
     definition = jobs[("PAYEXTR", True)]
-    assert definition.meta["script"] == "/opt/pay/extract.sh" and definition.meta["run_as"] == "payuser"
+    assert (
+        definition.meta["script"] == "/opt/pay/extract.sh"
+        and definition.meta["run_as"] == "payuser"
+    )
 
-    after = {(edge.src_name.rsplit(":", 1)[-1], edge.dst_name): edge for edge in _edges(result, "SCHEDULED_AFTER")}
-    assert after[("LOAD", "PAYEXTR")].resolution == "resolved" and after[("LOAD", "PAYEXTR")].src_start_line == 12
+    after = {
+        (edge.src_name.rsplit(":", 1)[-1], edge.dst_name): edge
+        for edge in _edges(result, "SCHEDULED_AFTER")
+    }
+    assert (
+        after[("LOAD", "PAYEXTR")].resolution == "resolved"
+        and after[("LOAD", "PAYEXTR")].src_start_line == 12
+    )
     assert after[("PAYRPT", "LOAD")].resolution == "resolved"
     external = after[("PAYRPT", "BILLING.BILLEND")]
     assert external.resolution == "unresolved" and external.meta["modifier"] == "previous"
     stream = after[("PAYROLL_DAILY", "ACCOUNTS_DAILY")]
-    assert stream.meta["predecessor_flow"] == "ACCOUNTS_DAILY" and "predecessor_job" not in stream.meta
+    assert (
+        stream.meta["predecessor_flow"] == "ACCOUNTS_DAILY" and "predecessor_job" not in stream.meta
+    )
 
 
 ZOS_LOADER = """/* Application PAYROLL */
@@ -179,10 +200,16 @@ def test_iws_zos_batch_loader_operations_and_dependencies():
     }
     jobs = {job.name: job for job in _by_type(result, "sched_job")}
     assert jobs["PAY020"].meta["operation"] == "20" and jobs["PAY020"].meta["member"] == "PAY020"
-    after = {(edge.src_name.rsplit(":", 1)[-1], edge.dst_name): edge for edge in _edges(result, "SCHEDULED_AFTER")}
+    after = {
+        (edge.src_name.rsplit(":", 1)[-1], edge.dst_name): edge
+        for edge in _edges(result, "SCHEDULED_AFTER")
+    }
     assert after[("PAY020", "PAYROLL.10")].resolution == "resolved"
     external = after[("PAY020", "ACCOUNTS.90")]
-    assert external.meta["predecessor_flow"] == "ACCOUNTS" and external.meta["predecessor_operation"] == "90"
+    assert (
+        external.meta["predecessor_flow"] == "ACCOUNTS"
+        and external.meta["predecessor_operation"] == "90"
+    )
     assert {edge.dst_name for edge in _edges(result, "SUBMITS")} == {"PAY010", "PAY020"}
 
 
@@ -223,10 +250,15 @@ def test_automic_workflow_tasks_predecessors_jobs_and_schedule():
     result = parse_scheduler_file(AUTOMIC, "automic/export.xml")
     flows = {flow.name: flow for flow in _by_type(result, "sched_flow")}
     assert flows["JOBP.PAYROLL"].meta["description"] == "Gehaltslauf"
-    jobs = {(job.name, job.meta.get("definition", False)): job for job in _by_type(result, "sched_job")}
+    jobs = {
+        (job.name, job.meta.get("definition", False)): job for job in _by_type(result, "sched_job")
+    }
     assert (("JOBS.PAY010", False) in jobs) and (("START", False) not in jobs)
     assert jobs[("JOBS.PAY020", True)].meta["host"] == "LNXPAY01"
-    after = [(edge.src_name.rsplit(":", 1)[-1], edge.dst_name, edge.resolution) for edge in _edges(result, "SCHEDULED_AFTER")]
+    after = [
+        (edge.src_name.rsplit(":", 1)[-1], edge.dst_name, edge.resolution)
+        for edge in _edges(result, "SCHEDULED_AFTER")
+    ]
     assert after == [("JOBS.PAY020", "JOBS.PAY010", "resolved")]
     [start] = _edges(result, "STARTS")
     assert start.dst_name == "JOBP.PAYROLL" and start.resolution == "resolved"
@@ -299,10 +331,15 @@ def test_ca7_listing_jobs_members_triggers_and_requirements():
     assert closefil.meta["library"] == "&CARDDEMOPRODJCL"
     assert closefil.meta["schedule"] == {"not_before": "03237 0000"}
     posttran = jobs["POSTTRAN"]
-    assert posttran.meta["member"] == "POSTTRN1" and posttran.meta["requires_datasets"] == ["PROD.DALY.TRANS"]
+    assert posttran.meta["member"] == "POSTTRN1" and posttran.meta["requires_datasets"] == [
+        "PROD.DALY.TRANS"
+    ]
     assert posttran.meta["schedule"]["schedule_ids"] == ["030"]
     assert jobs["AUDIT"].start_line == 34  # nur als ausgelöster Job gelistet
-    after = {(edge.src_name.rsplit(":", 1)[-1], edge.dst_name): edge for edge in _edges(result, "SCHEDULED_AFTER")}
+    after = {
+        (edge.src_name.rsplit(":", 1)[-1], edge.dst_name): edge
+        for edge in _edges(result, "SCHEDULED_AFTER")
+    }
     assert after[("POSTTRAN", "CLOSEFIL")].meta["via"] == "trigger"
     assert after[("POSTTRAN", "CLOSEFIL")].resolution == "resolved"
     assert after[("REPORT", "POSTTRAN")].meta["schid"] == "030"

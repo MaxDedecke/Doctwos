@@ -60,7 +60,11 @@ def _workflow(node: Node) -> Flow:
             by_number[task.attrs["Lnr"]] = task
     for task in _tasks(node):
         name = _task_name(task)
-        if not name or name.upper() in _PLACEHOLDERS or (task.attrs.get("OType") or "").upper() in _PLACEHOLDERS:
+        if (
+            not name
+            or name.upper() in _PLACEHOLDERS
+            or (task.attrs.get("OType") or "").upper() in _PLACEHOLDERS
+        ):
             continue
         alias = task.attrs.get("Alias") or None
         job = Job(
@@ -68,8 +72,17 @@ def _workflow(node: Node) -> Flow:
             line=task.line,
             end_line=task.end_line,
             alias=alias if alias and alias != name else None,
-            meta={k: v for k, v in {"job_type": task.attrs.get("OType"), "host": task.attrs.get("HostDst")}.items() if v},
-            schedule={k: v for k, v in {**_times(task), "calendars": _calendars(task)}.items() if v},
+            meta={
+                k: v
+                for k, v in {
+                    "job_type": task.attrs.get("OType"),
+                    "host": task.attrs.get("HostDst"),
+                }.items()
+                if v
+            },
+            schedule={
+                k: v for k, v in {**_times(task), "calendars": _calendars(task)}.items() if v
+            },
         )
         for pre in task.walk():
             if pre.tag != "pre":
@@ -83,7 +96,13 @@ def _workflow(node: Node) -> Flow:
                 Dependency(
                     line=pre.line,
                     job=other_alias if other_alias and other_alias != other_name else other_name,
-                    meta={k: v for k, v in {"state": pre.attrs.get("PreTaskState") or pre.attrs.get("State")}.items() if v},
+                    meta={
+                        k: v
+                        for k, v in {
+                            "state": pre.attrs.get("PreTaskState") or pre.attrs.get("State")
+                        }.items()
+                        if v
+                    },
                 )
             )
         flow.jobs.append(job)
@@ -92,7 +111,13 @@ def _workflow(node: Node) -> Flow:
 
 def _job_definition(node: Node) -> Job:
     name = node.attrs.get("name") or f"JOBS@{node.line}"
-    job = Job(name=name, line=node.line, end_line=node.end_line, definition=True, meta={"job_type": node.tag})
+    job = Job(
+        name=name,
+        line=node.line,
+        end_line=node.end_line,
+        definition=True,
+        meta={"job_type": node.tag},
+    )
     title = _title(node)
     if title:
         job.meta["description"] = title

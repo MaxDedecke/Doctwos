@@ -54,7 +54,11 @@ def _literal(values: dict, key: str, constants: dict[str, str]) -> tuple[str | N
 
 def _constants(result) -> dict[str, str]:
     """`static final String`-Felder der Datei, erreichbar als `NAME` und `Klasse.NAME`."""
-    classes = {e.qualified_name: e.name for e in result.entities if e.type in {"class", "interface", "record", "enum"}}
+    classes = {
+        e.qualified_name: e.name
+        for e in result.entities
+        if e.type in {"class", "interface", "record", "enum"}
+    }
     values: dict[str, str] = {}
     for entity in result.entities:
         value = (entity.meta or {}).get("constant_value") if entity.type == "field" else None

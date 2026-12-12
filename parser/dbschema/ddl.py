@@ -191,7 +191,9 @@ def parse_ddl(text: str, first_line: int = 1, line_numbers: list[int] | None = N
 def _current_schema(statement: list[Token], schema: str | None) -> str | None:
     words = [t.text.upper() for t in statement if t.kind == "word"]
     if "SCHEMA" in words or "SQLID" in words:
-        value = next((t for t in reversed(statement) if t.kind in {"string", "quoted", "word"}), None)
+        value = next(
+            (t for t in reversed(statement) if t.kind in {"string", "quoted", "word"}), None
+        )
         if value is not None and value.text.upper() not in {"SCHEMA", "SQLID", "CURRENT", "USER"}:
             return value.text.strip()
     return schema
@@ -303,9 +305,7 @@ def _create(
         while _word(_at(statement, look), "TYPE", "VIEW", "TABLE", "TABLESPACE"):
             look += 1
         parts, _after = read_name(statement, _skip_if_not_exists(statement, look))
-        result.others.append(
-            OtherObject(kind.lower(), ".".join(parts) or kind.lower(), start, end)
-        )
+        result.others.append(OtherObject(kind.lower(), ".".join(parts) or kind.lower(), start, end))
         return True
     return False
 
@@ -455,9 +455,7 @@ def _table_constraint(
         )
         for column in table.columns:
             if len(names) == 1 and column.name.upper() == names[0].upper():
-                column.references = (
-                    f"{qualified}({ref_columns[0]})" if ref_columns else qualified
-                )
+                column.references = f"{qualified}({ref_columns[0]})" if ref_columns else qualified
 
 
 def _column(
@@ -517,9 +515,7 @@ def _column(
                 ref_columns, after = _name_list(element, after)
                 target_name, target_schema = _split(target, schema)
                 qualified = f"{target_schema}.{target_name}" if target_schema else target_name
-                column.references = (
-                    f"{qualified}({ref_columns[0]})" if ref_columns else qualified
-                )
+                column.references = f"{qualified}({ref_columns[0]})" if ref_columns else qualified
             index = max(after, index + 1)
             continue
         if token.text == "(":
@@ -546,9 +542,7 @@ def _default_value(element: list[Token], index: int) -> tuple[str | None, int]:
     return None, 0
 
 
-def _alter(
-    statement: list[Token], lines: LineMap, schema: str | None, result: DdlResult
-) -> bool:
+def _alter(statement: list[Token], lines: LineMap, schema: str | None, result: DdlResult) -> bool:
     parts, after = read_name(statement, 2)
     table = _find_table(result, parts, schema) if parts else None
     if table is None:

@@ -26,7 +26,9 @@ def _entity(project_id, kind, name, qname, path, start, end=None, parent=None, m
 
 def _schema(db, project_id):
     """PROD.CUSTOMER aus DDL (Repository „schema“) und dieselbe Tabelle aus einem DCLGEN-Member."""
-    script = _entity(project_id, "sql_script", "customer.sql", "db/customer.sql", "db/customer.sql", 1, 9)
+    script = _entity(
+        project_id, "sql_script", "customer.sql", "db/customer.sql", "db/customer.sql", 1, 9
+    )
     db.add(script)
     db.flush()
     table = _entity(
@@ -91,7 +93,12 @@ def _schema(db, project_id):
         "copy/DCLCUST.cpy",
         2,
         6,
-        meta={"origin": "dclgen", "schema": "PROD", "sql_name": "PROD.CUSTOMER", "table": "CUSTOMER"},
+        meta={
+            "origin": "dclgen",
+            "schema": "PROD",
+            "sql_name": "PROD.CUSTOMER",
+            "table": "CUSTOMER",
+        },
     )
     db.add_all([*columns.values(), orders, dclgen])
     db.flush()
@@ -116,16 +123,44 @@ def _cobol(db, project_id):
     db.add(program)
     db.flush()
     paragraph = _entity(
-        project_id, "paragraph", "2000-BOOK", "CUSTUPD.2000-BOOK", "src/CUSTUPD.cbl", 20, 30, program
+        project_id,
+        "paragraph",
+        "2000-BOOK",
+        "CUSTUPD.2000-BOOK",
+        "src/CUSTUPD.cbl",
+        20,
+        30,
+        program,
     )
     update = _entity(
-        project_id, "sql_block", "SQL-BLOCK@22", "CUSTUPD.SQL-BLOCK@22", "src/CUSTUPD.cbl", 22, 25, program
+        project_id,
+        "sql_block",
+        "SQL-BLOCK@22",
+        "CUSTUPD.SQL-BLOCK@22",
+        "src/CUSTUPD.cbl",
+        22,
+        25,
+        program,
     )
     select = _entity(
-        project_id, "sql_block", "SQL-BLOCK@26", "CUSTUPD.SQL-BLOCK@26", "src/CUSTUPD.cbl", 26, 29, program
+        project_id,
+        "sql_block",
+        "SQL-BLOCK@26",
+        "CUSTUPD.SQL-BLOCK@26",
+        "src/CUSTUPD.cbl",
+        26,
+        29,
+        program,
     )
     ref = _entity(
-        project_id, "sql_table", "CUSTOMER", "CUSTUPD.SQL-TABLE@CUSTOMER", "src/CUSTUPD.cbl", 22, 25, program
+        project_id,
+        "sql_table",
+        "CUSTOMER",
+        "CUSTUPD.SQL-TABLE@CUSTOMER",
+        "src/CUSTUPD.cbl",
+        22,
+        25,
+        program,
     )
     field = _entity(
         project_id, "data_item", "WS-BAL", "CUSTUPD.WS-BAL", "src/CUSTUPD.cbl", 8, 8, program
@@ -185,7 +220,12 @@ def _cobol(db, project_id):
                 update,
                 "CUSTOMER.CUST_ID",
                 24,
-                {"table": "CUSTOMER", "column": "CUST_ID", "operation": "UPDATE", "operand_role": "where"},
+                {
+                    "table": "CUSTOMER",
+                    "column": "CUST_ID",
+                    "operation": "UPDATE",
+                    "operand_role": "where",
+                },
             ),
             # SELECT STATUS … FROM CUSTOMER, ORDERS: nur CUSTOMER hat STATUS, also gehört die Spalte dorthin.
             column_edge(
@@ -290,7 +330,8 @@ def _java(db, project_id):
 
 
 def test_column_lineage_names_cobol_writer_with_paragraph_and_host_variable(
-    db_session, mcp_project_context
+    db_session,
+    mcp_project_context,  # noqa: F811
 ):
     user, _outsider, project_id, _foreign = mcp_project_context
     _table, columns, _dclgen = _schema(db_session, project_id)
@@ -323,7 +364,8 @@ def test_column_lineage_names_cobol_writer_with_paragraph_and_host_variable(
 
 
 def test_table_usage_merges_ddl_and_dclgen_and_lists_programs_and_jpa(
-    db_session, mcp_project_context
+    db_session,
+    mcp_project_context,  # noqa: F811
 ):
     user, _outsider, project_id, _foreign = mcp_project_context
     table, _columns, dclgen = _schema(db_session, project_id)
@@ -342,7 +384,7 @@ def test_table_usage_merges_ddl_and_dclgen_and_lists_programs_and_jpa(
     assert prefer_schema([dclgen, table], asked=True) == [table]
 
 
-def test_unit_tables_for_a_program_and_a_jpa_class(db_session, mcp_project_context):
+def test_unit_tables_for_a_program_and_a_jpa_class(db_session, mcp_project_context):  # noqa: F811
     user, _outsider, project_id, _foreign = mcp_project_context
     _schema(db_session, project_id)
     program, _field = _cobol(db_session, project_id)
@@ -363,7 +405,9 @@ def test_unit_tables_for_a_program_and_a_jpa_class(db_session, mcp_project_conte
 
 
 def test_answer_context_answers_who_writes_a_column_in_one_call(
-    db_session, mcp_project_context, monkeypatch
+    db_session,
+    mcp_project_context,  # noqa: F811
+    monkeypatch,
 ):
     _use_test_session(monkeypatch, db_session)
     user, _outsider, project_id, _foreign = mcp_project_context
@@ -385,7 +429,9 @@ def test_answer_context_answers_who_writes_a_column_in_one_call(
 
 
 def test_answer_context_shows_which_columns_fill_a_cobol_field(
-    db_session, mcp_project_context, monkeypatch
+    db_session,
+    mcp_project_context,  # noqa: F811
+    monkeypatch,
 ):
     _use_test_session(monkeypatch, db_session)
     user, _outsider, project_id, _foreign = mcp_project_context

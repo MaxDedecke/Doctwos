@@ -185,7 +185,9 @@ def create_manual_link(
             raise HTTPException(status_code=409, detail="This link already exists")
 
     if link is None:
-        link = EntityDocLink(project_id=project_id, entity_id=entity.id, chunk_id=chunk.id if chunk else None)
+        link = EntityDocLink(
+            project_id=project_id, entity_id=entity.id, chunk_id=chunk.id if chunk else None
+        )
         db.add(link)
     link.doc_title = body.doc_title
     link.doc_url = body.doc_url

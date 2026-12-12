@@ -17,7 +17,15 @@ import re
 from .model import Dependency, Export, Flow, Job
 from .xmltree import Node, parse_xml
 
-_FOLDERS = {"FOLDER", "SMART_FOLDER", "SCHED_TABLE", "SMART_TABLE", "TABLE", "SCHED_GROUP", "SUB_FOLDER"}
+_FOLDERS = {
+    "FOLDER",
+    "SMART_FOLDER",
+    "SCHED_TABLE",
+    "SMART_TABLE",
+    "TABLE",
+    "SCHED_GROUP",
+    "SUB_FOLDER",
+}
 _FOLDER_NAMES = ("FOLDER_NAME", "TABLE_NAME", "GROUP_NAME", "JOBNAME")
 _SCHEDULE = {
     "TIMEFROM": "from_time",
@@ -82,13 +90,17 @@ def _job(node: Node) -> Job:
     member, library = attrs.get("MEMNAME"), attrs.get("MEMLIB")
     task = (attrs.get("TASKTYPE") or "").lower()
     if member and task not in {"command", "dummy"}:
-        if attrs.get("NODEID") or (library and ("/" in library or "\\" in library or ":" in library)):
+        if attrs.get("NODEID") or (
+            library and ("/" in library or "\\" in library or ":" in library)
+        ):
             separator = "\\" if library and "\\" in library else "/"
             folder = library.rstrip("/\\") if library else ""
             meta["script"] = f"{folder}{separator}{member}" if folder else member
         else:
             meta.update({"member": member, "library": library})
-    job = Job(name=name, line=node.line, end_line=node.end_line, meta=meta, schedule=_schedule(attrs))
+    job = Job(
+        name=name, line=node.line, end_line=node.end_line, meta=meta, schedule=_schedule(attrs)
+    )
     calendars = _rule_calendars(node)
     if calendars:
         job.schedule["rule_calendars"] = calendars
@@ -103,7 +115,11 @@ def _job(node: Node) -> Job:
             )
         elif child.tag == "OUTCOND" and child.attrs.get("NAME"):
             job.sets.append(
-                (child.attrs["NAME"], child.line, {"sign": _sign(child.attrs.get("SIGN")), "when": "ok"})
+                (
+                    child.attrs["NAME"],
+                    child.line,
+                    {"sign": _sign(child.attrs.get("SIGN")), "when": "ok"},
+                )
             )
         elif child.tag == "ON":
             job.on_failure.extend(_reaction(child, job))
@@ -118,9 +134,15 @@ def _reaction(node: Node, job: Job) -> list[dict]:
         attrs = action.attrs
         if action.tag == "DOCOND" and attrs.get("NAME"):
             job.sets.append(
-                (attrs["NAME"], action.line, {"sign": _sign(attrs.get("SIGN")), "when": code or "on"})
+                (
+                    attrs["NAME"],
+                    action.line,
+                    {"sign": _sign(attrs.get("SIGN")), "when": code or "on"},
+                )
             )
-            actions.append({"code": code, "action": "condition", "name": attrs["NAME"], "line": action.line})
+            actions.append(
+                {"code": code, "action": "condition", "name": attrs["NAME"], "line": action.line}
+            )
         elif action.tag == "DOFORCEJOB":
             actions.append(
                 {
@@ -133,7 +155,9 @@ def _reaction(node: Node, job: Job) -> list[dict]:
             )
         elif action.tag.startswith("DO"):
             label = attrs.get("ACTION") or attrs.get("DEST") or attrs.get("NAME")
-            actions.append({"code": code, "action": action.tag[2:].lower(), "name": label, "line": action.line})
+            actions.append(
+                {"code": code, "action": action.tag[2:].lower(), "name": label, "line": action.line}
+            )
     return actions
 
 
@@ -141,7 +165,9 @@ def _folders(node: Node, flows: list[Flow], outer: dict) -> None:
     for child in node.children:
         if child.tag in _FOLDERS:
             attrs = child.attrs
-            name = next((attrs[key] for key in _FOLDER_NAMES if attrs.get(key)), f"FOLDER@{child.line}")
+            name = next(
+                (attrs[key] for key in _FOLDER_NAMES if attrs.get(key)), f"FOLDER@{child.line}"
+            )
             flow = Flow(
                 name=name,
                 line=child.line,
@@ -160,7 +186,9 @@ def _folders(node: Node, flows: list[Flow], outer: dict) -> None:
                 schedule=_schedule(attrs),
             )
             calendars = [
-                c.attrs["NAME"] for c in child.all("RULE_BASED_CALENDAR", "RULE_BASED_CALENDARS") if c.attrs.get("NAME")
+                c.attrs["NAME"]
+                for c in child.all("RULE_BASED_CALENDAR", "RULE_BASED_CALENDARS")
+                if c.attrs.get("NAME")
             ]
             if calendars:
                 flow.schedule["rule_calendars"] = calendars
@@ -168,7 +196,9 @@ def _folders(node: Node, flows: list[Flow], outer: dict) -> None:
             for incond in child.all("INCOND"):
                 if incond.attrs.get("NAME"):
                     for job in flow.jobs:
-                        job.waits_for.append((incond.attrs["NAME"], incond.line, {"from": "folder"}))
+                        job.waits_for.append(
+                            (incond.attrs["NAME"], incond.line, {"from": "folder"})
+                        )
             flows.append(flow)
             _folders(child, flows, {"datacenter": flow.meta.get("datacenter"), "folder": name})
 
@@ -260,7 +290,9 @@ def _json_when(value: dict) -> dict:
     when = {target: value[key] for key, target in keys.items() if value.get(key)}
     calendars = value.get("RuleBasedCalendars")
     if isinstance(calendars, dict):
-        names = calendars.get("Included") or [key for key in calendars if key not in {"Included", "Excluded", "Relationship"}]
+        names = calendars.get("Included") or [
+            key for key in calendars if key not in {"Included", "Excluded", "Relationship"}
+        ]
         if names:
             when["rule_calendars"] = names
     for key in ("WeekDaysCalendar", "MonthDaysCalendar", "Calendar"):
@@ -320,7 +352,9 @@ def parse_controlm_json(source: str) -> Export:
         for sequence, line in sequences:
             for before, after in zip(sequence, sequence[1:]):
                 if after in by_name:
-                    by_name[after].after.append(Dependency(line=line, job=before, meta={"via": "flow"}))
+                    by_name[after].after.append(
+                        Dependency(line=line, job=before, meta={"via": "flow"})
+                    )
 
     def job(name: str, value: dict, kind: str) -> Job:
         line, end = locate(name)
@@ -343,7 +377,9 @@ def parse_controlm_json(source: str) -> Export:
             meta.update({"member": member, "library": library})
         elif value.get("FileName"):
             path = value.get("FilePath") or ""
-            meta["script"] = f"{path.rstrip('/')}/{value['FileName']}" if path else value["FileName"]
+            meta["script"] = (
+                f"{path.rstrip('/')}/{value['FileName']}" if path else value["FileName"]
+            )
         result = Job(name=value.get("JobName") or name, line=line, end_line=end, meta=meta)
         if result.name != name:
             result.alias = name
@@ -372,15 +408,26 @@ def parse_controlm_json(source: str) -> Export:
                 for action_key, action in item.items():
                     if isinstance(action, dict) and action.get("Type"):
                         result.on_failure.append(
-                            {"code": status, "action": str(action["Type"]), "name": action_key, "line": if_line}
+                            {
+                                "code": status,
+                                "action": str(action["Type"]),
+                                "name": action_key,
+                                "line": if_line,
+                            }
                         )
                         if action["Type"] in {"Event:Add", "AddEvents"}:
                             for event in _events(action) or [action.get("Event")]:
                                 if event:
-                                    result.sets.append((event, if_line, {"sign": "+", "when": status}))
+                                    result.sets.append(
+                                        (event, if_line, {"sign": "+", "when": status})
+                                    )
         return result
 
     for key, value in data.items() if isinstance(data, dict) else []:
-        if isinstance(value, dict) and str(value.get("Type") or "") in {"Folder", "SimpleFolder", "SubFolder"}:
+        if isinstance(value, dict) and str(value.get("Type") or "") in {
+            "Folder",
+            "SimpleFolder",
+            "SubFolder",
+        }:
             folder(key, value, None)
     return export

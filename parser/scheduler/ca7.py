@@ -97,7 +97,13 @@ def parse_ca7_listing(source: str, path: str = "") -> Export:
                     triggered = job(ref.group(1), number)
                     triggered.meta["listed_only"] = "trigger"
                 meta = {"via": "trigger"}
-                meta.update({k.lower(): v for k, v in params.items() if k in {"SCHID", "QTM", "LEADTM"} and v})
+                meta.update(
+                    {
+                        k.lower(): v
+                        for k, v in params.items()
+                        if k in {"SCHID", "QTM", "LEADTM"} and v
+                    }
+                )
                 triggered.after.append(Dependency(line=number, job=current.name, meta=meta))
                 if params.get("SCHID"):
                     ids = triggered.schedule.setdefault("schedule_ids", [])
@@ -106,14 +112,21 @@ def parse_ca7_listing(source: str, path: str = "") -> Export:
         elif section.startswith(_PREDECESSOR_SECTIONS):
             ref = _JOB_REF.search(stripped)
             if ref and ref.group(1).upper() != current.name.upper():
-                current.after.append(Dependency(line=number, job=ref.group(1), meta={"via": "requirement"}))
+                current.after.append(
+                    Dependency(line=number, job=ref.group(1), meta={"via": "requirement"})
+                )
             dsn = _DSN.search(stripped)
             if dsn:
                 datasets = current.meta.setdefault("requires_datasets", [])
                 if dsn.group(1) not in datasets:
                     datasets.append(dsn.group(1))
     name = next(iter(systems)) if len(systems) == 1 else PurePosixPath(path).stem or "CA7"
-    flow = Flow(name=name, line=1, end_line=max(1, len(lines)), meta={"note": "CA-7 ohne Ordner: Ablauf = System"})
+    flow = Flow(
+        name=name,
+        line=1,
+        end_line=max(1, len(lines)),
+        meta={"note": "CA-7 ohne Ordner: Ablauf = System"},
+    )
     for key in order:
         item = jobs[key]
         seen: set[tuple] = set()

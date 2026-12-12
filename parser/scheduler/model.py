@@ -120,7 +120,11 @@ def to_result(export: Export, source: str, path: str) -> ParseResult:
                 resolution="resolved",
                 src_start_line=child.start_line,
                 src_end_line=child.end_line,
-                meta={**base, "target_qualified_name": child.qualified_name, "target_entity_type": child.type},
+                meta={
+                    **base,
+                    "target_qualified_name": child.qualified_name,
+                    "target_entity_type": child.type,
+                },
             )
         )
 
@@ -151,7 +155,9 @@ def to_result(export: Export, source: str, path: str) -> ParseResult:
                     "definition": job.definition or None,
                     "schedule": _clean(job.schedule),
                     "waits_for": sorted({_upper(name) for name, _, _ in job.waits_for}),
-                    "sets": sorted({_upper(name) for name, _, meta in job.sets if meta.get("sign") != "-"}),
+                    "sets": sorted(
+                        {_upper(name) for name, _, meta in job.sets if meta.get("sign") != "-"}
+                    ),
                     "on_failure": job.on_failure,
                     "refs": sorted(refs),
                 }
@@ -174,7 +180,15 @@ def to_result(export: Export, source: str, path: str) -> ParseResult:
             parent_name=root.name,
             parent_qualified_name=normalized,
             qualified_name=unique(f"{normalized}::{flow.kind}:{flow.name}"),
-            meta=_clean({**base, **flow.meta, "flow": flow.name, "kind": flow.kind, "schedule": _clean(flow.schedule)}),
+            meta=_clean(
+                {
+                    **base,
+                    **flow.meta,
+                    "flow": flow.name,
+                    "kind": flow.kind,
+                    "schedule": _clean(flow.schedule),
+                }
+            ),
         )
         entities.append(entity)
         contains(root, entity)
@@ -187,7 +201,9 @@ def to_result(export: Export, source: str, path: str) -> ParseResult:
             if job.operation:
                 operations.setdefault((_upper(flow.name), job.operation), child)
 
-    def edge(kind: str, src: Entity, dst_name: str, line: int, meta: dict, target: Entity | None = None) -> None:
+    def edge(
+        kind: str, src: Entity, dst_name: str, line: int, meta: dict, target: Entity | None = None
+    ) -> None:
         edges.append(
             ParsedEdge(
                 type=kind,
@@ -201,7 +217,9 @@ def to_result(export: Export, source: str, path: str) -> ParseResult:
                         **base,
                         **meta,
                         "source_qualified_name": src.qualified_name,
-                        "target_qualified_name": target.qualified_name if target is not None else None,
+                        "target_qualified_name": target.qualified_name
+                        if target is not None
+                        else None,
                         "target_entity_type": target.type if target is not None else None,
                     }
                 ),

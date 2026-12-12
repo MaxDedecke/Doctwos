@@ -444,9 +444,7 @@ def _update(
                     offset=left[0].offset if left else first,
                 )
             )
-        uses.extend(
-            _columns_in(tokens, first + equals + 1, last, refs, skip, "read", "set")
-        )
+        uses.extend(_columns_in(tokens, first + equals + 1, last, refs, skip, "read", "set"))
     if where_at is not None:
         uses.extend(_columns_in(tokens, where_at, end, refs, skip, "read", "where"))
     return uses
@@ -461,9 +459,7 @@ def _merge(tokens: list[Token], refs: list[TableRef], skip: set[int]) -> list[Co
     on_at = _find(tokens, 0, n, "ON")
     first_when = _find(tokens, 0, n, "WHEN")
     if on_at is not None:
-        uses.extend(
-            _columns_in(tokens, on_at, first_when or n, refs, skip, "read", "where")
-        )
+        uses.extend(_columns_in(tokens, on_at, first_when or n, refs, skip, "read", "where"))
     index = first_when or n
     while index < n:
         token = tokens[index]
@@ -505,9 +501,7 @@ def _merge(tokens: list[Token], refs: list[TableRef], skip: set[int]) -> list[Co
     return uses
 
 
-def fetch_columns(
-    tokens: list[Token], cursor_items: list[list[ColumnUse]]
-) -> list[ColumnUse]:
+def fetch_columns(tokens: list[Token], cursor_items: list[list[ColumnUse]]) -> list[ColumnUse]:
     """FETCH … INTO :A, :B über die Auswahlliste des Cursors: Spalte i landet in Hostvariable i."""
     n = len(tokens)
     into_at = _find(tokens, 0, n, "INTO")

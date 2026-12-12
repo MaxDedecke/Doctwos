@@ -104,7 +104,9 @@ class SchemaIndex:
         self._by_name = by_name
         return by_name
 
-    def lookup(self, reference: str, schema: str | None = None) -> tuple[Definition | None, list[Definition]]:
+    def lookup(
+        self, reference: str, schema: str | None = None
+    ) -> tuple[Definition | None, list[Definition]]:
         """(Definition, Kandidaten): eindeutig über Name und Schema, sonst None und alle gleichnamigen."""
         name, given_schema = _split(reference)
         schema = _upper(schema) or given_schema
@@ -472,7 +474,9 @@ def table_usage(db: Session, user: User, entity: CodeEntity) -> dict | None:
         .limit(500)
         .all()
     )
-    for edge, use in _edge_uses(db, jpa_edges, lambda e: "jpa" if e.type == "MAPS_TO_TABLE" else "view"):
+    for edge, use in _edge_uses(
+        db, jpa_edges, lambda e: "jpa" if e.type == "MAPS_TO_TABLE" else "view"
+    ):
         edge_meta = edge.meta_json or {}
         names = {_upper(edge_meta.get("table")), *map(_upper, edge_meta.get("alternatives") or [])}
         if not names & tables or not source_visible(db, user, use.source_id):
@@ -505,7 +509,15 @@ def table_usage(db: Session, user: User, entity: CodeEntity) -> dict | None:
                 "origin": table_meta.get("origin"),
             }
         )
-        for key in ("primary_key", "foreign_keys", "comment", "label", "sources", "target", "tablespace"):
+        for key in (
+            "primary_key",
+            "foreign_keys",
+            "comment",
+            "label",
+            "sources",
+            "target",
+            "tablespace",
+        ):
             if table_meta.get(key):
                 result[key] = table_meta[key]
         result["columns"] = [
@@ -526,7 +538,9 @@ def table_usage(db: Session, user: User, entity: CodeEntity) -> dict | None:
         if len(definition.columns) > MAX_COLUMNS:
             result["more_columns"] = len(definition.columns) - MAX_COLUMNS
     else:
-        result["unknown"] = "No DDL or DCLGEN for this table in the index; columns and keys are unknown."
+        result["unknown"] = (
+            "No DDL or DCLGEN for this table in the index; columns and keys are unknown."
+        )
     result["used_by"] = users[:MAX_USERS]
     if len(users) > MAX_USERS:
         result["more_users"] = len(users) - MAX_USERS
@@ -619,7 +633,9 @@ def unit_tables(db: Session, user: User, entity: CodeEntity) -> dict | None:
     if unresolved:
         result["unresolved_columns"] = unresolved[:20]
     if index.empty:
-        result["schema"] = "No DDL or DCLGEN in the index: table and column definitions are unknown."
+        result["schema"] = (
+            "No DDL or DCLGEN in the index: table and column definitions are unknown."
+        )
     return result
 
 

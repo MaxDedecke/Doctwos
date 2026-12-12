@@ -100,7 +100,9 @@ def tokenize(text: str) -> list[Token]:
     return tokens
 
 
-def split_statements(tokens: list[Token], terminators: tuple[str, ...] = (";",)) -> list[list[Token]]:
+def split_statements(
+    tokens: list[Token], terminators: tuple[str, ...] = (";",)
+) -> list[list[Token]]:
     """Anweisungen an Abschlusszeichen außerhalb von Klammern; ein Rest ohne Abschluss zählt mit."""
     statements: list[list[Token]] = []
     current: list[Token] = []

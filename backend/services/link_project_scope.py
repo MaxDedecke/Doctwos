@@ -94,7 +94,8 @@ def assert_line_within(row, line, what: str) -> None:
     end = getattr(row, "end_line", None) or start
     if start is not None and not start <= line <= end:
         raise HTTPException(
-            status_code=422, detail=f"Zeile {line} liegt außerhalb von {what} (Zeilen {start}–{end})."
+            status_code=422,
+            detail=f"Zeile {line} liegt außerhalb von {what} (Zeilen {start}–{end}).",
         )
 
 

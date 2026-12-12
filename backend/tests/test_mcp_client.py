@@ -302,7 +302,9 @@ async def test_atlassian_sources_pass_their_tls_setting_to_mcp_atlassian(
 @pytest.mark.parametrize("src_type", ["jira", "confluence"])
 async def test_atlassian_process_never_checks_for_updates(src_type):
     """fastmcp 3 fragt beim Start sonst PyPI nach Updates; On-Prem darf kein MCP-Start nach außen gehen."""
-    src = SimpleNamespace(id=9, type=src_type, url="https://wiki.drv.example", username=None, token="pat")
+    src = SimpleNamespace(
+        id=9, type=src_type, url="https://wiki.drv.example", username=None, token="pat"
+    )
     with patch("mcp_client.MCPClient") as MockClient:
         MockClient.return_value.start = AsyncMock(return_value=True)
         await init_mcp_clients_for_sources([src])

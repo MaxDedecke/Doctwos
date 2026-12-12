@@ -73,7 +73,12 @@ def _flow(project_id, name, path, line, end, schedule=None, scheduler="controlm"
         path,
         line,
         end,
-        meta={"language": "scheduler", "scheduler": scheduler, "flow": name, "schedule": schedule or {}},
+        meta={
+            "language": "scheduler",
+            "scheduler": scheduler,
+            "flow": name,
+            "schedule": schedule or {},
+        },
     )
 
 
@@ -81,17 +86,37 @@ def _cobol_chain(db, project_id):
     """PAYCALC läuft in JCL PAY010, die Control-M-Job PAY010 startet; PAY010 wartet auf ACCT900 (anderer Export),
     PAY020 auf PAY010, und der IWS-Job BILLRUN folgt PAY020."""
     program = _entity(project_id, "program", "PAYCALC", "PAYCALC", "src/PAYCALC.cbl", 1, 90)
-    jcl_file = _entity(project_id, "jcl_file", "PAY010.jcl", "jcl/PAY010.jcl", "jcl/PAY010.jcl", 1, 12)
-    payroll = _flow(project_id, "PAYROLL", "sched/payroll.xml", 4, 30, {"rule_calendars": ["WORKDAYS"]})
+    jcl_file = _entity(
+        project_id, "jcl_file", "PAY010.jcl", "jcl/PAY010.jcl", "jcl/PAY010.jcl", 1, 12
+    )
+    payroll = _flow(
+        project_id, "PAYROLL", "sched/payroll.xml", 4, 30, {"rule_calendars": ["WORKDAYS"]}
+    )
     accounts = _flow(project_id, "ACCOUNTS", "sched/accounts.xml", 3, 12)
     billing = _flow(project_id, "BILLING", "iws/billing.txt", 2, 10, scheduler="iws")
     db.add_all([program, jcl_file, payroll, accounts, billing])
     db.flush()
-    jcl_job = _entity(project_id, "jcl_job", "PAY010", "jcl/PAY010.jcl::job:PAY010", "jcl/PAY010.jcl", 1, 12, jcl_file)
+    jcl_job = _entity(
+        project_id,
+        "jcl_job",
+        "PAY010",
+        "jcl/PAY010.jcl::job:PAY010",
+        "jcl/PAY010.jcl",
+        1,
+        12,
+        jcl_file,
+    )
     db.add(jcl_job)
     db.flush()
     step = _entity(
-        project_id, "jcl_step", "STEP1", "jcl/PAY010.jcl::job:PAY010::step:STEP1", "jcl/PAY010.jcl", 4, 6, jcl_job
+        project_id,
+        "jcl_step",
+        "STEP1",
+        "jcl/PAY010.jcl::job:PAY010::step:STEP1",
+        "jcl/PAY010.jcl",
+        4,
+        6,
+        jcl_job,
     )
     pay010 = _job(
         project_id,
@@ -123,13 +148,52 @@ def _cobol_chain(db, project_id):
                 resolution="resolved",
                 src_start_line=4,
                 src_end_line=4,
-                meta_json={"language": "jcl", "execution_kind": "program", "target_program_name": "PAYCALC"},
+                meta_json={
+                    "language": "jcl",
+                    "execution_kind": "program",
+                    "target_program_name": "PAYCALC",
+                },
             ),
-            _edge(project_id, "SUBMITS", pay010, "PAY010", 6, {"member": "PAY010", "target_kind": "jcl"}),
-            _edge(project_id, "SUBMITS", pay020, "PAY020", 16, {"member": "PAY020", "target_kind": "jcl"}),
-            _edge(project_id, "WAITS_FOR", pay010, "ACCT900-ENDED-OK", 9, {"condition": "ACCT900-ENDED-OK"}),
-            _edge(project_id, "SETS_CONDITION", pay010, "PAY010-ENDED-OK", 10, {"condition": "PAY010-ENDED-OK", "sign": "+"}),
-            _edge(project_id, "WAITS_FOR", pay020, "PAY010-ENDED-OK", 17, {"condition": "PAY010-ENDED-OK"}),
+            _edge(
+                project_id,
+                "SUBMITS",
+                pay010,
+                "PAY010",
+                6,
+                {"member": "PAY010", "target_kind": "jcl"},
+            ),
+            _edge(
+                project_id,
+                "SUBMITS",
+                pay020,
+                "PAY020",
+                16,
+                {"member": "PAY020", "target_kind": "jcl"},
+            ),
+            _edge(
+                project_id,
+                "WAITS_FOR",
+                pay010,
+                "ACCT900-ENDED-OK",
+                9,
+                {"condition": "ACCT900-ENDED-OK"},
+            ),
+            _edge(
+                project_id,
+                "SETS_CONDITION",
+                pay010,
+                "PAY010-ENDED-OK",
+                10,
+                {"condition": "PAY010-ENDED-OK", "sign": "+"},
+            ),
+            _edge(
+                project_id,
+                "WAITS_FOR",
+                pay020,
+                "PAY010-ENDED-OK",
+                17,
+                {"condition": "PAY010-ENDED-OK"},
+            ),
             _edge(
                 project_id,
                 "SCHEDULED_AFTER",
@@ -139,7 +203,14 @@ def _cobol_chain(db, project_id):
                 {"via": "condition", "condition": "PAY010-ENDED-OK", "predecessor_job": "PAY010"},
                 pay010,
             ),
-            _edge(project_id, "SETS_CONDITION", acct900, "ACCT900-ENDED-OK", 7, {"condition": "ACCT900-ENDED-OK", "sign": "+"}),
+            _edge(
+                project_id,
+                "SETS_CONDITION",
+                acct900,
+                "ACCT900-ENDED-OK",
+                7,
+                {"condition": "ACCT900-ENDED-OK", "sign": "+"},
+            ),
             _edge(
                 project_id,
                 "SCHEDULED_AFTER",
@@ -156,7 +227,10 @@ def _cobol_chain(db, project_id):
     return program, pay010
 
 
-def test_job_schedule_shows_when_what_runs_predecessors_and_what_stops(db_session, mcp_project_context):
+def test_job_schedule_shows_when_what_runs_predecessors_and_what_stops(
+    db_session,
+    mcp_project_context,  # noqa: F811
+):
     user, _outsider, project_id, _foreign = mcp_project_context
     _program, pay010 = _cobol_chain(db_session, project_id)
     db_session.commit()
@@ -171,7 +245,12 @@ def test_job_schedule_shows_when_what_runs_predecessors_and_what_stops(db_sessio
     [jcl] = block["runs"]["jcl"]
     assert jcl["cite"] == "jcl/PAY010.jcl:1"
     assert jcl["steps"] == [
-        {"step": "STEP1", "program": "PAYCALC", "cite": "jcl/PAY010.jcl:4", "defined_at": "src/PAYCALC.cbl:1"}
+        {
+            "step": "STEP1",
+            "program": "PAYCALC",
+            "cite": "jcl/PAY010.jcl:4",
+            "defined_at": "src/PAYCALC.cbl:1",
+        }
     ]
     assert block["after"] == [
         {
@@ -188,7 +267,7 @@ def test_job_schedule_shows_when_what_runs_predecessors_and_what_stops(db_sessio
     assert block["on_failure"][0]["action"] == "mail"
 
 
-def test_open_condition_is_named_as_a_gap(db_session, mcp_project_context):
+def test_open_condition_is_named_as_a_gap(db_session, mcp_project_context):  # noqa: F811
     user, _outsider, project_id, _foreign = mcp_project_context
     _cobol_chain(db_session, project_id)
     db_session.commit()
@@ -199,22 +278,30 @@ def test_open_condition_is_named_as_a_gap(db_session, mcp_project_context):
     )
     block = job_schedule(db_session, user, pay020)
     assert [item["job"] for item in block["after"]] == ["PAY010"]
-    assert block["unresolved_after"] == [{"ref": "GL-READY", "via": "condition", "cite": "sched/payroll.xml:18"}]
-    assert block["runs"] == {"member": "PAY020", "jcl": "unknown", "note": "JCL-Member PAY020 ist nicht im Index"}
+    assert block["unresolved_after"] == [
+        {"ref": "GL-READY", "via": "condition", "cite": "sched/payroll.xml:18"}
+    ]
+    assert block["runs"] == {
+        "member": "PAY020",
+        "jcl": "unknown",
+        "note": "JCL-Member PAY020 ist nicht im Index",
+    }
 
 
-def test_program_leads_to_its_scheduler_job_through_jcl(db_session, mcp_project_context):
+def test_program_leads_to_its_scheduler_job_through_jcl(db_session, mcp_project_context):  # noqa: F811
     user, _outsider, project_id, _foreign = mcp_project_context
     program, _pay010 = _cobol_chain(db_session, project_id)
     db_session.commit()
 
     block = jobs_for(db_session, user, program)
-    assert block["started_from"] == [{"from": "STEP1", "kind": "jcl_step", "cite": "jcl/PAY010.jcl:4"}]
+    assert block["started_from"] == [
+        {"from": "STEP1", "kind": "jcl_step", "cite": "jcl/PAY010.jcl:4"}
+    ]
     [scheduled] = block["scheduled_as"]
     assert scheduled["job"] == "PAY010" and scheduled["flow"] == "PAYROLL"
 
 
-def test_java_class_leads_to_its_iws_job_through_a_script(db_session, mcp_project_context):
+def test_java_class_leads_to_its_iws_job_through_a_script(db_session, mcp_project_context):  # noqa: F811
     user, _outsider, project_id, _foreign = mcp_project_context
     main = _entity(
         project_id,
@@ -226,12 +313,23 @@ def test_java_class_leads_to_its_iws_job_through_a_script(db_session, mcp_projec
         40,
         meta={"language": "java"},
     )
-    script = _entity(project_id, "shell_script", "run-import.sh", "bin/run-import.sh", "bin/run-import.sh", 1, 9)
+    script = _entity(
+        project_id, "shell_script", "run-import.sh", "bin/run-import.sh", "bin/run-import.sh", 1, 9
+    )
     stream = _flow(project_id, "NIGHTLY", "iws/nightly.txt", 1, 8, {"at": "0100"}, scheduler="iws")
     defs = _entity(project_id, "sched_export", "jobs.txt", "iws/jobs.txt", "iws/jobs.txt", 1, 6)
     db_session.add_all([main, script, stream, defs])
     db_session.flush()
-    in_stream = _job(project_id, stream, "IMPORT", "iws/nightly.txt", 4, 5, scheduler="iws", schedule={"at": "0130"})
+    in_stream = _job(
+        project_id,
+        stream,
+        "IMPORT",
+        "iws/nightly.txt",
+        4,
+        5,
+        scheduler="iws",
+        schedule={"at": "0130"},
+    )
     definition = _entity(
         project_id,
         "sched_job",
@@ -278,16 +376,24 @@ def test_java_class_leads_to_its_iws_job_through_a_script(db_session, mcp_projec
     db_session.commit()
 
     block = jobs_for(db_session, user, main)
-    assert block["started_from"] == [{"from": "run-import.sh", "kind": "shell_script", "cite": "bin/run-import.sh:7"}]
+    assert block["started_from"] == [
+        {"from": "run-import.sh", "kind": "shell_script", "cite": "bin/run-import.sh:7"}
+    ]
     [scheduled] = block["scheduled_as"]
     assert scheduled["job"] == "IMPORT" and scheduled["flow"] == "NIGHTLY"
     assert scheduled["when"] == {"at": "0130", "flow": {"at": "0100"}}
     assert scheduled["runs"]["script"] == "/opt/app/bin/run-import.sh"
     assert scheduled["runs"]["script_at"] == ["bin/run-import.sh:1"]
-    assert prefer_schedule([definition, in_stream], [definition, in_stream], asked=True) == [in_stream]
+    assert prefer_schedule([definition, in_stream], [definition, in_stream], asked=True) == [
+        in_stream
+    ]
 
 
-def test_answer_context_answers_when_a_program_runs_in_one_call(db_session, mcp_project_context, monkeypatch):
+def test_answer_context_answers_when_a_program_runs_in_one_call(
+    db_session,
+    mcp_project_context,  # noqa: F811
+    monkeypatch,
+):
     _use_test_session(monkeypatch, db_session)
     user, _outsider, project_id, _foreign = mcp_project_context
     _cobol_chain(db_session, project_id)
@@ -305,7 +411,11 @@ def test_answer_context_answers_when_a_program_runs_in_one_call(db_session, mcp_
     assert [item["job"] for item in job["if_it_fails"]["stops"]] == ["PAY020", "BILLRUN"]
 
 
-def test_answer_context_prefers_the_scheduler_job_over_the_same_named_jcl(db_session, mcp_project_context, monkeypatch):
+def test_answer_context_prefers_the_scheduler_job_over_the_same_named_jcl(
+    db_session,
+    mcp_project_context,  # noqa: F811
+    monkeypatch,
+):
     _use_test_session(monkeypatch, db_session)
     user, _outsider, project_id, _foreign = mcp_project_context
     _cobol_chain(db_session, project_id)

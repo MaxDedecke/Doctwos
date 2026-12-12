@@ -120,7 +120,17 @@ def _apply(target_schedule: dict, deps: list[Dependency], key: str, value: str, 
         target_schedule.setdefault("except", []).append(value)
     elif key in {"AT", "SCHEDTIME"}:
         target_schedule["at"] = value.split()[0] if value else value
-    elif key in {"UNTIL", "DEADLINE", "EVERY", "TIMEZONE", "TZ", "PRIORITY", "LIMIT", "VALIDFROM", "VALIDTO"}:
+    elif key in {
+        "UNTIL",
+        "DEADLINE",
+        "EVERY",
+        "TIMEZONE",
+        "TZ",
+        "PRIORITY",
+        "LIMIT",
+        "VALIDFROM",
+        "VALIDTO",
+    }:
         target_schedule[key.lower()] = value
     elif key == "CARRYFORWARD":
         target_schedule["carryforward"] = True
@@ -155,7 +165,9 @@ def parse_composer(source: str) -> Export:
         if match:
             close_job(number - 1)
             _cpu, name = _strip_name(match.group(1))
-            flow = Flow(name=name, line=number, end_line=number, meta={"workstation": _cpu} if _cpu else {})
+            flow = Flow(
+                name=name, line=number, end_line=number, meta={"workstation": _cpu} if _cpu else {}
+            )
             export.flows.append(flow)
             in_jobs = False
             continue
@@ -178,7 +190,11 @@ def parse_composer(source: str) -> Export:
                     _apply(flow.schedule, flow.after, keyword, rest, number)
             continue
         if flow is not None and in_jobs:
-            if job is not None and (indented or keyword in _STREAM_KEYS) and keyword in _STREAM_KEYS:
+            if (
+                job is not None
+                and (indented or keyword in _STREAM_KEYS)
+                and keyword in _STREAM_KEYS
+            ):
                 if keyword == "DESCRIPTION":
                     job.meta["description"] = _unquote(rest)
                 else:
@@ -222,7 +238,9 @@ def parse_composer(source: str) -> Export:
             elif keyword == "TASKTYPE":
                 definition.meta["job_type"] = rest.strip()
             elif keyword == "RECOVERY":
-                definition.on_failure.append({"code": "ABEND", "action": rest.strip().lower(), "line": number})
+                definition.on_failure.append(
+                    {"code": "ABEND", "action": rest.strip().lower(), "line": number}
+                )
             continue
     close_job(len(lines))
     for definition in export.definitions:
@@ -246,7 +264,12 @@ def _statements(source: str):
         if match:
             if current:
                 yield current
-            current = {"name": match.group(1), "text": match.group(2), "line": number, "end": number}
+            current = {
+                "name": match.group(1),
+                "text": match.group(2),
+                "line": number,
+                "end": number,
+            }
         elif current and line.strip():
             current["text"] += " " + line.strip()
             current["end"] = number
@@ -295,7 +318,8 @@ def parse_batch_loader(source: str) -> Export:
                     "period": params.get("PERIOD"),
                     "rule": params.get("RULE") or params.get("ADRULE"),
                     "input_arrival": params.get("IAT"),
-                    "deadline": params.get("DLDAY") and f"+{params['DLDAY']} {params.get('DLTIME', '')}".strip(),
+                    "deadline": params.get("DLDAY")
+                    and f"+{params['DLDAY']} {params.get('DLTIME', '')}".strip(),
                     "type": params.get("TYPE"),
                     "valid_from": params.get("VALFROM"),
                     "valid_to": params.get("VALTO"),
@@ -327,7 +351,14 @@ def parse_batch_loader(source: str) -> Export:
             )
             if params.get("IAT") or params.get("DEADLINE"):
                 operation.schedule.update(
-                    {k: v for k, v in {"input_arrival": params.get("IAT"), "deadline": params.get("DEADLINE")}.items() if v}
+                    {
+                        k: v
+                        for k, v in {
+                            "input_arrival": params.get("IAT"),
+                            "deadline": params.get("DEADLINE"),
+                        }.items()
+                        if v
+                    }
                 )
             flow.jobs.append(operation)
             flow.end_line = statement["end"]
@@ -339,7 +370,14 @@ def parse_batch_loader(source: str) -> Export:
                     line=statement["line"],
                     flow=other if other and other != flow.name else None,
                     operation=predecessor,
-                    meta={k: v for k, v in {"workstation": params.get("PREWSID"), "description": params.get("DESC")}.items() if v},
+                    meta={
+                        k: v
+                        for k, v in {
+                            "workstation": params.get("PREWSID"),
+                            "description": params.get("DESC"),
+                        }.items()
+                        if v
+                    },
                 )
             )
             operation.end_line = statement["end"]

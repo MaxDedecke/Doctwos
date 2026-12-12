@@ -182,6 +182,7 @@ def scan(
 
 def _statement_text(content: str) -> str:
     """Text der Anweisung ohne `EXEC SQL` und `END-EXEC`, mit gleicher Länge, damit Zeilen stimmen."""
+
     def blank(text: str) -> str:
         return re.sub(r"[^\n]", " ", text)
 

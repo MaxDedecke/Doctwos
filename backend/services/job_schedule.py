@@ -98,12 +98,18 @@ def _name_targets(db: Session, project_id: int, edge: CodeEdge) -> list[CodeEnti
         _upper(meta.get("predecessor_operation")),
     )
     if job or operation:
-        query = db.query(CodeEntity).filter(CodeEntity.project_id == project_id, CodeEntity.type == "sched_job")
+        query = db.query(CodeEntity).filter(
+            CodeEntity.project_id == project_id, CodeEntity.type == "sched_job"
+        )
         if operation:
             candidates = _jobs_by_ref(db, project_id, {f"{flow}.{operation}"})
         else:
             candidates = query.filter(func.upper(CodeEntity.name) == job).limit(200).all()
-            candidates += _jobs_by_ref(db, project_id, {f"{flow}.{job}" if flow else job}) if not candidates else []
+            candidates += (
+                _jobs_by_ref(db, project_id, {f"{flow}.{job}" if flow else job})
+                if not candidates
+                else []
+            )
         return [
             c
             for c in candidates
@@ -149,7 +155,9 @@ def predecessors(db: Session, job: CodeEntity) -> tuple[list[dict], list[dict]]:
     sources = [job.id] + ([job.parent_id] if job.parent_id else [])
     edges = (
         db.query(CodeEdge)
-        .filter(CodeEdge.src_entity_id.in_(sources), CodeEdge.type.in_(("SCHEDULED_AFTER", "WAITS_FOR")))
+        .filter(
+            CodeEdge.src_entity_id.in_(sources), CodeEdge.type.in_(("SCHEDULED_AFTER", "WAITS_FOR"))
+        )
         .all()
     )
     found: dict[int, dict] = {}
@@ -162,14 +170,29 @@ def predecessors(db: Session, job: CodeEntity) -> tuple[list[dict], list[dict]]:
             conditions[edge.dst_name.lower()] = edge
             continue
         scope = "flow" if edge.src_entity_id != job.id else "job"
-        hits = [targets[edge.dst_entity_id]] if edge.dst_entity_id in targets else _name_targets(db, job.project_id, edge)
+        hits = (
+            [targets[edge.dst_entity_id]]
+            if edge.dst_entity_id in targets
+            else _name_targets(db, job.project_id, edge)
+        )
         if not hits:
-            open_refs.append({"ref": edge.dst_name, "via": meta.get("via"), "cite": f"{job.file_path}:{edge.src_start_line}"})
+            open_refs.append(
+                {
+                    "ref": edge.dst_name,
+                    "via": meta.get("via"),
+                    "cite": f"{job.file_path}:{edge.src_start_line}",
+                }
+            )
             continue
         for hit in hits:
             found.setdefault(
                 hit.id,
-                {"entity": hit, "via": meta.get("via") or "follows", "condition": meta.get("condition"), "scope": scope},
+                {
+                    "entity": hit,
+                    "via": meta.get("via") or "follows",
+                    "condition": meta.get("condition"),
+                    "scope": scope,
+                },
             )
     if conditions:
         for setter in _unresolved(db, job.project_id, ("SETS_CONDITION",), conditions):
@@ -193,22 +216,46 @@ def predecessors(db: Session, job: CodeEntity) -> tuple[list[dict], list[dict]]:
                     item["entity"] = loaded[item["entity_id"]]
                 else:
                     found.pop(key)
-        matched = {_upper(item.get("condition")) for item in found.values() if item.get("via") == "condition"}
+        matched = {
+            _upper(item.get("condition"))
+            for item in found.values()
+            if item.get("via") == "condition"
+        }
         for name, wait in conditions.items():
             if name.upper() not in matched:
-                open_refs.append({"ref": (wait.meta_json or {}).get("condition") or wait.dst_name, "via": "condition", "cite": f"{job.file_path}:{wait.src_start_line}"})
+                open_refs.append(
+                    {
+                        "ref": (wait.meta_json or {}).get("condition") or wait.dst_name,
+                        "via": "condition",
+                        "cite": f"{job.file_path}:{wait.src_start_line}",
+                    }
+                )
     return list(found.values()), open_refs
 
 
-def _successor_links(db: Session, project_id: int, nodes: list[CodeEntity]) -> list[tuple[int, CodeEntity, dict]]:
+def _successor_links(
+    db: Session, project_id: int, nodes: list[CodeEntity]
+) -> list[tuple[int, CodeEntity, dict]]:
     """Direkte Nachfolger mehrerer Jobs oder Abläufe in wenigen Abfragen: (Vorgänger-ID, Nachfolger, Angaben)."""
     by_id = {node.id: node for node in nodes}
     links: dict[tuple[int, int], dict] = {}
     pending: list[tuple[int, int, dict]] = []
 
-    for edge in db.query(CodeEdge).filter(CodeEdge.type == "SCHEDULED_AFTER", CodeEdge.dst_entity_id.in_(list(by_id))):
+    for edge in db.query(CodeEdge).filter(
+        CodeEdge.type == "SCHEDULED_AFTER", CodeEdge.dst_entity_id.in_(list(by_id))
+    ):
         meta = edge.meta_json or {}
-        pending.append((edge.dst_entity_id, edge.src_entity_id, {"via": meta.get("via") or "follows", "condition": meta.get("condition"), "line": edge.src_start_line}))
+        pending.append(
+            (
+                edge.dst_entity_id,
+                edge.src_entity_id,
+                {
+                    "via": meta.get("via") or "follows",
+                    "condition": meta.get("condition"),
+                    "line": edge.src_start_line,
+                },
+            )
+        )
 
     by_ref: dict[str, list[CodeEntity]] = {}
     for node in nodes:
@@ -223,7 +270,13 @@ def _successor_links(db: Session, project_id: int, nodes: list[CodeEntity]) -> l
             flow = _upper(meta.get("predecessor_flow"))
             if node.type == "sched_job" and flow and _flow_name(node) != flow:
                 continue
-            pending.append((node.id, edge.src_entity_id, {"via": meta.get("via") or "follows", "line": edge.src_start_line}))
+            pending.append(
+                (
+                    node.id,
+                    edge.src_entity_id,
+                    {"via": meta.get("via") or "follows", "line": edge.src_start_line},
+                )
+            )
 
     job_ids = [node.id for node in nodes if node.type == "sched_job"]
     if job_ids:
@@ -239,13 +292,28 @@ def _successor_links(db: Session, project_id: int, nodes: list[CodeEntity]) -> l
         for wait in _unresolved(db, project_id, ("WAITS_FOR",), setters):
             for setter in setters.get(wait.dst_name.lower(), []):
                 if wait.src_entity_id != setter:
-                    pending.append((setter, wait.src_entity_id, {"via": "condition", "condition": (wait.meta_json or {}).get("condition") or wait.dst_name, "line": wait.src_start_line}))
+                    pending.append(
+                        (
+                            setter,
+                            wait.src_entity_id,
+                            {
+                                "via": "condition",
+                                "condition": (wait.meta_json or {}).get("condition")
+                                or wait.dst_name,
+                                "line": wait.src_start_line,
+                            },
+                        )
+                    )
 
     targets = _entities(db, [successor for _, successor, _ in pending])
     result = []
     for origin, successor, info in pending:
         entity = targets.get(successor)
-        if entity is None or (origin, successor) in links or entity.type not in {"sched_job", "sched_flow"}:
+        if (
+            entity is None
+            or (origin, successor) in links
+            or entity.type not in {"sched_job", "sched_flow"}
+        ):
             continue
         links[(origin, successor)] = info
         result.append((origin, entity, info))
@@ -284,13 +352,21 @@ def downstream(db: Session, access: _Access, job: CodeEntity) -> dict:
             if entity.type == "sched_job":
                 next_frontier.append(entity)
         frontier = next_frontier
-    return {"stops": stops, "count": len(stops), "more": more or bool(frontier and depth >= MAX_DEPTH)}
+    return {
+        "stops": stops,
+        "count": len(stops),
+        "more": more or bool(frontier and depth >= MAX_DEPTH),
+    }
 
 
 def _jcl(db: Session, access: _Access, job: CodeEntity) -> dict:
     """Was der Job startet: JCL-Member mit seinen Programmen, Skript oder Kommando."""
     meta = job.meta_json or {}
-    runs = {k: meta[k] for k in ("member", "library", "script", "command", "host", "run_as") if meta.get(k)}
+    runs = {
+        k: meta[k]
+        for k in ("member", "library", "script", "command", "host", "run_as")
+        if meta.get(k)
+    }
     definition = None
     if not runs and not meta.get("definition"):
         definition = (
@@ -304,10 +380,21 @@ def _jcl(db: Session, access: _Access, job: CodeEntity) -> dict:
             .limit(20)
             .all()
         )
-        definition = next((d for d in definition if (d.meta_json or {}).get("definition") and access(d.source_id)), None)
+        definition = next(
+            (
+                d
+                for d in definition
+                if (d.meta_json or {}).get("definition") and access(d.source_id)
+            ),
+            None,
+        )
         if definition is not None:
             dmeta = definition.meta_json or {}
-            runs = {k: dmeta[k] for k in ("member", "library", "script", "command", "host", "run_as") if dmeta.get(k)}
+            runs = {
+                k: dmeta[k]
+                for k in ("member", "library", "script", "command", "host", "run_as")
+                if dmeta.get(k)
+            }
             runs["defined_at"] = _cite(definition)
     member = _upper(runs.get("member"))
     if member:
@@ -316,7 +403,10 @@ def _jcl(db: Session, access: _Access, job: CodeEntity) -> dict:
             .filter(
                 CodeEntity.project_id == job.project_id,
                 CodeEntity.type.in_(("jcl_file", "jcl_job")),
-                or_(func.upper(CodeEntity.name) == member, func.upper(CodeEntity.name).like(f"{member}.%")),
+                or_(
+                    func.upper(CodeEntity.name) == member,
+                    func.upper(CodeEntity.name).like(f"{member}.%"),
+                ),
             )
             .limit(20)
             .all()
@@ -331,7 +421,11 @@ def _jcl(db: Session, access: _Access, job: CodeEntity) -> dict:
         stem = runs["script"].replace("\\", "/").rsplit("/", 1)[-1]
         scripts = (
             db.query(CodeEntity)
-            .filter(CodeEntity.project_id == job.project_id, CodeEntity.type == "shell_script", CodeEntity.name == stem)
+            .filter(
+                CodeEntity.project_id == job.project_id,
+                CodeEntity.type == "shell_script",
+                CodeEntity.name == stem,
+            )
             .limit(5)
             .all()
         )
@@ -349,7 +443,9 @@ def _distinct_jcl(files: list[CodeEntity]) -> list[CodeEntity]:
 
 
 def _jcl_programs(db: Session, jcl: CodeEntity) -> dict:
-    steps_query = db.query(CodeEntity).filter(CodeEntity.type == "jcl_step", CodeEntity.source_id == jcl.source_id)
+    steps_query = db.query(CodeEntity).filter(
+        CodeEntity.type == "jcl_step", CodeEntity.source_id == jcl.source_id
+    )
     if jcl.type == "jcl_job":
         steps_query = steps_query.filter(CodeEntity.parent_id == jcl.id)
     else:
@@ -395,10 +491,16 @@ def _schedule(db: Session, entity: CodeEntity) -> dict:
 
 def _starts(db: Session, access: _Access, entity: CodeEntity) -> list[dict]:
     """Zeitpläne (Automic JSCH), die den Ablauf oder Job starten."""
-    flow = db.get(CodeEntity, entity.parent_id) if entity.type == "sched_job" and entity.parent_id else entity
+    flow = (
+        db.get(CodeEntity, entity.parent_id)
+        if entity.type == "sched_job" and entity.parent_id
+        else entity
+    )
     names = {_upper(entity.name)} | ({_upper(flow.name)} if flow is not None else set())
     ids = [i for i in (entity.id, flow.id if flow is not None else None) if i]
-    edges = db.query(CodeEdge).filter(CodeEdge.type == "STARTS", CodeEdge.dst_entity_id.in_(ids)).all()
+    edges = (
+        db.query(CodeEdge).filter(CodeEdge.type == "STARTS", CodeEdge.dst_entity_id.in_(ids)).all()
+    )
     edges += _unresolved(db, entity.project_id, ("STARTS",), names)
     sources = _entities(db, [edge.src_entity_id for edge in edges])
     result = []
@@ -406,12 +508,25 @@ def _starts(db: Session, access: _Access, entity: CodeEntity) -> list[dict]:
         source = sources.get(edge.src_entity_id)
         if source is None or not access(source.source_id):
             continue
-        meta = {k: v for k, v in (edge.meta_json or {}).items() if k not in {"language", "scheduler", "source_qualified_name", "target_qualified_name", "target_entity_type"}}
+        meta = {
+            k: v
+            for k, v in (edge.meta_json or {}).items()
+            if k
+            not in {
+                "language",
+                "scheduler",
+                "source_qualified_name",
+                "target_qualified_name",
+                "target_entity_type",
+            }
+        }
         result.append({"schedule": source.name, "cite": _cite(source, edge.src_start_line), **meta})
     return result[:10]
 
 
-def job_schedule(db: Session, user: User, job: CodeEntity, *, access: _Access | None = None) -> dict | None:
+def job_schedule(
+    db: Session, user: User, job: CodeEntity, *, access: _Access | None = None
+) -> dict | None:
     access = access or _Access(db, user)
     if not access(job.source_id):
         return None
@@ -421,7 +536,11 @@ def job_schedule(db: Session, user: User, job: CodeEntity, *, access: _Access | 
     if job.parent_id:
         parent = db.get(CodeEntity, job.parent_id)
         if parent is not None:
-            successors += [(o, e, i) for o, e, i in _successor_links(db, job.project_id, [parent]) if e.type == "sched_flow"]
+            successors += [
+                (o, e, i)
+                for o, e, i in _successor_links(db, job.project_id, [parent])
+                if e.type == "sched_flow"
+            ]
     block = {
         "job": job.name,
         "flow": meta.get("flow"),
@@ -430,12 +549,21 @@ def job_schedule(db: Session, user: User, job: CodeEntity, *, access: _Access | 
         "when": _schedule(db, job),
         "runs": _jcl(db, access, job),
         "after": [
-            {**_job_ref(item["entity"]), "via": item["via"], **({"condition": item["condition"]} if item.get("condition") else {}), **({"from": "flow"} if item.get("scope") == "flow" else {})}
+            {
+                **_job_ref(item["entity"]),
+                "via": item["via"],
+                **({"condition": item["condition"]} if item.get("condition") else {}),
+                **({"from": "flow"} if item.get("scope") == "flow" else {}),
+            }
             for item in before
             if access(item["entity"].source_id)
         ][:MAX_LIST],
         "before": [
-            {**_job_ref(entity), "via": info["via"], **({"condition": info["condition"]} if info.get("condition") else {})}
+            {
+                **_job_ref(entity),
+                "via": info["via"],
+                **({"condition": info["condition"]} if info.get("condition") else {}),
+            }
             for _, entity, info in successors
             if access(entity.source_id)
         ][:MAX_LIST],
@@ -450,7 +578,9 @@ def job_schedule(db: Session, user: User, job: CodeEntity, *, access: _Access | 
     failure = downstream(db, access, job)
     block["if_it_fails"] = failure
     if meta.get("definition"):
-        block["note"] = "Jobdefinition ohne Ablauf; Zeitplan und Abhängigkeiten stehen am Job im Ablauf."
+        block["note"] = (
+            "Jobdefinition ohne Ablauf; Zeitplan und Abhängigkeiten stehen am Job im Ablauf."
+        )
     return {k: v for k, v in block.items() if v not in (None, "", [], {})}
 
 
@@ -471,10 +601,14 @@ def flow_schedule(db: Session, user: User, flow: CodeEntity) -> dict | None:
     names = {job.id: job.name for job in jobs}
     after: dict[int, list[str]] = {}
     for edge in inside:
-        after.setdefault(edge.src_entity_id, []).append(names.get(edge.dst_entity_id) or edge.dst_name)
+        after.setdefault(edge.src_entity_id, []).append(
+            names.get(edge.dst_entity_id) or edge.dst_name
+        )
     meta = flow.meta_json or {}
     flow_after = (
-        db.query(CodeEdge).filter(CodeEdge.src_entity_id == flow.id, CodeEdge.type == "SCHEDULED_AFTER").all()
+        db.query(CodeEdge)
+        .filter(CodeEdge.src_entity_id == flow.id, CodeEdge.type == "SCHEDULED_AFTER")
+        .all()
     )
     block = {
         "flow": flow.name,
@@ -482,9 +616,15 @@ def flow_schedule(db: Session, user: User, flow: CodeEntity) -> dict | None:
         "defined_at": _cite(flow),
         "when": meta.get("schedule") or {},
         "started_by": _starts(db, access, flow),
-        "after": [{"ref": edge.dst_name, "cite": _cite(flow, edge.src_start_line)} for edge in flow_after][:MAX_LIST],
+        "after": [
+            {"ref": edge.dst_name, "cite": _cite(flow, edge.src_start_line)} for edge in flow_after
+        ][:MAX_LIST],
         "jobs": [
-            {"job": job.name, "cite": _cite(job), **({"after": sorted(set(after[job.id]))} if job.id in after else {})}
+            {
+                "job": job.name,
+                "cite": _cite(job),
+                **({"after": sorted(set(after[job.id]))} if job.id in after else {}),
+            }
             for job in jobs
         ],
     }
@@ -542,12 +682,20 @@ def jobs_for(db: Session, user: User, entity: CodeEntity, *, limit: int = 5) -> 
         for edge in launches:
             unit = sources.get(edge.src_entity_id)
             if unit is not None and unit.type in LAUNCHER_TYPES and access(unit.source_id):
-                via.append({"from": unit.name, "kind": unit.type, "cite": _cite(unit, edge.src_start_line)})
+                via.append(
+                    {"from": unit.name, "kind": unit.type, "cite": _cite(unit, edge.src_start_line)}
+                )
     names = _launcher_names(db, units)
     submits = _unresolved(db, entity.project_id, ("SUBMITS",), names)
     jobs = _entities(db, [edge.src_entity_id for edge in submits])
     found = [job for job in jobs.values() if job.type == "sched_job" and access(job.source_id)]
-    found.sort(key=lambda job: ((job.meta_json or {}).get("definition", False), job.file_path or "", job.start_line or 0))
+    found.sort(
+        key=lambda job: (
+            (job.meta_json or {}).get("definition", False),
+            job.file_path or "",
+            job.start_line or 0,
+        )
+    )
     # Eine Jobdefinition (IWS, Automic) nennt das Skript; Zeitplan und Abhängigkeiten trägt der Job im Ablauf.
     definitions = {_upper(job.name) for job in found if (job.meta_json or {}).get("definition")}
     if definitions:
@@ -563,13 +711,19 @@ def jobs_for(db: Session, user: User, entity: CodeEntity, *, limit: int = 5) -> 
         )
         known = {job.id for job in found}
         found = [
-            job for job in in_flow if job.id not in known and not (job.meta_json or {}).get("definition") and access(job.source_id)
+            job
+            for job in in_flow
+            if job.id not in known
+            and not (job.meta_json or {}).get("definition")
+            and access(job.source_id)
         ] + [job for job in found if not (job.meta_json or {}).get("definition")] or found
     block: dict = {"unit": entity.name}
     if via:
         block["started_from"] = via[:MAX_LIST]
     if not units:
-        block["unknown"] = "Kein Startpunkt im Index (JCL EXEC PGM=…, Skript mit java …) startet diese Einheit."
+        block["unknown"] = (
+            "Kein Startpunkt im Index (JCL EXEC PGM=…, Skript mit java …) startet diese Einheit."
+        )
         return block
     if not found:
         block["unknown"] = (
@@ -583,7 +737,9 @@ def jobs_for(db: Session, user: User, entity: CodeEntity, *, limit: int = 5) -> 
     return block
 
 
-def prefer_schedule(pool: list[CodeEntity], candidates: list[CodeEntity], *, asked: bool) -> list[CodeEntity]:
+def prefer_schedule(
+    pool: list[CodeEntity], candidates: list[CodeEntity], *, asked: bool
+) -> list[CodeEntity]:
     """Bei einer Zeitplan-Frage der Scheduler-Job (oder Ablauf) gleichen Namens; Jobs im Ablauf vor Jobdefinitionen."""
     choice = pool
     if asked:
@@ -604,6 +760,10 @@ def schedule_evidence(db: Session, user: User, entity: CodeEntity, *, asked: boo
         return flow_schedule(db, user, entity)
     if not asked or entity.type in SCHED_TYPES:
         return None
-    if entity.type in JCL_TYPES or entity.type == "shell_script" or role_of(entity.type) in {"container", "routine"}:
+    if (
+        entity.type in JCL_TYPES
+        or entity.type == "shell_script"
+        or role_of(entity.type) in {"container", "routine"}
+    ):
         return jobs_for(db, user, entity)
     return None

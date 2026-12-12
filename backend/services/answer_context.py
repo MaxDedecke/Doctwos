@@ -276,13 +276,16 @@ def _build_code_answer_context(
     named_files = {entity.file_path for _t, entity, _o, _m in resolved}
     # Eine Spalte, die viele Tabellen haben (`STATUS`), gehört zur Tabelle, die die Frage nennt.
     named_tables = {
-        entity.name.upper() for _t, entity, _o, _m in resolved if entity.type in {"db_table", "sql_table"}
+        entity.name.upper()
+        for _t, entity, _o, _m in resolved
+        if entity.type in {"db_table", "sql_table"}
     }
     for term, structural, mode in ambiguous:
         scoped = [
             e
             for e in structural
-            if e.type == "db_column" and ((e.meta_json or {}).get("table") or "").upper() in named_tables
+            if e.type == "db_column"
+            and ((e.meta_json or {}).get("table") or "").upper() in named_tables
         ] or [e for e in structural if e.file_path in named_files]
         entity, others = _pick_entity(scoped) if scoped else (None, [])
         if entity is None or entity.id in seen:
