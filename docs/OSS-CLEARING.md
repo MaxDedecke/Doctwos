@@ -120,7 +120,7 @@ Ausnahme nötig), vier Ausnahmen:
 | `caniuse-lite` | CC-BY-4.0 | akzeptiert | Reine Build-Zeit-Kompatibilitätsdaten (Browserslist/PostCSS), kein Code. Namensnennungspflicht ist mit diesem Eintrag erfüllt. |
 | `codena-frontend` | UNLICENSED | akzeptiert | Das eigene Paket selbst, keine Fremdabhängigkeit. |
 
-`devDependencies` (Playwright, ESLint, Vitest samt `@vitest/coverage-v8` 4.1.10, MIT, u.a.) werden nicht ausgeliefert
+`devDependencies` (Playwright, ESLint, Vitest samt `@vitest/coverage-v8` 4.1.12, MIT, u.a.) werden nicht ausgeliefert
 und sind hier bewusst ausgenommen (`--production`).
 
 ## 4. Container-Basisimages (`docker-compose.yml`, digest-gepinnt)
@@ -223,7 +223,7 @@ Runtime-Abhängigkeiten begrenzt.
   erwartungsgemäß GPL-/LGPL-Systempakete (bash, coreutils, glibc, libgmp, busybox …), die Codena nicht
   linkt; hinzu kamen in den Python-Images `autocommand` (LGPL-3.0, von `setuptools/_vendor` mitgebracht,
   von `pip-licenses` nicht erfasst, nicht von Codena genutzt). Seit 10.12.2026 (O-390) entfernen die Laufzeit-Stages
-  von Backend, Parser und Deployer `setuptools` und `wheel` des Basisimages, das Python-Basisimage steht auf 3.11.18;
+  von Backend, Parser und Deployer `setuptools` und `wheel` des Basisimages, das Python-Basisimage stand damals auf 3.11.18 (seit 12.12.2026 3.13);
   der Scan findet weder `autocommand` noch `jaraco.context` mehr. Im Frontend-Image liegen die
   `devDependencies` (u. a. `@axe-core/playwright`, `axe-core` MPL-2.0), weil die Runner-Stage das komplette
   `node_modules` kopiert — das widerspricht der Aussage in Abschnitt 3, dass sie nicht ausgeliefert werden.
@@ -239,6 +239,15 @@ Runtime-Abhängigkeiten begrenzt.
   sind als das gepinnte Basisimage; der Bau ist damit nicht mehr bitgleich wiederholbar, der Stand steht im
   SBOM. Nach dem Lauf bleiben nur Funde ohne verfügbare Korrektur (Debian „wont-fix"/„not-fixed"), `katex`
   (Low, über `mermaid` 11) und CVEs von Python 3.11 ohne Backport (O-401).
+- **Python 3.13 und Frontend-Nachzug (12.12.2026, O-401):** Backend, Parser und Deployer laufen auf
+  `python:3.13-slim` (3.13.18). Der Scan findet die 15 Python-CVEs von 3.11.18 nicht mehr und keinen behebbaren
+  High-Fund in den Codena-Images; es bleiben 9 Python-Funde (Medium/Low), deren Korrektur erst in 3.16 bzw. einer
+  bei 3.14.11 liegt. `katex` steht per Override auf 0.18 (Korrektur ab 0.18.2), `mermaid` bleibt bei 11: Mermaid 12
+  bindet `elkjs` fest ein (EPL-2.0 OR GPL-3.0), das die Lizenzregel ausschließt. Mermaid ruft KaTeX nur über
+  `renderToString` auf; das ist mit 0.18 geprüft. Dazu nach `npm audit` ohne Major-Sprung: `vitest` 4.1.12,
+  `undici`, `zod`, `vite`, `cross-spawn` und weitere Dev-Werkzeuge; `npm audit` meldet 0 Funde. Valkey steht auf
+  dem aktuellen Digest von `8-alpine` (keine behebbaren Critical/High mehr). Offen: das Datenbank-Image (O-408).
+  Berichte: `~/codena-berichte/sbom-2026-12-12/`.
 - **Container-Basisimages**: keine automatisierte Lizenzprüfung der
   Image-Inhalte in der CI (nur manueller Lauf, siehe oben). Ein Rohscan der Distribution-Basis und der darin enthaltenen
   Systembibliotheken kann zusätzliche LGPL-/GPL-Befunde liefern; bis dieser

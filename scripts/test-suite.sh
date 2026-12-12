@@ -23,9 +23,9 @@ CPUS=${SUITE_CPUS:-3}
 RUN_ID=$$
 NET=codena-suite-$RUN_ID
 PG_IMAGE=pgvector/pgvector:0.8.6-pg16-trixie@sha256:c8483555ce48101872f888c1df8a895ff689d6c7c7a5f7ac266475f9dfe89e0b
-REDIS_IMAGE=valkey/valkey:8-alpine@sha256:77643d152547b446fc15cbafaff22004545663fcd40c6b28038ad283837baa75
+REDIS_IMAGE=valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
 # Dieselbe Basis wie backend/Dockerfile und parser/Dockerfile.
-PY_IMAGE=python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+PY_IMAGE=python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 NODE_IMAGE=node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 # Nur für Tests; derselbe Wegwerf-Schlüssel wie im CI.
 TEST_KEY=x5-ultuv9RrV04e76WyYNYktgr56SIOWAvSwCuR0M1o=

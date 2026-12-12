@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: "3.13"
       - name: Check installer shell syntax
         run: sh -n install.sh scripts/install-offline.sh scripts/lib/env-bootstrap.sh
       - name: Test first-start credential handoff (no Docker required)
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: "3.13"
       - name: Install Python quality tooling
         run: python -m pip install -r requirements-lint.txt
       - name: Lint backend and parser
@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: "3.13"
       - name: Install dependencies
         working-directory: backend
         run: |
@@ -105,7 +105,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       redis:
-        image: valkey/valkey:8-alpine@sha256:77643d152547b446fc15cbafaff22004545663fcd40c6b28038ad283837baa75
+        image: valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
         ports:
           - 6379:6379
     env:
@@ -116,7 +116,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: "3.13"
       - name: Install system build dependencies
         run: sudo apt-get update && sudo apt-get install -y build-essential git
       - name: Install dependencies
@@ -146,7 +146,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: "3.13"
       - name: Install dependencies
         working-directory: parser
         run: |
@@ -188,7 +188,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: "3.13"
       - uses: actions/setup-node@v5
         with:
           node-version: "24"
@@ -275,7 +275,7 @@ jobs:
 
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: "3.13"
       - name: Install backend dependencies
         working-directory: backend
         run: |

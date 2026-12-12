@@ -1,4 +1,4 @@
-FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS builder
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS builder
 
 WORKDIR /app
 
@@ -28,11 +28,11 @@ COPY requirements-dev.txt .
 RUN pip install --no-cache-dir --user -r requirements-dev.txt
 ENV PATH=/root/.local/bin:$PATH
 
-FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 
 WORKDIR /app
 
-# Python 3.11.18 (O-390). setuptools/wheel/pip des Basisimages braucht zur Laufzeit niemand: setuptools bringt
+# Python 3.13 (O-401; 3.11 hatte CVEs ohne Backport). setuptools/wheel/pip des Basisimages braucht zur Laufzeit niemand: setuptools bringt
 # vendored LGPL-3.0-Pakete (autocommand) mit, pip 24.0 offene Schwachstellen (O-400), und ein ausgeliefertes
 # Image installiert nichts nach. Die Pakete kommen fertig aus der Builder-Stage.
 RUN pip uninstall -y --no-cache-dir setuptools wheel pip
