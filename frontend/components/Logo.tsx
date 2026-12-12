@@ -67,8 +67,8 @@ export const CodenaMark: React.FC<LogoProps> = ({ className, ...props }) => {
       <defs>
         {PETAL_GAPS.map((gaps, i) => (
           <mask key={i} id={`${id}-${i}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
-            <rect width="100" height="100" fill="#fff" />
-            {gaps.map((g, k) => <path key={k} d={g.d} stroke="#000" strokeWidth={g.w} />)}
+            <rect width="100" height="100" fill="white" />
+            {gaps.map((g, k) => <path key={k} d={g.d} stroke="black" strokeWidth={g.w} />)}
           </mask>
         ))}
       </defs>

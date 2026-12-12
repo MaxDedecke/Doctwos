@@ -18,10 +18,10 @@ import {
 } from '@/components/settings/settingsStyles';
 import { apiErrorDetail } from '@/lib/apiError';
 import { DEFAULT_BRANDING, deriveAccentTokens, hexToRgb, setBranding, statusColorConflict, type Branding } from '@/lib/branding';
+import { CODENA_ACCENT, PREVIEW_SURFACES } from '@/lib/brandingTheme';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { cn } from '@/lib/utils';
 
-const CODENA_ACCENT = '#0064d2';
 const EMPTY_FORM: Required<{ [K in keyof BrandingSettings]: string }> = {
   customer_name: '',
   accent_color: '',
@@ -48,8 +48,8 @@ function AccentPreview({ color }: { color: string }) {
   const tokens = deriveAccentTokens(color);
   if (!tokens) return null;
   const surfaces = [
-    { key: 'light', bg: '#fafbf7', text: '#102220', vars: tokens.light },
-    { key: 'dark', bg: '#0e1e1e', text: '#eceee8', vars: { ...tokens.light, ...tokens.dark } },
+    { key: 'light', ...PREVIEW_SURFACES.light, vars: tokens.light },
+    { key: 'dark', ...PREVIEW_SURFACES.dark, vars: { ...tokens.light, ...tokens.dark } },
   ];
   return (
     <div className="grid grid-cols-2 gap-2">
@@ -91,7 +91,7 @@ function LogoSlot({
   return (
     <div className="space-y-2">
       <span className={sectionTitleClass(theme)}>{t(`settings.corporateTab.logo.${variant}`)}</span>
-      <div className={cn('h-16 rounded-lg border flex items-center px-4', variant === 'dark' ? 'bg-[#0b1210] border-ds-zinc-800' : 'bg-ds-white border-ds-zinc-200')}>
+      <div className={cn('h-16 rounded-lg border flex items-center px-4', variant === 'dark' ? 'codena-logo-dark-surface border-ds-zinc-800' : 'bg-ds-white border-ds-zinc-200')}>
         {url ? (
           <CustomerLogo surface={variant} branding={{ ...draft, customer_name: null }} boxClassName="h-9 max-w-[200px]" />
         ) : (

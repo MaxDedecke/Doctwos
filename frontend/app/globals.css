@@ -185,6 +185,11 @@ html {
   background-image: linear-gradient(112deg, #ff174d 0%, #e50063 38%, #8058f2 68%, #1677df 100%);
 }
 
+/* Dunkle Fläche für die Vorschau des dunklen Kundenlogos, wie die Markenfläche. */
+.codena-logo-dark-surface {
+  background-color: #0b1210;
+}
+
 /* Markenfläche (Login): in beiden Themes Petrolschwarz. --ds-foreground wird
    umgestellt, damit CodenaMark und text-foreground darin hell zeichnen. */
 .codena-brand-panel {

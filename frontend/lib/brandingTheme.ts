@@ -24,6 +24,13 @@ export const DEFAULT_BRANDING: Branding = {
 };
 
 export const BRANDING_STYLE_ID = 'codena-branding';
+/** Codena-Akzent ohne Kundenbranding (Vorgabe im Farbwähler). */
+export const CODENA_ACCENT = '#0064d2';
+/** Hintergrund und Schrift der beiden Themes für die Vorschau der Akzentfarbe, unabhängig vom gerade aktiven Theme. */
+export const PREVIEW_SURFACES = {
+  light: { bg: '#fafbf7', text: '#102220' },
+  dark: { bg: '#0e1e1e', text: '#eceee8' },
+} as const;
 
 declare global {
   interface Window {

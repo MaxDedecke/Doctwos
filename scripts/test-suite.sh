@@ -2,10 +2,11 @@
 # Codena-Testsuite, unabhängig von einer CI: läuft vollständig in Containern gegen Wegwerf-Postgres/Redis
 # in einem eigenen Netz und berührt keinen laufenden Stack. Speicher und CPU sind gedeckelt.
 #
-#   scripts/test-suite.sh [backend|parser|frontend|e2e|all] [-- pytest-/vitest-Argumente]
+#   scripts/test-suite.sh [lint|backend|parser|frontend|e2e|all] [-- pytest-/vitest-Argumente]
 #
-# Ohne Teilangabe laufen backend, parser und frontend (Unit- und Integrationstests samt Abdeckungs-
-# untergrenzen aus backend/.coveragerc, parser/.coveragerc und frontend/vitest.config.ts). `e2e` startet
+# Ohne Teilangabe laufen lint, backend, parser und frontend (statische Prüfungen wie im CI, dann Unit- und
+# Integrationstests samt Abdeckungsuntergrenzen aus backend/.coveragerc, parser/.coveragerc und
+# frontend/vitest.config.ts). `e2e` startet
 # zusätzlich einen isolierten Stack mit Modell-Attrappe (scripts/testing/), siehe docs/TESTS.md.
 #
 # Umgebung: SUITE_MEMORY (Standard 3g), SUITE_CPUS (Standard 3), SUITE_KEEP=1 lässt Netz und DB nach dem Lauf
@@ -23,6 +24,8 @@ RUN_ID=$$
 NET=codena-suite-$RUN_ID
 PG_IMAGE=pgvector/pgvector:0.8.6-pg16-trixie@sha256:c8483555ce48101872f888c1df8a895ff689d6c7c7a5f7ac266475f9dfe89e0b
 REDIS_IMAGE=valkey/valkey:8-alpine@sha256:77643d152547b446fc15cbafaff22004545663fcd40c6b28038ad283837baa75
+# Dieselbe Basis wie backend/Dockerfile und parser/Dockerfile.
+PY_IMAGE=python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 NODE_IMAGE=node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 # Nur für Tests; derselbe Wegwerf-Schlüssel wie im CI.
 TEST_KEY=x5-ultuv9RrV04e76WyYNYktgr56SIOWAvSwCuR0M1o=
@@ -70,6 +73,20 @@ migrate() {
     --entrypoint alembic codena-backend-test:suite upgrade head >/dev/null
 }
 
+# Statische Prüfungen der CI-Jobs python-quality, installer und no-password-leak. Arbeitsverzeichnis nur lesend.
+run_lint() {
+  log "Lint: Ruff, Installer-Syntax, Skripttests, password_hash"
+  docker run --rm --memory 1g --cpus "$CPUS" -e PYTHONDONTWRITEBYTECODE=1 -v "$ROOT:/repo:ro" -w /repo \
+    --entrypoint sh "$PY_IMAGE" -c '
+    set -e
+    python -m venv /tmp/lint && /tmp/lint/bin/pip install -q --disable-pip-version-check -r requirements-lint.txt
+    /tmp/lint/bin/ruff check --no-cache backend parser packages
+    /tmp/lint/bin/ruff format --no-cache --check backend parser packages
+    sh -n install.sh scripts/install-offline.sh scripts/lib/env-bootstrap.sh
+    python -m unittest discover -s scripts/tests 2>&1 | tail -n 3
+    sh scripts/testing/check-password-hash.sh'
+}
+
 run_backend() {
   log "Backend: Unit- und Integrationstests"
   build_images backend-test || return 1
@@ -97,7 +114,7 @@ run_frontend() {
   docker run --rm --memory "$MEMORY" --cpus "$CPUS" -v "$ROOT/frontend:/src:ro" "$NODE_IMAGE" sh -c "
     mkdir /work && cd /src && tar --exclude=./node_modules --exclude=./.next --exclude=./coverage -cf - . | tar -xf - -C /work
     cd /work && npm ci --no-audit --no-fund --loglevel=error
-    npx tsc --noEmit && npx vitest run --maxWorkers=2 --coverage --coverage.reporter=text-summary $*"
+    npx tsc --noEmit && npm run lint --silent && node scripts/check-design-tokens.mjs && npx vitest run --maxWorkers=2 --coverage --coverage.reporter=text-summary $*"
 }
 
 run_part() {
@@ -106,13 +123,13 @@ run_part() {
 
 ARGS="$*"
 case "$PART" in
-  backend|parser|frontend) run_part "$PART" "$ARGS" ;;
+  lint|backend|parser|frontend) run_part "$PART" "$ARGS" ;;
   e2e) sh "$ROOT/scripts/testing/e2e.sh" "$@" || FAILED=" e2e" ;;
-  default) for part in backend parser frontend; do run_part "$part" ""; done ;;
+  default) for part in lint backend parser frontend; do run_part "$part" ""; done ;;
   all)
-    for part in backend parser frontend; do run_part "$part" ""; done
+    for part in lint backend parser frontend; do run_part "$part" ""; done
     sh "$ROOT/scripts/testing/e2e.sh" || FAILED="$FAILED e2e" ;;
-  *) echo "Unbekannter Teil: $PART (backend|parser|frontend|e2e|all)"; exit 2 ;;
+  *) echo "Unbekannter Teil: $PART (lint|backend|parser|frontend|e2e|all)"; exit 2 ;;
 esac
 
 if [ -n "$FAILED" ]; then

@@ -1,12 +1,12 @@
 # Codena – Tests
 
-Stand: 09.12.2026. Die Suite ist unabhängig von einer CI: Ein Befehl fährt sie vollständig in Containern, gegen
+Stand: 12.12.2026. Die Suite ist unabhängig von einer CI: Ein Befehl fährt sie vollständig in Containern, gegen
 Wegwerf-Datenbanken in einem eigenen Netz, mit gedeckeltem Speicher. Eine CI ruft dieselben Befehle auf; die
 Regeln (Abdeckungsuntergrenzen, Testumgebung) stehen in den Projektdateien, nicht in einer CI-Datei.
 
 ```bash
-scripts/test-suite.sh            # Backend, Parser, Frontend (Unit + Integration, mit Abdeckung)
-scripts/test-suite.sh backend    # einzeln: backend | parser | frontend | e2e
+scripts/test-suite.sh            # Lint, Backend, Parser, Frontend (Unit + Integration, mit Abdeckung)
+scripts/test-suite.sh backend    # einzeln: lint | backend | parser | frontend | e2e
 scripts/test-suite.sh e2e        # isolierter Stack mit Modell-Attrappe, alle Playwright-Specs
 scripts/test-suite.sh all        # alles
 ```
@@ -15,6 +15,10 @@ Zusätzliche Argumente nach `--` gehen an pytest bzw. Vitest/Playwright, z. B.
 `scripts/test-suite.sh backend -- -k chat` oder `scripts/test-suite.sh e2e e2e/golden-path.spec.ts`.
 Voraussetzung ist nur Docker mit Compose ≥ 2.24; ein laufender Codena-Stack auf demselben Host bleibt
 unberührt.
+
+`lint` fährt die statischen Prüfungen der CI (Ruff-Prüfung und -Formatierung, Installer-Syntax, Skripttests,
+`password_hash` nur an erlaubten Stellen); der Frontend-Teil prüft zusätzlich ESLint und die Design-Tokens. Damit ist
+die Suite lokal nur grün, wenn auch diese CI-Jobs grün wären.
 
 ## 1. Ebenen
 
