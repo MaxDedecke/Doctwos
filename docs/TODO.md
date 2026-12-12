@@ -1,6 +1,6 @@
 # Codena – offene Arbeit
 
-Stand: 11.12.2026
+Stand: 12.12.2026
 
 Je Punkt steht nur, was noch offen ist. Erledigtes wird gelöscht; der Verlauf liegt in der Git-Historie,
 dauerhafte Entscheidungen stehen in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md). Neue Punkte bekommen die nächste
@@ -159,7 +159,7 @@ Suite und Ebenen: [TESTS.md](TESTS.md). Stand 09.12.2026: Zeilenabdeckung Backen
 | O-035 | Prozessglobale Modellwahl auf Profil-/Request-Scope umstellen. | Mehrmandantenbetrieb. |
 | O-042 | Endevor-/Git-Bridge-Importweg. | Kundenumgebung. |
 | O-045 bis O-048 | SharePoint, S3, ServiceNow, GitHub-Issues einzeln nach Bedarf. | Zielkundenbedarf. |
-| O-049 | Teams-Bot Stufe 1 ist umgesetzt (E-24, [DEPLOYMENT.md](DEPLOYMENT.md), Abschnitt 21); offen: Live-Abnahme gegen einen Microsoft-365-Tenant (Registrierung, Tokenprüfung, Kartenupdate, Zuordnung per E-Mail). | M365-Testtenant. |
+| O-049 | Teams-Bot Stufe 1 ist umgesetzt (E-24, [DEPLOYMENT.md](DEPLOYMENT.md), Abschnitt 21); zurückgestellt: Live-Abnahme gegen einen Microsoft-365-Tenant (Registrierung, Tokenprüfung, Kartenupdate, Zuordnung per E-Mail). | M365-Testtenant (Backlog). |
 | O-406 | Bot in Teams-Kanälen: Kanal fest an ein Projekt binden (Admin), Antwort nur mit den Rechten des Kanals statt des Fragenden. | Pilotbedarf. |
 | O-407 | Weitere Bot-Adapter (Slack, selbst betriebenes Mattermost) auf dem Kern in `services/chat_bot/`. | Kundenbedarf. |
 | O-050 | Ausschreibungsnachweise, Pentest, Whitepaper. | Vertrieb. |
