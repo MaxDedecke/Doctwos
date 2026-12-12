@@ -1089,3 +1089,30 @@ Wissensquelle; Ziel-IDs über Quellen hinweg würden beim Löschen einer Quelle 
 **Folgen:** Neue Schema- oder Scheduler-Formate brauchen nur einen Leser; Backend und Beweispaket bleiben unverändert.
 Stand und Grenzen: `docs/PARSER.md`, Abschnitte 5 und 6.
 
+## E-24 — Codena in Chat-Werkzeugen: Teams-Bot mit Opt-in, nur persönlich, Code nur mit Freigabe (12.12.2026)
+
+**Anlass:** Auftrag 12.12.2026 (O-049, Horizont 1 des kapa.ai-Vergleichs). Was der Bot in Teams schreibt, liegt danach
+in der Cloud von Microsoft. Das reibt sich mit Prinzip 1 (Quellcode verlässt das Haus nicht). Außerdem lesen in Kanälen
+Menschen mit, deren Rechte Codena nicht kennt.
+
+**Entscheidung:**
+
+1. **Opt-in je Installation.** Der Bot ist aus, solange `CODENA_TEAMS_BOT_ENABLED` nicht gesetzt ist; der Endpunkt
+   antwortet dann mit 404. Der Betreiber entscheidet, ob Antworttexte bei Microsoft liegen dürfen.
+2. **Codeblöcke nur mit eigener Freigabe** (`CODENA_TEAMS_ALLOW_CODE`). Ohne sie ersetzt der Bot eingezäunte Codeblöcke
+   durch einen Hinweis; Bezeichner, Quellenangaben (`datei:zeile`) und der Antworttext bleiben. Der Code ist über
+   „In Codena öffnen“ in der Webansicht erreichbar.
+3. **Nur im persönlichen Chat, mit den Rechten des Fragenden.** In Kanälen und Gruppenchats antwortet der Bot ohne
+   Inhalt mit einem Hinweis. Kanäle mit fester Projektbindung folgen erst mit O-406.
+4. **Zuordnung über die E-Mail-Adresse, kein Raten.** Der Bot fragt die Adresse des Absenders beim Bot Connector ab
+   und nimmt nur einen eindeutigen aktiven Codena-Nutzer; sonst keine Antwort. Nur Aktivitäten des konfigurierten
+   Tenants zählen.
+5. **Kein neuer Dienst.** Der Eingang ist eine Route im Backend (`/bot/teams/messages`), geprüft über das signierte
+   Token des Bot Connectors (`joserfc`, schon Abhängigkeit). Die Frage läuft als gewöhnliche Chat-Runde (Evidenzmodus,
+   aktives KI-Profil) und landet als Chatsitzung in Codena; Feedback geht in dieselbe Auswertung wie im Web.
+6. **Plattformneutraler Kern, Adapter je Werkzeug** (`services/chat_bot/`), wie bei der Webansicht.
+
+**Folgen:** Installationen ohne Internetzugang können den Teams-Bot nicht nutzen; der Endpunkt muss von Microsoft aus
+erreichbar sein. Die Bestätigung „Codena sucht …“ und das Ersetzen durch die Antwort laufen im Backend-Prozess; ein
+Neustart währenddessen verliert die Antwort (die Frage steht in der Chatsitzung). Weitere Werkzeuge brauchen nur einen
+Adapter (O-407).

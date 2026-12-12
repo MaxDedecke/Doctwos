@@ -134,6 +134,13 @@ services:
       OIDC_GROUPS_CLAIM: ${OIDC_GROUPS_CLAIM:-}
       OIDC_ADMIN_ROLES: ${OIDC_ADMIN_ROLES:-}
       OIDC_TEAM_MAPPING: ${OIDC_TEAM_MAPPING:-}
+      # Teams-Bot (O-049, E-24) — aus, solange CODENA_TEAMS_BOT_ENABLED leer ist;
+      # siehe docs/DEPLOYMENT.md Abschnitt 21.
+      CODENA_TEAMS_BOT_ENABLED: ${CODENA_TEAMS_BOT_ENABLED:-}
+      CODENA_TEAMS_APP_ID: ${CODENA_TEAMS_APP_ID:-}
+      CODENA_TEAMS_APP_PASSWORD: ${CODENA_TEAMS_APP_PASSWORD:-}
+      CODENA_TEAMS_TENANT_ID: ${CODENA_TEAMS_TENANT_ID:-}
+      CODENA_TEAMS_ALLOW_CODE: ${CODENA_TEAMS_ALLOW_CODE:-}
     volumes:
     - ./repos:/repos
     - ${WATCHED_FOLDER:-/tmp/codena-watched}:/watched:ro

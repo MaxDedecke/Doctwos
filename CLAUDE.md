@@ -148,6 +148,11 @@ Regeln dafür:
   Scheduler, Automic, dazu CA-7) mit Zeitplan, Abhängigkeiten und JCL-Bezug, im Beweispaket und in der Ablauf-View.
   Namen werden beim Lesen zugeordnet, kein neuer Dienst (E-23, `docs/PARSER.md`, Abschnitte 5 und 6).
 
+- **Expliziter Auftrag 12.12.2026 (Teams-Bot):** Aus dem kapa.ai-Vergleich (Horizont 1) der Teams-Bot (O-049), Stufe 1:
+  nur persönlicher Chat mit den Rechten des per E-Mail zugeordneten Nutzers, Opt-in je Installation, Codeblöcke nur mit
+  eigener Freigabe (E-24). Plattformneutraler Kern mit Adapter je Werkzeug (`services/chat_bot/`), Route im Backend,
+  kein neuer Dienst. Einrichtung: `docs/DEPLOYMENT.md`, Abschnitt 21.
+
 - **Branch:** `develop`. `main` bleibt stabilen Releases vorbehalten.
 - **Lange Läufe** (Klonen, Parsen, Einbetten) gehören in Celery-Tasks im
   `parser`-Service, nie in einen Request-Handler.

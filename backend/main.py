@@ -97,6 +97,7 @@ from api import (
     saved_queries,
     topic_tree,
 )
+from api.bot_teams import router as bot_teams_router
 from api.config_router import router as config_router
 from api.branding import router as branding_router
 from api.license import router as license_router
@@ -148,6 +149,8 @@ app.include_router(branding_router)
 app.include_router(config_router)
 app.include_router(auth.router)
 app.include_router(license_router)
+# Ohne Sitzung: weist sich mit dem Token des Bot Connectors aus (api/bot_teams.py).
+app.include_router(bot_teams_router)
 app.include_router(projects.router, dependencies=_authenticated)
 app.include_router(chat.router, dependencies=_authenticated)
 app.include_router(knowledge_sources.router, dependencies=_authenticated)

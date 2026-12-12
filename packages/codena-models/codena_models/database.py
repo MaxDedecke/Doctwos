@@ -22,6 +22,7 @@ from sqlalchemy.dialects.postgresql import UUID
 import uuid
 
 from codena_models.crypto_types import EncryptedCredential, EncryptedString
+from .bot_models import BotConversation as BotConversation
 from .ci_models import CIBuildRun as CIBuildRun, CIBuildToken as CIBuildToken
 
 from .model_base import Base

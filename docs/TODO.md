@@ -158,7 +158,10 @@ Suite und Ebenen: [TESTS.md](TESTS.md). Stand 09.12.2026: Zeilenabdeckung Backen
 | O-033 | Schutzbedarf von Chat-Metadaten und Feedback klären, ggf. verschlüsseln. | Datenschutz. |
 | O-035 | Prozessglobale Modellwahl auf Profil-/Request-Scope umstellen. | Mehrmandantenbetrieb. |
 | O-042 | Endevor-/Git-Bridge-Importweg. | Kundenumgebung. |
-| O-045 bis O-049 | SharePoint, S3, ServiceNow, GitHub-Issues, Teams/Slack einzeln nach Bedarf. | Zielkundenbedarf. |
+| O-045 bis O-048 | SharePoint, S3, ServiceNow, GitHub-Issues einzeln nach Bedarf. | Zielkundenbedarf. |
+| O-049 | Teams-Bot Stufe 1 ist umgesetzt (E-24, [DEPLOYMENT.md](DEPLOYMENT.md), Abschnitt 21); offen: Live-Abnahme gegen einen Microsoft-365-Tenant (Registrierung, Tokenprüfung, Kartenupdate, Zuordnung per E-Mail). | M365-Testtenant. |
+| O-406 | Bot in Teams-Kanälen: Kanal fest an ein Projekt binden (Admin), Antwort nur mit den Rechten des Kanals statt des Fragenden. | Pilotbedarf. |
+| O-407 | Weitere Bot-Adapter (Slack, selbst betriebenes Mattermost) auf dem Kern in `services/chat_bot/`. | Kundenbedarf. |
 | O-050 | Ausschreibungsnachweise, Pentest, Whitepaper. | Vertrieb. |
 | O-051 | Installer/Wizard, Upgrade-Pfad und Lizenzmodell für breiteren Vertrieb. | Mehr als einzelne Pilotkunden. |
 | O-074 | Vision-Modell für Bilder oder dauerhafter Bild-Skip. | Fachliche Entscheidung. |

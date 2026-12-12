@@ -4,8 +4,8 @@ Zentrale Anleitung für Installation, Konfiguration und Betrieb von Codena beim 
 selbst gehostet: eine Instanz je Kunde, auf dessen Infrastruktur. Wer zum ersten Mal installiert, liest die
 Abschnitte 1 bis 4 der Reihe nach und hakt am Ende die Abschlussprüfung (Abschnitt 11) ab. Alles danach ist Referenz.
 
-Die Abschnitte 16 bis 20 vertiefen einzelne Themen: SSO für Administratoren (16), Maven- und Testergebnisse aus
-der CI (17), Ordner und Netzlaufwerke (18), Testlizenz (19) und Betriebsgrenzen (20). Lizenzen und Provenienz
+Die Abschnitte 16 bis 21 vertiefen einzelne Themen: SSO für Administratoren (16), Maven- und Testergebnisse aus
+der CI (17), Ordner und Netzlaufwerke (18), Testlizenz (19), Betriebsgrenzen (20) und den Teams-Bot (21). Lizenzen und Provenienz
 stehen in `docs/OSS-CLEARING.md`.
 
 ## 1. Vor dem Termin klären
@@ -1405,6 +1405,64 @@ Vor produktiver Nutzung:
 3. Bei kundenspezifischen Quoten einen vorgeschalteten Reverse Proxy,
    Container-/Volume-Limits oder eine separate Produktanforderung verwenden;
    solche Quoten sind derzeit nicht Bestandteil der Anwendung.
+
+## 21. Teams-Bot (optional)
+
+Fragen an Codena direkt im persönlichen Teams-Chat stellen (O-049, Entscheidung E-24). Die Antwort trägt ihre Quellen
+als `datei:zeile`, einen Link „In Codena öffnen“ und 👍/👎 für die Bewertung. Jede Teams-Unterhaltung ist eine
+Chatsitzung in Codena mit den Rechten des zugeordneten Nutzers.
+
+**Vorher mit dem Kunden klären:** Antworttexte liegen nach dem Senden bei Microsoft (Teams-Verlauf). Codeblöcke
+schickt der Bot nur mit `CODENA_TEAMS_ALLOW_CODE=true`; ohne diese Freigabe ersetzt er sie durch einen Hinweis.
+Installationen ohne Internetzugang können den Teams-Bot nicht nutzen.
+
+### 21.1 Einrichtung
+
+1. **App-Registrierung in Entra ID** (Single-Tenant) mit einem Client-Secret anlegen. Die Anwendungs-ID, das Secret
+   und die Tenant-ID werden gebraucht.
+2. **Bot registrieren**: als Azure-Bot-Ressource (Typ Single Tenant, vorhandene App-Registrierung) oder ohne
+   Azure-Abonnement im Teams Developer Portal unter „Bot management“. Messaging-Endpunkt:
+   `https://<öffentlicher Name>/bot/teams/messages` (Pfad hinter dem Reverse Proxy so, dass er beim Backend als
+   `/bot/teams/messages` ankommt). Kanal „Microsoft Teams“ einschalten.
+3. **Teams-App** im Developer Portal anlegen, den Bot mit Bereich „Persönlich“ eintragen und das App-Paket im
+   Teams Admin Center für die gewünschten Nutzer freigeben.
+4. **`.env` ergänzen** und das Backend neu starten:
+
+| Variable | Bedeutung |
+|---|---|
+| `CODENA_TEAMS_BOT_ENABLED` | `true` schaltet den Endpunkt ein; leer: Antwort 404. |
+| `CODENA_TEAMS_APP_ID` | Anwendungs-ID der App-Registrierung; Zielgruppe der eingehenden Tokens. |
+| `CODENA_TEAMS_APP_PASSWORD` | Client-Secret für Antworten an den Bot Connector. |
+| `CODENA_TEAMS_TENANT_ID` | Tenant, aus dem Aktivitäten angenommen werden; zugleich Aussteller der Antworttokens. |
+| `CODENA_TEAMS_ALLOW_CODE` | `true` erlaubt Codeblöcke in Teams-Antworten (E-24). Default aus. |
+| `FRONTEND_URL` | Ziel von „In Codena öffnen“; die HTTPS-Adresse, unter der Nutzer Codena im Intranet erreichen. |
+
+### 21.2 Netzwerk
+
+- **Eingehend:** HTTPS von Microsoft auf den Messaging-Endpunkt. Im Reverse Proxy nur diesen Pfad nach außen
+  freigeben; jede Anfrage muss ein gültiges Token des Bot Connectors tragen, sonst 401.
+- **Ausgehend** (auch über `HTTPS_PROXY`): `login.microsoftonline.com` (Antworttoken, Tenant-Schlüssel),
+  `login.botframework.com` (Schlüssel der eingehenden Tokens) und die Antwortadresse aus der Aktivität, für die
+  öffentliche Cloud `smba.trafficmanager.net`.
+
+### 21.3 Nutzer und Bedienung
+
+- Zugeordnet wird über die E-Mail-Adresse: Der Bot fragt die Adresse des Absenders beim Bot Connector ab und nimmt
+  nur einen **eindeutigen aktiven** Codena-Nutzer mit genau dieser Adresse. Mit SSO über Entra ID passt das
+  automatisch; lokale Konten brauchen die Teams-Adresse als E-Mail. Ohne Treffer antwortet der Bot ohne Inhalt.
+- Befehle im Chat: `hilfe`, `neu` (neues Gespräch), `projekt` (gewähltes und verfügbare Projekte),
+  `projekt <Name>` (Fragen auf ein Projekt beschränken), `projekt alle`. Ohne Projekt sucht Codena wie der Web-Chat
+  über alle sichtbaren Projekte.
+- Der Bot antwortet sofort mit „Codena sucht …“ und ersetzt diese Nachricht durch die Antwort. Je Unterhaltung läuft
+  eine Frage zur Zeit; er nutzt die Chat-Plätze der Inferenz (Abschnitt 20).
+- In Kanälen und Gruppenchats antwortet der Bot nur mit einem Hinweis (O-406).
+
+### 21.4 Prüfen
+
+- `curl -sk -o /dev/null -w '%{http_code}' -X POST https://<öffentlicher Name>/bot/teams/messages` liefert `401`
+  (eingeschaltet, ohne Token) oder `404` (ausgeschaltet).
+- In Teams die App öffnen, `hilfe` senden, dann eine Frage. Im Backend-Log stehen abgewiesene Aktivitäten als
+  `Teams-Aktivität abgewiesen` mit Grund, Zustellfehler als `Bot Connector … lieferte <Status>`.
 
 ## Anhang: Geprüfte Läufe
 
