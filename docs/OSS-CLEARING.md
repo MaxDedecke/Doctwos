@@ -127,7 +127,7 @@ und sind hier bewusst ausgenommen (`--production`).
 
 | Image | Lizenz | Bemerkung |
 |---|---|---|
-| `ankane/pgvector` | PostgreSQL-Lizenz (Kern) + PostgreSQL-Lizenz (pgvector-Extension) | Beide permissiv, BSD-/MIT-äquivalent. |
+| `pgvector/pgvector` (Basis von `codena-db`) | PostgreSQL-Lizenz (Kern) + PostgreSQL-Lizenz (pgvector-Extension) | Beide permissiv, BSD-/MIT-äquivalent. |
 | `valkey/valkey` | BSD-3-Clause | Bewusst statt Redis (seit dessen Lizenzwechsel auf SSPL/RSALv2) — siehe CLAUDE.md-Umgebungsabschnitt. |
 | `ollama/ollama` | MIT | Server/CLI, nicht die Modelle selbst (siehe unten). Version 0.40.21 (ab ihr Qwen4), mit `OLLAMA_NO_CLOUD=1` ohne Aufrufe zu ollama.com. |
 | `vllm/vllm-openai` | Apache-2.0 | Nur auf Anforderung durch den Deployer gestartet (E-16), nicht im Standard-Stack; Tag, nicht digest-gepinnt (`VLLM_IMAGE` pro Kunde festschreiben). Modelle siehe unten. |
@@ -246,8 +246,14 @@ Runtime-Abhängigkeiten begrenzt.
   bindet `elkjs` fest ein (EPL-2.0 OR GPL-3.0), das die Lizenzregel ausschließt. Mermaid ruft KaTeX nur über
   `renderToString` auf; das ist mit 0.18 geprüft. Dazu nach `npm audit` ohne Major-Sprung: `vitest` 4.1.12,
   `undici`, `zod`, `vite`, `cross-spawn` und weitere Dev-Werkzeuge; `npm audit` meldet 0 Funde. Valkey steht auf
-  dem aktuellen Digest von `8-alpine` (keine behebbaren Critical/High mehr). Offen: das Datenbank-Image (O-408).
+  dem aktuellen Digest von `8-alpine` (keine behebbaren Critical/High mehr).
   Berichte: `~/codena-berichte/sbom-2026-12-12/`.
+- **Eigenes Datenbank-Image (13.12.2026, O-408):** `codena-db` aus `db/Dockerfile` auf `pgvector/pgvector:0.8.7-pg16-trixie`
+  (per Digest) mit `apt-get upgrade`; PostgreSQL und `libpq` bleiben auf dem Stand des Basisimages (`apt-mark hold`).
+  `gosu` (Go-Binary, 35 Funde im Go-Laufzeitcode, darunter 3 Critical) ist durch einen Aufruf von `setpriv` aus
+  `util-linux` (Debian-Systempaket, ohnehin im Image) ersetzt. Ergebnis: 0 behebbare Critical/High
+  (0.8.6: 33/205, 0.8.7 ohne Updates: 3/100), insgesamt 324 statt 596 Funde. Bericht:
+  `~/codena-berichte/sbom-2026-12-12/vergleich/codena-db_hardtest.grype.json`.
 - **Container-Basisimages**: keine automatisierte Lizenzprüfung der
   Image-Inhalte in der CI (nur manueller Lauf, siehe oben). Ein Rohscan der Distribution-Basis und der darin enthaltenen
   Systembibliotheken kann zusätzliche LGPL-/GPL-Befunde liefern; bis dieser

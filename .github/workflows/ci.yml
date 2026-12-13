@@ -37,7 +37,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       db:
-        image: pgvector/pgvector:0.8.6-pg16-trixie@sha256:c8483555ce48101872f888c1df8a895ff689d6c7c7a5f7ac266475f9dfe89e0b
+        # Basis von db/Dockerfile (Service-Container werden nicht gebaut; der Test hängt nicht an Debian-Updates).
+        image: pgvector/pgvector:0.8.7-pg16-trixie@sha256:c28c0b700f3f1b5eec14082b31ad6e7c8a566d14386323609c615315e7c0ffc8
         env:
           POSTGRES_USER: admin
           POSTGRES_PASSWORD: password
@@ -92,7 +93,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       db:
-        image: pgvector/pgvector:0.8.6-pg16-trixie@sha256:c8483555ce48101872f888c1df8a895ff689d6c7c7a5f7ac266475f9dfe89e0b
+        # Basis von db/Dockerfile (Service-Container werden nicht gebaut; der Test hängt nicht an Debian-Updates).
+        image: pgvector/pgvector:0.8.7-pg16-trixie@sha256:c28c0b700f3f1b5eec14082b31ad6e7c8a566d14386323609c615315e7c0ffc8
         env:
           POSTGRES_USER: admin
           POSTGRES_PASSWORD: password
@@ -241,7 +243,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       db:
-        image: pgvector/pgvector:0.8.6-pg16-trixie@sha256:c8483555ce48101872f888c1df8a895ff689d6c7c7a5f7ac266475f9dfe89e0b
+        # Basis von db/Dockerfile (Service-Container werden nicht gebaut; der Test hängt nicht an Debian-Updates).
+        image: pgvector/pgvector:0.8.7-pg16-trixie@sha256:c28c0b700f3f1b5eec14082b31ad6e7c8a566d14386323609c615315e7c0ffc8
         env:
           POSTGRES_USER: admin
           POSTGRES_PASSWORD: password

@@ -22,7 +22,7 @@ MEMORY=${SUITE_MEMORY:-3g}
 CPUS=${SUITE_CPUS:-3}
 RUN_ID=$$
 NET=codena-suite-$RUN_ID
-PG_IMAGE=pgvector/pgvector:0.8.6-pg16-trixie@sha256:c8483555ce48101872f888c1df8a895ff689d6c7c7a5f7ac266475f9dfe89e0b
+PG_IMAGE=codena-db-test:suite  # db/Dockerfile, wie ausgeliefert (O-408)
 REDIS_IMAGE=valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
 # Dieselbe Basis wie backend/Dockerfile und parser/Dockerfile.
 PY_IMAGE=python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
@@ -43,6 +43,7 @@ trap cleanup EXIT INT TERM
 # Frische Datenbank je Teil-Suite: Backend und Parser teilen sonst Zustand, und Tests einer Suite sehen
 # Reste der anderen.
 fresh_db() {
+  build_images db-test || return 1
   docker rm -f "suite-db-$RUN_ID" "suite-redis-$RUN_ID" >/dev/null 2>&1 || true
   docker network inspect "$NET" >/dev/null 2>&1 || docker network create "$NET" >/dev/null
   docker run -d --name "suite-db-$RUN_ID" --network "$NET" --network-alias db --memory 1g \

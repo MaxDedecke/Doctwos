@@ -10,9 +10,10 @@ x-logging: &default-logging
 
 services:
   db:
-    # Pinned by digest, not just :latest, so an offline bundle built today still
-    # resolves to the exact same image months later (see docker-compose.offline.yml).
-    image: pgvector/pgvector:0.8.6-pg16-trixie@sha256:c8483555ce48101872f888c1df8a895ff689d6c7c7a5f7ac266475f9dfe89e0b
+    # Eigenes Image auf pgvector (Digest in db/Dockerfile) mit Debian-Sicherheitsupdates (O-408).
+    # Das Offline-Bundle liefert es als codena-db:<Version> aus (docker-compose.offline.yml).
+    build: ./db
+    image: codena-db:${CODENA_VERSION:-latest}
     container_name: codena-db
     restart: always
     logging: *default-logging

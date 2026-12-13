@@ -2,6 +2,10 @@
 # Build-Kontext `models` sonst buildx voraussetzt.
 name: codena-suite-images
 services:
+  db-test:
+    image: codena-db-test:suite
+    build:
+      context: ../../db
   backend-test:
     image: codena-backend-test:suite
     build:

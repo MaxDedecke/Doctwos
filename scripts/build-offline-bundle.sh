@@ -50,9 +50,10 @@ echo "==> Building codena-backend-api, codena-parser-worker, codena-frontend:${C
 docker compose build backend-api
 docker compose build parser-worker
 docker compose build frontend
+docker compose build db
 
-echo "==> Pulling pinned base images (db, redis, ollama)"
-docker compose pull db redis
+echo "==> Pulling pinned base images (redis, ollama)"
+docker compose pull redis
 models_dir=$(mktemp -d)
 if [ "$remote_inference" = 0 ]; then
 docker compose pull ollama
@@ -101,12 +102,11 @@ fi
 
 # docker load does not reliably preserve registry digest references on a fresh daemon.
 # Export named local aliases; record their pinned upstream provenance alongside the bundle.
-db_image=$(docker compose config --images db)
+db_base=$(sed -n 's/^FROM //p' db/Dockerfile)
 redis_image=$(docker compose config --images redis)
-docker tag "$db_image" "codena-db:${CODENA_VERSION}"
 docker tag "$redis_image" "codena-redis:${CODENA_VERSION}"
 {
-    printf 'codena-db:%s <= %s\n' "$CODENA_VERSION" "$db_image"
+    printf 'codena-db:%s <= db/Dockerfile FROM %s\n' "$CODENA_VERSION" "$db_base"
     printf 'codena-redis:%s <= %s\n' "$CODENA_VERSION" "$redis_image"
     if [ -n "$ollama_image" ]; then
         printf 'codena-ollama:%s <= %s\n' "$CODENA_VERSION" "$ollama_image"

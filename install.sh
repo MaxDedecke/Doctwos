@@ -27,6 +27,7 @@ echo "Building images..."
 docker compose build backend-api
 docker compose build parser-worker
 docker compose build frontend
+docker compose build db
 # The deployer (local LLM containers from Settings > AI) mounts the Docker socket, i.e. it has
 # root on this host. It only starts when switched on via COMPOSE_PROFILES=deployer in .env.
 compose_profiles=$(grep -E "^COMPOSE_PROFILES=" "$repo_root/.env" | cut -d= -f2-)

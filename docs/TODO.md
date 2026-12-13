@@ -1,6 +1,6 @@
 # Codena – offene Arbeit
 
-Stand: 12.12.2026
+Stand: 13.12.2026
 
 Je Punkt steht nur, was noch offen ist. Erledigtes wird gelöscht; der Verlauf liegt in der Git-Historie,
 dauerhafte Entscheidungen stehen in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md). Neue Punkte bekommen die nächste
@@ -31,7 +31,7 @@ freie O-Nummer. Das Pilotmodell ist `qwen3-coder:30b` (E-17); „am Pilotmodell 
 | ID | Offen | Abnahme |
 |---|---|---|
 | O-391 | Quellcode-Angebot und GPL-/LGPL-Liste aller ausgelieferten Images erzeugt `scripts/gen-third-party-notices.sh` seit 10.12.; die Kontaktadresse kommt beim Bundle-Build aus `CODENA_NOTICE_CONTACT` (ohne sie bricht der Build ab). Offen: verbindliche Adresse festlegen und die Einordnung bestätigen. | Lizenzverantwortlicher. |
-| O-408 | Datenbank-Image härten: `pgvector` 0.8.6 trägt 33 Critical und 205 High mit verfügbarer Korrektur (OpenSSL, Kerberos, glibc); 0.8.7 (gleiches PostgreSQL 16) senkt das auf 3/100, den Rest beheben nur Debian-Updates. Vorschlag: 0.8.7 plus eigene dünne Stage mit `apt-get upgrade` wie bei den Codena-Images; die verbleibenden Critical liegen im Go-Binary `gosu`. Upgrade-Pfad für bestehende Daten (`ALTER EXTENSION vector UPDATE`) prüfen. | Entscheidung: eigenes DB-Image im Bundle. |
+| O-408 | Pilot-Begleitrepo beim nächsten Pilot-Update auf das eigene Datenbank-Image umstellen: `codena-db` mit nach ghcr pushen und im Begleit-`docker-compose.yml` statt `pgvector/pgvector:0.8.6` eintragen (Weg C, `docs/DEPLOYMENT.md` 4.3 und 12). Bis dahin läuft der Pilot unverändert auf 0.8.6. | Nächstes Pilot-Update. |
 | O-392 | Optional: CI-Job für `scripts/sbom-scan.sh` mit SBOMs als Artefakt. | Entscheidung, ob Funde den Build blockieren. |
 
 ## P1 – Antwortqualität und MCP

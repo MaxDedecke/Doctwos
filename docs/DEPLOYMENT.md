@@ -116,9 +116,9 @@ steht im Quellcode-Angebot der `THIRD-PARTY-NOTICES.txt`, ohne ihn bricht der Bu
 
 `<version>` ist ohne Angabe der kurze Commit. Ergebnis ist `dist/codena-offline-bundle-<version>/` mit:
 
-- `images.tar.gz`: die eigenen Images und die per Digest gepinnten Basisimages (pgvector, Valkey, ohne
-  `--remote-inference` auch Ollama); die Basisimages tragen versionierte lokale Namen, das Imagemanifest hält die
-  Upstream-Referenzen fest;
+- `images.tar.gz`: die eigenen Images (auch die Datenbank `codena-db`, pgvector mit Debian-Sicherheitsupdates,
+  `db/Dockerfile`) und die per Digest gepinnten Basisimages (Valkey, ohne `--remote-inference` auch Ollama); die
+  Basisimages tragen versionierte lokale Namen, das Imagemanifest hält die Upstream-Referenzen fest;
 - `ollama-models.tar.gz` und `MODEL_MANIFEST.txt`: frisch gezogenes `bge-m3` und das konfigurierte `LLM_MODEL`
   mit Digests und Größen;
 - Compose-Dateien (offline, GPU, Remote-Inferenz), `.env.example` mit der passenden `CODENA_VERSION`,
@@ -146,8 +146,8 @@ Ablauf mit neuem Paket: Der Installer übernimmt die Paketversion und erhält `.
 
 ### 4.3 Weg C · Nur Images
 
-Nur die drei eigenen Images werden übertragen; PostgreSQL, Valkey und optional Ollama zieht der Host mit den in
-`docker-compose.yml` gepinnten Digests von Docker Hub. Geprüft am 16.11.2026 (Ubuntu 24.04.5, 4 vCPU, 7,7 GiB,
+Nur die eigenen Images werden übertragen (seit 13.12.2026 vier: mit der Datenbank `codena-db`); Valkey und optional
+Ollama zieht der Host mit den in `docker-compose.yml` gepinnten Digests von Docker Hub. Geprüft am 16.11.2026 (Ubuntu 24.04.5, 4 vCPU, 7,7 GiB,
 ohne GPU): alle Container gesund, im Leerlauf etwa 1,1 GiB RAM und 13 GB Platte. Die Installer werden auf diesem
 Weg nicht benutzt; ihre Schritte stehen unten.
 
@@ -155,7 +155,8 @@ Weg nicht benutzt; ihre Schritte stehen unten.
 
 ```sh
 export CODENA_VERSION=pilot-20261116 GIT_SHA=$(git rev-parse HEAD) BUILD_TIME=$(date -u +%FT%TZ)
-docker compose build backend-api && docker compose build parser-worker && docker compose build frontend
+docker compose build backend-api && docker compose build parser-worker && docker compose build frontend \
+  && docker compose build db
 ```
 
 **Übertragen, direkt per SSH:**
@@ -163,7 +164,7 @@ docker compose build backend-api && docker compose build parser-worker && docker
 ```sh
 ssh <nutzer>@<server> 'mkdir -p ~/codena'
 docker save codena-backend-api:$CODENA_VERSION codena-parser-worker:$CODENA_VERSION codena-frontend:$CODENA_VERSION \
-  | gzip | ssh <nutzer>@<server> 'gunzip | docker load'
+  codena-db:$CODENA_VERSION | gzip | ssh <nutzer>@<server> 'gunzip | docker load'
 scp -r docker-compose.yml docker-compose.gpu.yml .env.example config scripts/generate_diagnostics.py <nutzer>@<server>:~/codena/
 ```
 
@@ -656,6 +657,14 @@ in `docker compose logs backend-api`), reicht das alte Image nicht: Stack mit `d
 bleiben), Dump und `.env` von vor dem Update zurückspielen, Version zurücksetzen, starten und wie nach einer
 Installation prüfen. Daten zwischen Update und Rollback gehen dabei verloren. Einen vollständigen Update-Rollback-Zyklus
 vor dem Pilot einmal mit Wegwerfdaten üben.
+
+**Datenbank-Image wechseln** (erstmals 13.12.2026: `pgvector/pgvector:0.8.6` auf das eigene `codena-db`,
+pgvector 0.8.7, PostgreSQL 16.15 → 16.16): Innerhalb von PostgreSQL 16 bleibt `data/postgres` lesbar, es ist kein
+Dump und Restore nötig. Der Katalog der Erweiterung folgt beim nächsten Backend-Start von selbst
+(`ALTER EXTENSION vector UPDATE` in `backend/alembic/env.py`, nur wenn die Version abweicht); die Reihenfolge von
+Backend- und DB-Update ist egal. Trotzdem vorher sichern wie oben: Zurück auf ein älteres DB-Image geht nur über den
+Dump, weil die alte Bibliothek den neueren Erweiterungsstand nicht kennt. Ein Wechsel der PostgreSQL-Hauptversion
+ist ein eigener Umzug mit Dump und Restore.
 
 ## 13. Betrieb: Überwachung und Diagnose
 
