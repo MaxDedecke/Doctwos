@@ -50,6 +50,13 @@ FILTERS_BY_SOURCE_TYPE: dict[str, tuple[DocumentFilter, ...]] = {
         DocumentFilter("label", "labels", multi=True),
         DocumentFilter("milestone", "milestone"),
     ),
+    "asana": (
+        STATE,
+        DocumentFilter("assignee", "assignee", allow_none=True),
+        DocumentFilter("project", "projects", multi=True),
+        DocumentFilter("section", "sections", multi=True),
+        DocumentFilter("tag", "tags", multi=True),
+    ),
     "confluence": (
         DocumentFilter("space", "space_key"),
         DocumentFilter("ancestor", "ancestors", multi=True),

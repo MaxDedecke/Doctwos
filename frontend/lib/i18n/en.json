@@ -523,6 +523,13 @@
       "gitlabProjectsRequired": "Enter GitLab project IDs or namespace/project paths.",
       "gitlabIssuesHint": "Enter comma-separated project IDs or namespace/project paths. Comments are included; confidential issues and internal comments are excluded.",
       "gitlabIssuesDescription": "Import GitLab issues including comments.",
+      "asanaDescription": "Import Asana tasks including subtasks and comments.",
+      "asanaHint": "Asana cloud or an instance with the Asana API. Token: personal access token or a service account token; Codena sees what that account sees. Select projects explicitly. System entries of the history are left out.",
+      "asanaProjectsRequired": "Select Asana projects (project IDs).",
+      "asanaProjectsLabel": "Projects (IDs, comma-separated)",
+      "asanaProjectsPlaceholder": "e.g. 1209876543210 or pick via “Load projects”",
+      "loadAsanaProjects": "Load projects from Asana",
+      "asanaProjectsLoadFailed": "Could not load projects",
       "uploadDocsTitle": "Upload documents",
       "folderWatchTitle": "Connect folder",
       "folderWatchDesc": "Enter the path where the folder is accessible inside the container (default: /watched). Codena scans this folder every hour for new and changed files.",
@@ -1242,7 +1249,10 @@
       "milestone": "Milestone",
       "space": "Space",
       "ancestor": "Below page",
-      "author": "Last edited by"
+      "author": "Last edited by",
+      "project": "Project",
+      "section": "Section",
+      "tag": "Tag"
     },
     "sourceFilterMore": "{{value}} +{{count}}",
     "sourceFilterOr": " or ",
@@ -2392,7 +2402,9 @@
     "relations": {
       "parent": "Parent",
       "subtask": "Subtask",
-      "linked": "Linked"
+      "linked": "Linked",
+      "blocked_by": "Blocked by",
+      "blocks": "Blocks"
     },
     "facts": {
       "type": "Type",
@@ -2413,7 +2425,12 @@
       "modified_by": "Modified by",
       "author": "Author",
       "milestone": "Milestone",
-      "closed": "Closed"
+      "closed": "Closed",
+      "project": "Project",
+      "section": "Section",
+      "tags": "Tags",
+      "start": "Start",
+      "approval": "Approval"
     },
     "topics": "Topics",
     "topicAssign": "Assign topic",

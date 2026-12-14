@@ -11,6 +11,7 @@ const apiMocks = vi.hoisted(() => ({
   uploadLocalDocument: vi.fn(),
   testConnector: vi.fn(),
   listConfluenceSpaces: vi.fn(),
+  listAsanaProjects: vi.fn(),
 }));
 
 vi.mock('@/app/services/api', () => ({ API_URL: 'http://api.test', api: apiMocks }));
@@ -450,5 +451,37 @@ describe('GitLab Issues payload', () => {
     fireEvent.change(screen.getByPlaceholderText('settings.sourcesSetup.spacesProjectKeysPlaceholder'), {target:{value:'team/project, 42'}});
     fireEvent.click(screen.getByText('settings.sourcesSetup.connect'));
     await waitFor(() => expect(apiMocks.createKnowledgeSource).toHaveBeenCalledWith(expect.objectContaining({type:'gitlabissues',url:'https://gitlab.intern/context',project_id:7,spaces:['team/project','42']})));
+  });
+
+  describe('Asana', () => {
+    beforeEach(() => { vi.clearAllMocks(); settingsValue = createSettingsContextValue(); });
+    const asana = { ...baseProps, activeSourceType: 'Asana' };
+
+    it('prefills the Asana cloud URL, hides the username and requires explicit numeric projects', () => {
+      render(<SourcesSetupTab {...asana} />);
+      expect((screen.getByText('settings.sourcesSetup.serverUrlLabel').closest('div')!.querySelector('input') as HTMLInputElement).value).toBe('https://app.asana.com');
+      expect(screen.queryByText('settings.sourcesSetup.emailUsernameLabel')).toBeNull();
+      fireEvent.change(screen.getByPlaceholderText('settings.sourcesSetup.integrationNamePlaceholder:Asana'), { target: { value: 'Team-Asana' } });
+      fireEvent.change(screen.getByPlaceholderText('settings.sourcesSetup.tokenPlaceholder'), { target: { value: 'pat' } });
+      fireEvent.change(screen.getByPlaceholderText('settings.sourcesSetup.asanaProjectsPlaceholder'), { target: { value: 'ALL' } });
+      fireEvent.click(screen.getByText('settings.sourcesSetup.connect'));
+      expect(settingsValue.showToast).toHaveBeenCalledWith('settings.sourcesSetup.asanaProjectsRequired', 'error');
+      expect(apiMocks.createKnowledgeSource).not.toHaveBeenCalled();
+    });
+
+    it('loads projects, lets the user pick one and creates the source', async () => {
+      apiMocks.listAsanaProjects.mockResolvedValue(axiosResponse({ spaces: [{ key: '1201', name: 'Firma / Migration' }] }));
+      apiMocks.createKnowledgeSource.mockResolvedValue(axiosResponse({ id: 9 }));
+      render(<SourcesSetupTab {...asana} />);
+      fireEvent.change(screen.getByPlaceholderText('settings.sourcesSetup.integrationNamePlaceholder:Asana'), { target: { value: 'Team-Asana' } });
+      fireEvent.change(screen.getByPlaceholderText('settings.sourcesSetup.tokenPlaceholder'), { target: { value: 'pat' } });
+      fireEvent.click(screen.getByText('settings.sourcesSetup.loadAsanaProjects'));
+      await waitFor(() => expect(apiMocks.listAsanaProjects).toHaveBeenCalledWith({ url: 'https://app.asana.com', token: 'pat' }));
+      fireEvent.click(await screen.findByText('Firma / Migration'));
+      fireEvent.click(screen.getByText('settings.sourcesSetup.connect'));
+      await waitFor(() => expect(apiMocks.createKnowledgeSource).toHaveBeenCalledWith(expect.objectContaining({
+        type: 'asana', url: 'https://app.asana.com', username: null, token: 'pat', spaces: ['1201'],
+      })));
+    });
   });
 });

@@ -708,3 +708,92 @@ def test_page_lists_confirmed_document_links_for_doc_to_doc_navigation(
     assert [(r["relation"], r["title"], r["url"], r["source_id"]) for r in doc["related"]] == [
         ("linked", "ABC-2: Anderes", "ABC-2", sources.jira.id)
     ]
+
+
+ASANA = "https://app.asana.com"
+AS_API = f"{ASANA}/api/1.0"
+
+
+@respx.mock
+def test_asana_task_is_rendered_live_with_fields_relations_and_only_comments(db_session, sources):
+    row = sources.source("Asana", ASANA)
+    sources.chunk(row, "tasks/11", "Indexierter Task", title="Umstellung", url=f"{ASANA}/0/5/11")
+    sources.chunk(row, "tasks/12", title="Unteraufgabe", url=f"{ASANA}/0/5/12")
+    db_session.commit()
+    respx.get(f"{AS_API}/tasks/11").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "data": {
+                    "gid": "11",
+                    "name": "Umstellung",
+                    "html_notes": "<body>Zeile 1\n<strong>COSGN00C</strong></body>",
+                    "completed": False,
+                    "assignee": {"name": "Anna"},
+                    "due_on": "2026-12-20",
+                    "resource_subtype": "milestone",
+                    "memberships": [
+                        {"project": {"gid": "5", "name": "Migration"}, "section": {"name": "Offen"}}
+                    ],
+                    "tags": [{"name": "cobol"}],
+                    "custom_fields": [{"name": "Aufwand", "display_value": "3 PT"}],
+                    "permalink_url": f"{ASANA}/0/5/11",
+                    "dependencies": [
+                        {"name": "Freigabe", "completed": True, "permalink_url": f"{ASANA}/0/5/13"}
+                    ],
+                }
+            },
+        )
+    )
+    respx.get(f"{AS_API}/tasks/11/subtasks").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "data": [
+                    {"name": "Unteraufgabe", "completed": False, "permalink_url": f"{ASANA}/0/5/12"}
+                ]
+            },
+        )
+    )
+    respx.get(f"{AS_API}/tasks/11/stories").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "type": "comment",
+                        "html_text": "<body>Bitte <em>prüfen</em></body>",
+                        "created_by": {"name": "Ben"},
+                    },
+                    {"type": "system", "text": "Anna hat das Fälligkeitsdatum geändert"},
+                ],
+                "next_page": None,
+            },
+        )
+    )
+
+    doc = web.resolve_web_document(db_session, USER, row, f"{ASANA}/0/5/11/f", True)["document"]
+
+    assert doc["origin"] == "live" and doc["kind"] == "ticket" and doc["title"] == "Umstellung"
+    facts = {fact["key"]: fact["values"] for fact in doc["facts"]}
+    assert facts["status"] == ["Open"] and facts["type"] == ["Milestone"]
+    assert facts["assignee"] == ["Anna"] and facts["project"] == ["Migration"]
+    assert facts["section"] == ["Offen"] and facts["tags"] == ["cobol"]
+    assert facts["custom:Aufwand"] == ["3 PT"] and facts["due"] == ["2026-12-20"]
+    assert [crumb["title"] for crumb in doc["breadcrumbs"]] == ["Migration", "Offen"]
+    assert doc["body_html"] == '<div class="asana-text">Zeile 1\n<strong>COSGN00C</strong></div>'
+    assert [c["author"] for c in doc["comments"]] == ["Ben"]
+    assert "<em>prüfen</em>" in doc["comments"][0]["body_html"]
+    related = {(r["relation"], r["title"], r["status"], r["source_id"]) for r in doc["related"]}
+    # Die indizierte Unteraufgabe öffnet in Codena, die nicht indizierte Abhängigkeit beim Quellsystem.
+    assert related == {
+        ("blocked_by", "Freigabe", "Completed", None),
+        ("subtask", "Unteraufgabe", "Open", row.id),
+    }
+    assert respx.calls[0].request.headers["authorization"] == "Bearer geheim"
+
+
+def test_asana_links_resolve_to_task_keys_without_a_request():
+    adapter = web_documents.adapter_for("asana")
+    assert adapter.index_key(f"{ASANA}/1/77/project/5/task/11") == "tasks/11"
+    assert adapter.index_key(f"{ASANA}/0/5/list") is None

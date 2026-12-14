@@ -2,6 +2,7 @@ export interface FeaturesConfig {
   connectors: {
     confluence: boolean;
     jira: boolean;
+    asana: boolean;
     local: boolean;
     folderwatch: boolean;
     webdav: boolean;
@@ -39,6 +40,7 @@ export const DEFAULT_FEATURES: FeaturesConfig = {
   connectors: {
     confluence: false,
     jira: false,
+    asana: false,
     local: true,
     folderwatch: true,
     webdav: false,

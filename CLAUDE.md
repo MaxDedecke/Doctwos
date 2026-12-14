@@ -153,6 +153,10 @@ Regeln dafür:
   eigener Freigabe (E-24). Plattformneutraler Kern mit Adapter je Werkzeug (`services/chat_bot/`), Route im Backend,
   kein neuer Dienst. Einrichtung: `docs/DEPLOYMENT.md`, Abschnitt 21.
 
+- **Expliziter Auftrag 14.12.2026 (Asana):** Asana als Wissensquelle analog zu Jira: Tasks ausgewählter Projekte mit
+  Unteraufgaben, Kommentaren und Feldern, Chat-Filter und Webansicht; nur lesend, je Installation einzuschalten
+  (E-25, `parser/connectors/asana.py`, `docs/DEPLOYMENT.md`, Abschnitt 10).
+
 - **Branch:** `develop`. `main` bleibt stabilen Releases vorbehalten.
 - **Lange Läufe** (Klonen, Parsen, Einbetten) gehören in Celery-Tasks im
   `parser`-Service, nie in einen Request-Handler.

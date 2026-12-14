@@ -1116,3 +1116,28 @@ Menschen mit, deren Rechte Codena nicht kennt.
 erreichbar sein. Die Bestätigung „Codena sucht …“ und das Ersetzen durch die Antwort laufen im Backend-Prozess; ein
 Neustart währenddessen verliert die Antwort (die Frage steht in der Chatsitzung). Weitere Werkzeuge brauchen nur einen
 Adapter (O-407).
+
+## E-25 — Asana als Wissensquelle: lesend, ausdrücklich gewählte Projekte, Neueinbettung nur bei Änderung (14.12.2026)
+
+**Anlass:** Auftrag 14.12.2026. Arbeitsprozesse, die Teams in Asana führen, sollen wie Jira-Tickets ins Wissen von
+Codena. Asana gibt es nur als Cloud-Dienst; seine API ändert `modified_at` nicht, wenn ein Kommentar dazukommt.
+
+**Entscheidung:**
+
+1. **Nur lesend, Daten fließen ins Haus.** Codena holt Tasks aus Asana und schreibt nichts zurück. Prinzip 1 ist nicht
+   berührt (es geht kein Quellcode hinaus); der Quelltyp ist trotzdem je Installation ausdrücklich einzuschalten
+   (`connectors.asana` in `features.json`, im Code standardmäßig aus).
+2. **Ausdrücklich gewählte Projekte, kein ganzer Workspace**, wie bei GitLab Issues. Sichtbar wird, was das Token
+   sieht; die Asana-Rechte werden nicht je Nutzer gespiegelt, sondern über das Codena-Projekt geregelt.
+3. **Vollständig lesen, nur Geändertes einbetten.** Jeder Lauf liest alle Tasks, Unteraufgaben und Kommentare (keine
+   unsichere Delta-Annahme über Zeitstempel) und vergleicht einen Inhalts-Hash je Task (`content_sha`) mit dem Index.
+   Erst ein vollständiger Lauf entfernt gelöschte Tasks, mit demselben Schutz gegen Massenlöschung wie die anderen
+   Quellen. Die Events-API von Asana würde Abrufe sparen, braucht aber gespeicherte Sync-Token je Projekt (O-410).
+4. **Kommentare ja, Systemeinträge nein.** Aus dem Verlauf zählen nur Kommentare; Zuweisungs- und Datumsänderungen
+   bleiben draußen, wie Systemnotizen bei GitLab.
+5. **Keine Bibliothek.** Zugriff über `httpx` (Coding-Regel 4); gemeinsame Adress- und Schlüsselregeln liegen in
+   `codena_models/asana.py`.
+
+**Folgen:** Große Asana-Bestände kosten einen Abruf je Task und Lauf; im kleinen Tarif (150 Abrufe je Minute) dauert
+ein Lauf mit 3.000 Tasks rund 20 Minuten. Instanzen mit derselben API (eigene Adresse) lassen sich anbinden.
+

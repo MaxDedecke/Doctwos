@@ -3,6 +3,7 @@
   "connectors": {
     "confluence": true,
     "jira": true,
+    "asana": true,
     "local": true,
     "folderwatch": true,
     "webdav": true

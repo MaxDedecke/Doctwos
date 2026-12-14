@@ -266,6 +266,7 @@ def sync_knowledge_source(
         "confluence",
         "jira",
         "gitlabissues",
+        "asana",
         "folderwatch",
         "webdav",
         "git",

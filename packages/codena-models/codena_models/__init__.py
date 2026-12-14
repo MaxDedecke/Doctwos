@@ -7,4 +7,4 @@ zu führen. Schemaänderungen brauchen weiterhin eine Alembic-Migration in
 backend/alembic/; die Paketversion wird bei jeder Modelländerung erhöht.
 """
 
-__version__ = "2.18.0"
+__version__ = "2.19.0"

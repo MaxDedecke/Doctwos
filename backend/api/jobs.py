@@ -42,6 +42,7 @@ SUPPORTED_SOURCE_TYPES = {
     "confluence",
     "jira",
     "gitlabissues",
+    "asana",
     "folderwatch",
     "webdav",
     "git",

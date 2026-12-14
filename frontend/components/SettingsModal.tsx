@@ -214,7 +214,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     />
                   )}
 
-                  {settingsTab === 'sources-setup' && activeSourceType && <SourcesSetupTab activeSourceType={activeSourceType} selectedSourceRepoId={selectedSourceRepoId} onDone={() => { setActiveSourceType(null); setSettingsTab('sources'); }} />}
+                  {settingsTab === 'sources-setup' && activeSourceType && <SourcesSetupTab key={activeSourceType} activeSourceType={activeSourceType} selectedSourceRepoId={selectedSourceRepoId} onDone={() => { setActiveSourceType(null); setSettingsTab('sources'); }} />}
 
                   {/* Tab: Teams (Admin-only) */}
                   {settingsTab === 'teams' && <TeamsSettingsTab />}

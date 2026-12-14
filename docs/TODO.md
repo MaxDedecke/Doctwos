@@ -128,6 +128,8 @@ Installation und Betrieb: [DEPLOYMENT.md](DEPLOYMENT.md).
 | O-226 | Am Zielhost prüfen, welche Docker-Ports tatsächlich erreichbar sind (Docker umgeht UFW), Proxy-Ausnahmen, DNS aus den Containern. | Betreiber. |
 | O-234, O-235 | Betriebsproben: Host-Neustart, Ausfall des Modellservers, Backup/Restore, Update-Rollback mit Wegwerfdaten. | Betreiber; Verfahren in DEPLOYMENT.md. |
 | O-394 | GitLab und GitLabIssues vor Ort prüfen: interne Endpunkte, Zugriffsrechte, Zertifikate und fachliche Pilotfragen. | Interner Pilot. |
+| O-409 | Asana-Connector live abnehmen: mit einem echten Konto (kostenloser Tarif genügt) ein Projekt mit Unteraufgaben, Kommentaren, benutzerdefinierten Feldern und Mehrfach-Zuordnung importieren, Webansicht, Chat-Filter und Löschabgleich prüfen. Gebaut und gegen die dokumentierte API getestet, nicht gegen Asana selbst. | Asana-Konto. |
+| O-410 | Asana: Events-API je Projekt (Sync-Token) statt vollständigem Lesen, sobald ein Bestand das Rate-Limit spürbar ausreizt (E-25). | Großer Asana-Bestand. |
 | O-246 | Framework-Einstiegspunkte und Konfiguration verbinden. | Belegter Pilotbedarf. |
 | O-157 | Vollständigen Offline-Installationslauf mit aktuellem Stand wiederholen. | Freigegebene Testinstanz. |
 | O-225 | Lieferpaket optional als ZIP64 mit äußerer SHA-256. | Nur wenn der Transportweg ein Einzelarchiv verlangt. |

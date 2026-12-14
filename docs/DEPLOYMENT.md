@@ -599,6 +599,13 @@ Benutzerhandbuch. Für die Einrichtung beim Kunden wichtig:
   Issues und interne Kommentare werden ausgeschlossen, gelöschte nach einem vollständig erfolgreichen Lauf entfernt.
   Sichtbar sind die Inhalte für berechtigte Mitglieder des Codena-Projekts, die GitLab-Rechte werden nicht je Nutzer
   gespiegelt.
+- **Asana:** Personal Access Token oder Token eines Service-Kontos (Codena sieht, was dieses Konto sieht) und
+  ausdrücklich gewählte Projekte; „Projekte aus Asana laden“ listet die nicht archivierten Projekte aller Workspaces
+  des Tokens. Die Adresse ist `https://app.asana.com`; eine andere ist nur für Instanzen mit derselben API nötig.
+  Der Quelltyp erscheint erst mit `"asana": true` unter `connectors` in `config/features.json`. Jeder Lauf liest
+  alle Tasks samt Unteraufgaben und Kommentaren (ein Abruf je Task; Asana begrenzt je nach Tarif auf 150 bzw. 1.500
+  Abrufe je Minute, Codena wartet bei 429), bettet aber nur geänderte Tasks neu ein. Systemeinträge des Verlaufs
+  bleiben draußen. Codena holt Daten aus der Asana-Cloud ins Haus; es schreibt nichts zurück.
 - **Confluence Server/Data Center:** Instanz-URL mit Kontextpfad, Spaces, Servicezugang (PAT ohne Benutzername oder
   Basic Auth). Lesebeschränkte Seiten bleiben ausgeschlossen. Vorab aus dem Paket prüfen:
 

@@ -5,7 +5,7 @@ Verbindungstest- und Repository-Browser-Endpoints für Git- und Wissensquellen-C
 
 Unterstützte Connector-Typen:
     Git:         "github", "bitbucket" (Cloud + Server/DC), "gitlab"
-    Wissensbasis: "confluence", "jira"
+    Wissensbasis: "confluence", "jira", "gitlabissues", "asana"
 
 Bitbucket Cloud vs. Server/Data Center:
     Cloud  — kein url-Feld; API unter api.bitbucket.org/2.0
@@ -29,6 +29,7 @@ from fastapi import APIRouter, HTTPException
 
 from api.schemas import ConnectorBranchesRequest, ConnectorReposRequest, ConnectorTestRequest
 from api.gitlab import gitlab_base, gitlab_pages
+from codena_models.asana import API_PATH as ASANA_API_PATH, asana_base_url
 
 router = APIRouter(prefix="/connectors", tags=["connectors"])
 
@@ -169,6 +170,71 @@ async def list_confluence_spaces(req: ConnectorTestRequest):
     )
 
 
+def _asana_api(url: str | None) -> str:
+    try:
+        return f"{asana_base_url(url)}{ASANA_API_PATH}"
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+def _asana_headers(token: str) -> dict:
+    return {
+        "User-Agent": _USER_AGENT,
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/json",
+    }
+
+
+@router.post("/asana/projects")
+async def list_asana_projects(req: ConnectorTestRequest):
+    """Nicht archivierte Projekte aller Workspaces, die das Token sieht, für die Auswahl im Dialog."""
+    err = _check_ascii(req.token, "Token") or _check_ascii(req.url, "URL")
+    if err:
+        raise HTTPException(status_code=400, detail=err["message"])
+    api = _asana_api(req.url)
+    headers = _asana_headers(req.token)
+    projects: list[dict] = []
+    async with httpx.AsyncClient(timeout=30.0, verify=_http_verify(req.verify_ssl)) as client:
+        try:
+            me = await client.get(
+                f"{api}/users/me", params={"opt_fields": "workspaces.name"}, headers=headers
+            )
+            if me.status_code != 200:
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Asana hat die Anmeldung abgelehnt (HTTP {me.status_code}). Prüfe das Token.",
+                )
+            for workspace in (me.json().get("data") or {}).get("workspaces") or []:
+                offset = None
+                while len(projects) < 2000:
+                    params = {
+                        "workspace": workspace["gid"],
+                        "archived": "false",
+                        "opt_fields": "name",
+                        "limit": 100,
+                        **({"offset": offset} if offset else {}),
+                    }
+                    resp = await client.get(f"{api}/projects", params=params, headers=headers)
+                    if resp.status_code != 200:
+                        break
+                    body = resp.json()
+                    projects.extend(
+                        {
+                            "key": item["gid"],
+                            "name": f"{workspace.get('name') or workspace['gid']} / {item.get('name') or item['gid']}",
+                        }
+                        for item in body.get("data") or []
+                    )
+                    offset = (body.get("next_page") or {}).get("offset")
+                    if not offset:
+                        break
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(status_code=502, detail=f"Netzwerkfehler: {e}{_tls_hint(e)}")
+    return {"spaces": projects}
+
+
 @router.post("/test")
 async def test_connector(req: ConnectorTestRequest):
     for value, name in [(req.token, "Token"), (req.url, "URL"), (req.username, "Username")]:
@@ -279,6 +345,32 @@ async def test_connector(req: ConnectorTestRequest):
                         f"Keine Confluence-REST-API unter {base_url} gefunden (HTTP {', '.join(map(str, statuses))}). "
                         "Prüfe die Server-URL einschließlich eines evtl. Kontextpfads (z. B. /confluence)."
                     ),
+                }
+
+            elif req.type == "asana":
+                resp = await client.get(
+                    f"{_asana_api(req.url)}/users/me",
+                    params={"opt_fields": "name,workspaces.name"},
+                    headers=_asana_headers(req.token),
+                )
+                if resp.status_code == 200:
+                    data = resp.json().get("data") or {}
+                    workspaces = ", ".join(
+                        w.get("name") or "" for w in data.get("workspaces") or [] if w.get("name")
+                    )
+                    return {
+                        "success": True,
+                        "message": f"Verbindung zu Asana als {data.get('name') or 'unbekannt'} hergestellt"
+                        + (f" (Workspaces: {workspaces})." if workspaces else "."),
+                    }
+                if resp.status_code in (401, 403):
+                    return {
+                        "success": False,
+                        "message": "Asana hat die Anmeldung abgelehnt. Prüfe das Personal Access Token.",
+                    }
+                return {
+                    "success": False,
+                    "message": f"Asana-Fehler ({resp.status_code}): {resp.text[:300]}",
                 }
 
             elif req.type == "jira":

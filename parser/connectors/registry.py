@@ -14,6 +14,7 @@ KnowledgeSource-DB-Spalte `type` gespeichert wird und den das Frontend
 beim Anlegen einer neuen Wissensquelle übergibt.
 """
 
+from connectors.asana import AsanaConnector
 from connectors.base import BaseConnector
 from connectors.confluence import ConfluenceConnector
 from connectors.folder import FolderConnector
@@ -27,6 +28,7 @@ REGISTRY: dict[str, type[BaseConnector]] = {
     "Confluence": ConfluenceConnector,
     "Jira": JiraConnector,
     "GitLabIssues": GitLabIssuesConnector,
+    "Asana": AsanaConnector,
     "FolderWatch": FolderConnector,
     "WebDAV": WebdavConnector,
     "Git": GitConnector,

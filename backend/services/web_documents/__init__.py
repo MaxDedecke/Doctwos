@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from services.web_documents.asana import AsanaAdapter
 from services.web_documents.base import WebAdapter
 from services.web_documents.confluence import ConfluenceAdapter
 from services.web_documents.gitlab_issues import GitLabIssuesAdapter
@@ -17,6 +18,7 @@ ADAPTERS: dict[str, WebAdapter] = {
     "jira": JiraAdapter(),
     "confluence": ConfluenceAdapter(),
     "gitlabissues": GitLabIssuesAdapter(),
+    "asana": AsanaAdapter(),
 }
 _FALLBACK = WebAdapter()
 

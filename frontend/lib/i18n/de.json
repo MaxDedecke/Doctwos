@@ -523,6 +523,13 @@
       "gitlabProjectsRequired": "GitLab-Projekte als IDs oder namespace/projekt angeben.",
       "gitlabIssuesHint": "Projekte als IDs oder namespace/projekt, durch Komma getrennt. Kommentare werden mitimportiert. Vertrauliche Issues und interne Kommentare bleiben ausgeschlossen.",
       "gitlabIssuesDescription": "GitLab Issues einschließlich Kommentaren importieren.",
+      "asanaDescription": "Asana-Tasks mit Unteraufgaben und Kommentaren importieren.",
+      "asanaHint": "Asana-Cloud oder eine Instanz mit Asana-API. Token: Personal Access Token oder Token eines Service-Kontos; Codena sieht, was dieses Konto sieht. Projekte ausdrücklich auswählen. Systemeinträge des Verlaufs bleiben draußen.",
+      "asanaProjectsRequired": "Asana-Projekte auswählen (Projekt-IDs).",
+      "asanaProjectsLabel": "Projekte (IDs, durch Komma getrennt)",
+      "asanaProjectsPlaceholder": "z. B. 1209876543210 oder über „Projekte laden“ auswählen",
+      "loadAsanaProjects": "Projekte aus Asana laden",
+      "asanaProjectsLoadFailed": "Projekte konnten nicht geladen werden",
       "uploadDocsTitle": "Dokumente hochladen",
       "folderWatchTitle": "Ordner verbinden",
       "folderWatchDesc": "Gib den Pfad an, unter dem der Ordner im Container erreichbar ist (standardmäßig /watched). Codena scannt diesen Ordner stündlich auf neue und geänderte Dateien.",
@@ -1242,7 +1249,10 @@
       "milestone": "Meilenstein",
       "space": "Bereich",
       "ancestor": "Unterhalb von",
-      "author": "Zuletzt bearbeitet von"
+      "author": "Zuletzt bearbeitet von",
+      "project": "Projekt",
+      "section": "Abschnitt",
+      "tag": "Tag"
     },
     "sourceFilterMore": "{{value}} +{{count}}",
     "sourceFilterOr": " oder ",
@@ -2392,7 +2402,9 @@
     "relations": {
       "parent": "Übergeordnet",
       "subtask": "Unteraufgabe",
-      "linked": "Verknüpft"
+      "linked": "Verknüpft",
+      "blocked_by": "Wartet auf",
+      "blocks": "Blockiert"
     },
     "facts": {
       "type": "Typ",
@@ -2413,7 +2425,12 @@
       "modified_by": "Geändert von",
       "author": "Autor",
       "milestone": "Meilenstein",
-      "closed": "Geschlossen"
+      "closed": "Geschlossen",
+      "project": "Projekt",
+      "section": "Abschnitt",
+      "tags": "Tags",
+      "start": "Beginn",
+      "approval": "Freigabe"
     },
     "topics": "Topics",
     "topicAssign": "Topic zuordnen",

@@ -34,6 +34,7 @@ export const getConnectorMetadata = (typeName: string | undefined | null): Conne
         icon: <Database className="w-4 h-4" />
       };
     case 'gitlabissues':
+    case 'asana':
     case 'jira':
       return {
         glowColor: "rgba(139, 92, 246, 0.15)",

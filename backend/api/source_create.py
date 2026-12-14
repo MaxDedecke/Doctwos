@@ -27,6 +27,25 @@ def create_web_source(source, db, user):
                 status_code=400,
                 detail="Select explicit GitLab projects (IDs or namespace/project).",
             )
+    if source.type.lower() == "asana":
+        from codena_models.asana import asana_base_url
+
+        try:
+            source.url = asana_base_url(source.url)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if not source.token:
+            raise HTTPException(status_code=400, detail="Asana-Token ist erforderlich.")
+        ids = source.spaces.get("ids", []) if isinstance(source.spaces, dict) else source.spaces
+        if (
+            not isinstance(ids, list)
+            or not ids
+            or any(not str(value).strip().isdigit() for value in ids)
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="Wähle die Asana-Projekte ausdrücklich aus (numerische Projekt-IDs).",
+            )
     team_id = api._resolve_team_id(source.project_id, db, user, source.team_id)
     api._check_knowledge_source_cap(source.project_id, db)
     db_source = KnowledgeSource(
@@ -51,6 +70,7 @@ def create_web_source(source, db, user):
         "confluence",
         "jira",
         "gitlabissues",
+        "asana",
         "webdav",
         "git",
     ):

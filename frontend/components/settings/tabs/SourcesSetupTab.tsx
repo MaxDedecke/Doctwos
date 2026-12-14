@@ -30,7 +30,8 @@ export const SourcesSetupTab: React.FC<SourcesSetupTabProps> = ({ activeSourceTy
   const [sourceInstanceName, setSourceInstanceName] = useState("");
   const [selectedUploadFile, setSelectedUploadFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [sourceUrl, setSourceUrl] = useState("");
+  const isAsana = activeSourceType === "Asana";
+  const [sourceUrl, setSourceUrl] = useState(isAsana ? "https://app.asana.com" : "");
   const [sourceUsername, setSourceUsername] = useState("");
   const [sourceToken, setSourceToken] = useState("");
   const [sourceSpaces, setSourceSpaces] = useState("");
@@ -74,6 +75,7 @@ export const SourcesSetupTab: React.FC<SourcesSetupTabProps> = ({ activeSourceTy
     if (activeSourceType === "Confluence") typeCode = "confluence";
     else if (activeSourceType === "Jira Software") typeCode = "jira";
     else if (activeSourceType === "GitLab Issues") typeCode = "gitlabissues";
+    else if (activeSourceType === "Asana") typeCode = "asana";
     else return;
 
     if (!sourceUrl) {
@@ -87,6 +89,10 @@ export const SourcesSetupTab: React.FC<SourcesSetupTabProps> = ({ activeSourceTy
 
     if (typeCode === "gitlabissues" && (!sourceSpaces.trim() || sourceSpaces.split(",").some(s => s.trim().toUpperCase() === "ALL"))) {
       showToast(t('settings.sourcesSetup.gitlabProjectsRequired'), "error");
+      return;
+    }
+    if (typeCode === "asana" && (!sourceSpaces.trim() || sourceSpaces.split(",").some(s => !/^\d+$/.test(s.trim())))) {
+      showToast(t('settings.sourcesSetup.asanaProjectsRequired'), "error");
       return;
     }
     setIsConnectingSource(true);
@@ -138,12 +144,13 @@ export const SourcesSetupTab: React.FC<SourcesSetupTabProps> = ({ activeSourceTy
     }
     setIsLoadingSpaces(true);
     try {
-      const res = await api.listConfluenceSpaces({
-        url: sourceUrl, token: sourceToken, username: sourceUsername || undefined, ...(skipTlsVerify ? { verify_ssl: false } : {}),
-      });
+      const tls = skipTlsVerify ? { verify_ssl: false } : {};
+      const res = isAsana
+        ? await api.listAsanaProjects({ url: sourceUrl, token: sourceToken, ...tls })
+        : await api.listConfluenceSpaces({ url: sourceUrl, token: sourceToken, username: sourceUsername || undefined, ...tls });
       setAvailableSpaces((res.data as { spaces: Array<{ key: string; name: string }> }).spaces ?? []);
     } catch (err) {
-      showToast(apiErrorDetail(err) || t('settings.sourcesSetup.spacesLoadFailed'), "error", err);
+      showToast(apiErrorDetail(err) || t(isAsana ? 'settings.sourcesSetup.asanaProjectsLoadFailed' : 'settings.sourcesSetup.spacesLoadFailed'), "error", err);
     } finally {
       setIsLoadingSpaces(false);
     }
@@ -158,6 +165,7 @@ export const SourcesSetupTab: React.FC<SourcesSetupTabProps> = ({ activeSourceTy
     if (activeSourceType === "Confluence") typeCode = "confluence";
     else if (activeSourceType === "Jira Software") typeCode = "jira";
     else if (activeSourceType === "GitLab Issues") typeCode = "gitlabissues";
+    else if (activeSourceType === "Asana") typeCode = "asana";
     else {
       setIsTestingSourceConn(false);
       return;
@@ -451,6 +459,7 @@ export const SourcesSetupTab: React.FC<SourcesSetupTabProps> = ({ activeSourceTy
               </p>
               <div className="space-y-3">
                 {activeSourceType === "GitLab Issues" && <p className="text-xs text-ds-zinc-500">{t('settings.sourcesSetup.gitlabIssuesHint')}</p>}
+                {isAsana && <p className="text-xs text-ds-zinc-500">{t('settings.sourcesSetup.asanaHint')}</p>}
                 <div className="space-y-1.5">
                   <label className="text-[0.625rem] font-bold text-ds-zinc-500 uppercase px-0.5">{t('settings.sourcesSetup.integrationNameLabel')}</label>
                   <input
@@ -473,7 +482,7 @@ export const SourcesSetupTab: React.FC<SourcesSetupTabProps> = ({ activeSourceTy
                       <label className="text-[0.625rem] font-bold text-ds-zinc-500 uppercase px-0.5">{t('settings.sourcesSetup.serverUrlLabel')}</label>
                       <input
                         type="text"
-                        placeholder={activeSourceType === "Jira Software" ? "https://jira.company.com" : "https://company.atlassian.net"}
+                        placeholder={isAsana ? "https://app.asana.com" : activeSourceType === "Jira Software" ? "https://jira.company.com" : "https://company.atlassian.net"}
                         value={sourceUrl}
                         onChange={e => setSourceUrl(e.target.value)}
                         className={cn(
@@ -484,7 +493,7 @@ export const SourcesSetupTab: React.FC<SourcesSetupTabProps> = ({ activeSourceTy
                         )}
                       />
                     </div>
-                    <div className="space-y-1.5">
+                    {!isAsana && <div className="space-y-1.5">
                       <label className="text-[0.625rem] font-bold text-ds-zinc-500 uppercase px-0.5">{t('settings.sourcesSetup.emailUsernameLabel')}</label>
                       <input
                         type="text"
@@ -498,7 +507,7 @@ export const SourcesSetupTab: React.FC<SourcesSetupTabProps> = ({ activeSourceTy
                             : "bg-ds-white border-ds-zinc-200 text-ds-zinc-900 placeholder-zinc-400 focus:border-ds-zinc-300"
                         )}
                       />
-                    </div>
+                    </div>}
                   </>
                 )}
 
@@ -520,7 +529,7 @@ export const SourcesSetupTab: React.FC<SourcesSetupTabProps> = ({ activeSourceTy
                   />
                 </div>
 
-                <p className="text-[0.625rem] leading-relaxed text-ds-zinc-500">{t('settings.sourcesSetup.patHint')}</p>
+                {!isAsana && <p className="text-[0.625rem] leading-relaxed text-ds-zinc-500">{t('settings.sourcesSetup.patHint')}</p>}
                 {activeSourceType === "Confluence" && (
                   <label className="flex items-start gap-2 text-[0.6875rem] text-ds-zinc-500">
                     <input type="checkbox" className="mt-0.5" checked={includeComments} onChange={e => setIncludeComments(e.target.checked)} />
@@ -549,11 +558,11 @@ export const SourcesSetupTab: React.FC<SourcesSetupTabProps> = ({ activeSourceTy
 
                 <div className="space-y-1.5">
                   <label className="text-[0.625rem] font-bold text-ds-zinc-500 uppercase px-0.5">
-                    {t('settings.sourcesSetup.spacesProjectKeysLabel')}
+                    {t(isAsana ? 'settings.sourcesSetup.asanaProjectsLabel' : 'settings.sourcesSetup.spacesProjectKeysLabel')}
                   </label>
                   <input
                     type="text"
-                    placeholder={t('settings.sourcesSetup.spacesProjectKeysPlaceholder')}
+                    placeholder={t(isAsana ? 'settings.sourcesSetup.asanaProjectsPlaceholder' : 'settings.sourcesSetup.spacesProjectKeysPlaceholder')}
                     value={sourceSpaces}
                     onChange={e => setSourceSpaces(e.target.value)}
                     className={cn(
@@ -563,11 +572,11 @@ export const SourcesSetupTab: React.FC<SourcesSetupTabProps> = ({ activeSourceTy
                         : "bg-ds-white border-ds-zinc-200 text-ds-zinc-900 placeholder-zinc-400 focus:border-ds-zinc-300"
                     )}
                   />
-                  {activeSourceType === "Confluence" && (
+                  {(activeSourceType === "Confluence" || isAsana) && (
                     <div className="space-y-2 pt-1">
                       <Button type="button" variant="ghost" disabled={isLoadingSpaces} onClick={handleLoadSpaces}
                         className="h-7 px-2 text-[0.6875rem] font-semibold text-ds-indigo-400 hover:bg-ds-indigo-500/10">
-                        {isLoadingSpaces && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}{t('settings.sourcesSetup.loadSpaces')}
+                        {isLoadingSpaces && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}{t(isAsana ? 'settings.sourcesSetup.loadAsanaProjects' : 'settings.sourcesSetup.loadSpaces')}
                       </Button>
                       {availableSpaces.length > 0 && (
                         <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-ds-zinc-800/40 p-2" data-testid="space-list">
