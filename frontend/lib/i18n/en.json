@@ -299,6 +299,14 @@
       }
     },
     "gitSetup": {
+      "local": {
+        "name": "Copy on the server",
+        "desc": "Cloned repository or bundle in the watched folder",
+        "title": "Choose the copied repository",
+        "hint": "For servers without access to the Git server: on another machine run “git clone --mirror” or “git bundle create project.bundle --all”, copy the result into the server's watched folder and choose it here. To update, replace the copy; the next sync picks up the changes.",
+        "pathLabel": "Path on the server",
+        "verified": "Repository found ({{count}} branches)"
+      },
       "steps": {
         "source": "Source",
         "connection": "Connection",

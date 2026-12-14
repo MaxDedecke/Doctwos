@@ -10,6 +10,8 @@ const apiMocks = vi.hoisted(() => ({
   getConnectorBranches: vi.fn(),
   createGitSource: vi.fn(),
   getProjects: vi.fn(),
+  inspectLocalGit: vi.fn(),
+  listWatchedFolders: vi.fn(),
 }));
 
 vi.mock('@/app/services/api', () => ({ API_URL: 'http://api.test', api: apiMocks }));
@@ -133,6 +135,42 @@ describe('GitSetupTab', () => {
 
       fireEvent.click(screen.getByText('settings.gitSetup.step5.finishAndClose'));
       expect(onDone).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('Schritt 2 / Kopie auf dem Server', () => {
+    it('checks the copied repository, offers its branches and creates the source without credentials', async () => {
+      apiMocks.inspectLocalGit.mockResolvedValue(axiosResponse({
+        url: 'file:///watched/repos/projekt.git', kind: 'bare', branches: ['main', 'develop'], default_branch: 'main',
+      }));
+      apiMocks.createGitSource.mockResolvedValue(axiosResponse({ id: 11, name: 'projekt' }));
+      apiMocks.getProjects.mockResolvedValue(axiosResponse([]));
+      render(<GitSetupTab targetProjectId={null} onDone={vi.fn()} />);
+      fireEvent.click(screen.getByText('settings.gitSetup.local.name'));
+      fireEvent.click(screen.getByText('common.next'));
+      fireEvent.change(screen.getByLabelText('settings.gitSetup.local.pathLabel'), { target: { value: '/watched/repos/projekt.git' } });
+      fireEvent.click(screen.getByText('settings.gitSetup.step2.verify'));
+
+      await waitFor(() => expect(apiMocks.inspectLocalGit).toHaveBeenCalledWith('/watched/repos/projekt.git'));
+      await waitFor(() => expect(screen.getByText('common.next').closest('button')!.hasAttribute('disabled')).toBe(false));
+      fireEvent.click(screen.getByText('common.next'));
+      await waitFor(() => expect(screen.getByText('settings.gitSetup.step4.addAndIndex')).toBeTruthy());
+      fireEvent.click(screen.getByText('settings.gitSetup.step4.addAndIndex'));
+
+      await waitFor(() => expect(apiMocks.createGitSource).toHaveBeenCalledWith(expect.objectContaining({
+        name: 'projekt', url: 'file:///watched/repos/projekt.git', branch: 'main', username: null, token: null,
+      })));
+    });
+
+    it('shows the server reason when the folder holds no repository', async () => {
+      apiMocks.inspectLocalGit.mockRejectedValue(axiosError('Dort liegt kein Git-Repository'));
+      render(<GitSetupTab targetProjectId={null} onDone={vi.fn()} />);
+      fireEvent.click(screen.getByText('settings.gitSetup.local.name'));
+      fireEvent.click(screen.getByText('common.next'));
+      fireEvent.click(screen.getByText('settings.gitSetup.step2.verify'));
+
+      await waitFor(() => expect(screen.getByText('Dort liegt kein Git-Repository')).toBeTruthy());
+      expect(apiMocks.createGitSource).not.toHaveBeenCalled();
     });
   });
 

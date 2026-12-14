@@ -26,6 +26,7 @@ Render-Logik (/resolve):
 
 import logging
 import os
+import subprocess
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -46,6 +47,15 @@ import core.config as cfg
 from core.config import celery_app
 from core.db_setup import get_db
 from services.source_tree import scan_summary
+from codena_models.local_git import (
+    git_remote_arg,
+    guess_default_branch,
+    is_local_git_url,
+    is_remote_git_url,
+    local_git_path,
+    local_git_url,
+    local_repository_kind,
+)
 from codena_models.database import (
     DocumentChunk,
     EntityDocLink,
@@ -869,11 +879,83 @@ def create_folder_watch_source(
     return serialize_source(db_source)
 
 
+def _local_repository(path: str | None) -> tuple[str, str]:
+    """(aufgelöster Pfad, Art) eines kopierten Repositorys unterhalb von WATCHED_ROOT, sonst 400."""
+    resolved = _resolve_watched_path(path)
+    kind = local_repository_kind(resolved)
+    if resolved == os.path.realpath(WATCHED_ROOT) or kind is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Dort liegt kein Git-Repository: erwartet wird ein Klon (mit .git), ein Bare-/Mirror-Repository "
+            "oder eine .bundle-Datei.",
+        )
+    return resolved, kind
+
+
+def _validated_git_url(url: str) -> str:
+    """Entfernte Adresse unverändert; ``file://`` nur unterhalb des überwachten Ordners (O-411).
+
+    Ohne diese Prüfung könnte eine Quelle mit ``file:///repos/bare/…`` den Git-Spiegel eines anderen Teams einlesen.
+    """
+    url = (url or "").strip()
+    if is_local_git_url(url):
+        resolved, _kind = _local_repository(local_git_path(url))
+        return local_git_url(resolved)
+    if not is_remote_git_url(url):
+        raise HTTPException(
+            status_code=400,
+            detail="Ungültige Git-Adresse: erlaubt sind https://, http://, ssh://, git@host:pfad oder ein Pfad "
+            f"unterhalb von {WATCHED_ROOT}.",
+        )
+    return url
+
+
+def _git_lines(args: list[str]) -> list[str]:
+    result = subprocess.run(["git", *args], capture_output=True, text=True, timeout=60)
+    if result.returncode != 0:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Git kann das Repository nicht lesen: {result.stderr.strip()[:300]}",
+        )
+    return result.stdout.splitlines()
+
+
+@router.get("/local-git")
+def inspect_local_git(path: str, user: User = Depends(get_current_user)):
+    """Prüft ein auf den Server kopiertes Repository und nennt seine Branches (Standard-Branch zuerst)."""
+    resolved, kind = _local_repository(path)
+    url = local_git_url(resolved)
+    remote = git_remote_arg(url)
+    heads: list[str] = []
+    head_ref = head_sha = None
+    shas: dict[str, str] = {}
+    for line in _git_lines(["ls-remote", "--symref", remote]):
+        sha, _, ref = line.partition("\t")
+        if sha.startswith("ref: refs/heads/") and ref == "HEAD":
+            head_ref = sha[len("ref: refs/heads/") :]
+        elif ref == "HEAD":
+            head_sha = sha
+        else:
+            for prefix in ("refs/heads/", "refs/remotes/origin/"):
+                name = ref[len(prefix) :] if ref.startswith(prefix) else None
+                if name and name != "HEAD" and name not in heads:
+                    heads.append(name)
+                    shas[name] = sha
+    default = head_ref or guess_default_branch(head_sha, shas)
+    if default in heads:
+        heads.remove(default)
+        heads.insert(0, default)
+    return {"url": url, "kind": kind, "branches": heads, "default_branch": default}
+
+
 @router.post("/git")
 def create_git_source(
     source: GitSourceCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ):
     """Registriert ein Git-Repository als Wissensquelle und startet den ersten Scan."""
+    source.url = _validated_git_url(source.url)
+    if is_local_git_url(source.url):
+        source.username = source.token = None
     team_id = _resolve_team_id(source.project_id, db, user, source.team_id)
     _check_knowledge_source_cap(source.project_id, db)
     db_source = KnowledgeSource(

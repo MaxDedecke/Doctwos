@@ -22,8 +22,10 @@ RUN pip install --no-cache-dir --user /tmp/codena-models
 # runtime stage below and therefore does not contain pytest or test sources.
 FROM builder AS dev
 
+# Kopierte Repositories unter /watched gehören einem anderen Nutzer; Git liest sie nur mit dieser Ausnahme (O-411).
 RUN apt-get update && apt-get install -y git \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --system --add safe.directory '/watched/*'
 COPY requirements-dev.txt .
 RUN pip install --no-cache-dir --user -r requirements-dev.txt
 ENV PATH=/root/.local/bin:$PATH
@@ -44,7 +46,8 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get inst
     git \
     tesseract-ocr \
     tesseract-ocr-deu \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --system --add safe.directory '/watched/*'
 
 COPY --from=builder /root/.local /root/.local
 ENV PATH=/root/.local/bin:$PATH

@@ -36,6 +36,7 @@ services:
         condition: service_healthy
     volumes: !override
       - ${E2E_WORK_DIR}/repos:/repos
+      - ${E2E_WORK_DIR}/watched:/watched:ro
       - ${E2E_WORK_DIR}/logs/backend-api:/var/log/codena/backend-api
       - ./config:/config:ro
       - /dev/null:/certs/custom-ca.pem:ro
@@ -44,6 +45,7 @@ services:
     container_name: codena-e2e-parser
     volumes: !override
       - ${E2E_WORK_DIR}/repos:/repos
+      - ${E2E_WORK_DIR}/watched:/watched:ro
       - ${E2E_WORK_DIR}/logs:/var/log/codena
       - /dev/null:/certs/custom-ca.pem:ro
 
@@ -51,6 +53,7 @@ services:
     container_name: codena-e2e-link-worker
     volumes: !override
       - ${E2E_WORK_DIR}/repos:/repos
+      - ${E2E_WORK_DIR}/watched:/watched:ro
       - ${E2E_WORK_DIR}/logs:/var/log/codena
       - /dev/null:/certs/custom-ca.pem:ro
 

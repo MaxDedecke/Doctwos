@@ -130,6 +130,7 @@ Installation und Betrieb: [DEPLOYMENT.md](DEPLOYMENT.md).
 | O-394 | GitLab und GitLabIssues vor Ort prüfen: interne Endpunkte, Zugriffsrechte, Zertifikate und fachliche Pilotfragen. | Interner Pilot. |
 | O-409 | Asana-Connector live abnehmen: mit einem echten Konto (kostenloser Tarif genügt) ein Projekt mit Unteraufgaben, Kommentaren, benutzerdefinierten Feldern und Mehrfach-Zuordnung importieren, Webansicht, Chat-Filter und Löschabgleich prüfen. Gebaut und gegen die dokumentierte API getestet, nicht gegen Asana selbst. | Asana-Konto. |
 | O-410 | Asana: Events-API je Projekt (Sync-Token) statt vollständigem Lesen, sobald ein Bestand das Rate-Limit spürbar ausreizt (E-25). | Großer Asana-Bestand. |
+| O-411 | Git aus Repository-Kopie im Pilot abnehmen: Mirror oder Bundle unter `WATCHED_FOLDER` ablegen, Quelle anlegen, nach erneutem Kopieren inkrementellen Sync prüfen (DEPLOYMENT.md 18.4, E-26). Gebaut und lokal mit Klon, Mirror und Bundle getestet. | Nächstes Pilot-Update. |
 | O-246 | Framework-Einstiegspunkte und Konfiguration verbinden. | Belegter Pilotbedarf. |
 | O-157 | Vollständigen Offline-Installationslauf mit aktuellem Stand wiederholen. | Freigegebene Testinstanz. |
 | O-225 | Lieferpaket optional als ZIP64 mit äußerer SHA-256. | Nur wenn der Transportweg ein Einzelarchiv verlangt. |

@@ -299,6 +299,14 @@
       }
     },
     "gitSetup": {
+      "local": {
+        "name": "Kopie auf dem Server",
+        "desc": "Geklontes Repository oder Bundle im überwachten Ordner",
+        "title": "Kopiertes Repository wählen",
+        "hint": "Für Server ohne Zugang zum Git-Server: auf einem anderen Rechner mit „git clone --mirror“ oder „git bundle create projekt.bundle --all“ sichern, in den überwachten Ordner des Servers kopieren und hier wählen. Zum Aktualisieren die Kopie ersetzen; der nächste Sync übernimmt die Änderungen.",
+        "pathLabel": "Pfad auf dem Server",
+        "verified": "Repository gefunden ({{count}} Branches)"
+      },
       "steps": {
         "source": "Quelle",
         "connection": "Verbindung",

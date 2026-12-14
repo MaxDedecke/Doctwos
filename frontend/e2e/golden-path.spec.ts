@@ -33,13 +33,13 @@ const API_URL = process.env.E2E_API_URL || "http://localhost:8000";
 const USERNAME = process.env.E2E_USERNAME || "testuser";
 const PASSWORD = process.env.E2E_PASSWORD || "";
 
-// Muss aus Sicht der Container `/repos` sein -- Standard ist das Bind-Mount
-// `./repos` des Compose-Stacks, eine Ebene über `frontend/`.
-const REPOS_DIR = process.env.E2E_REPOS_DIR || path.resolve(__dirname, "..", "..", "repos");
+// Muss aus Sicht der Container `/watched` sein: Git-Quellen aus einer lokalen Kopie nimmt das Backend nur dort an
+// (O-411). Standard ist der Host-Pfad hinter WATCHED_FOLDER des Compose-Stacks.
+const REPOS_DIR = process.env.E2E_WATCHED_DIR || process.env.WATCHED_FOLDER || "/tmp/codena-watched";
 
 const RUN_ID = `${Date.now()}`;
 const FIXTURE_REPO_NAME = `e2e-golden-${RUN_ID}.git`;
-const FIXTURE_REPO_URL = `file:///repos/${FIXTURE_REPO_NAME}`;
+const FIXTURE_REPO_URL = `file:///watched/${FIXTURE_REPO_NAME}`;
 
 /**
  * Ein winziges, aber vollständiges COBOL-Programm. Wichtig sind die Zeilen-

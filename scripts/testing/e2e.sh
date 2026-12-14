@@ -17,7 +17,7 @@ PLAYWRIGHT_VERSION=$(grep -A1 '"node_modules/@playwright/test": {' frontend/pack
 PLAYWRIGHT_IMAGE=mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/codena-e2e.XXXXXX")
-mkdir -p "$WORK/repos" "$WORK/logs/backend-api" "$WORK/logs/parser-beat" "$WORK/logs/frontend"
+mkdir -p "$WORK/repos" "$WORK/watched" "$WORK/logs/backend-api" "$WORK/logs/parser-beat" "$WORK/logs/frontend"
 export E2E_WORK_DIR="$WORK"
 export E2E_API_PORT="${E2E_API_PORT:-18000}"
 export E2E_FRONTEND_PORT="${E2E_FRONTEND_PORT:-13000}"
@@ -74,7 +74,7 @@ echo "== E2E: Playwright ($PLAYWRIGHT_IMAGE)"
 mkdir -p "$WORK/results"
 docker run --rm --network host --ipc=host --memory 4g --cpus 3 -e HOME=/tmp \
   -e E2E_BASE_URL="$FRONTEND_URL" -e E2E_API_URL="$API_URL" -e E2E_USERNAME="$USERNAME" \
-  -e E2E_PASSWORD="$PASSWORD" -e E2E_REPOS_DIR="$WORK/repos" -e CI=1 \
-  -v "$ROOT/frontend:/src:ro" -v "$WORK/repos:$WORK/repos" -v "$WORK/results:/results" "$PLAYWRIGHT_IMAGE" sh -c "
+  -e E2E_PASSWORD="$PASSWORD" -e E2E_WATCHED_DIR="$WORK/watched" -e CI=1 \
+  -v "$ROOT/frontend:/src:ro" -v "$WORK/watched:$WORK/watched" -v "$WORK/results:/results" "$PLAYWRIGHT_IMAGE" sh -c "
     mkdir /tmp/work && cd /src && tar --exclude=./node_modules --exclude=./.next -cf - . | tar -xf - -C /tmp/work
     cd /tmp/work && npm ci --no-audit --no-fund --loglevel=error && npx playwright test --reporter=list --output=/results $*"

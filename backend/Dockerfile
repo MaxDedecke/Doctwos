@@ -29,8 +29,10 @@ RUN pip install --no-cache-dir --user /tmp/codena-models
 # letzte Stufe unten und enthält weder pytest noch Tests.
 FROM builder AS dev
 
+# Kopierte Repositories unter /watched gehören einem anderen Nutzer; Git liest sie nur mit dieser Ausnahme (O-411).
 RUN apt-get update && apt-get install -y git \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --system --add safe.directory '/watched/*'
 COPY requirements-dev.txt .
 RUN pip install --no-cache-dir --user -r requirements-dev.txt
 ENV PATH=/root/.local/bin:$PATH
@@ -53,7 +55,8 @@ RUN pip uninstall -y --no-cache-dir setuptools wheel pip
 # Parser-Image nur das Programm, keine Bibliothek im Prozess (siehe docs/OSS-CLEARING.md).
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends git \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --system --add safe.directory '/watched/*'
 
 COPY --from=builder /root/.local /root/.local
 ENV PATH=/root/.local/bin:$PATH

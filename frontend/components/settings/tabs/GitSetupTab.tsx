@@ -23,6 +23,7 @@ import {
   GitBranch,
   Github,
   Globe,
+  HardDrive,
   Loader2, Search,
   Sparkles,
   X,
@@ -60,7 +61,11 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
   const teamGateBlocking = hasNoTeam || (needsTeamPicker && !selectedTeamId);
 
-  const [repoType, setRepoType] = useState("public"); // 'public' | 'github' | 'bitbucket' | 'gitlab'
+  const [repoType, setRepoType] = useState("public"); // 'public' | 'local' | 'github' | 'bitbucket' | 'gitlab'
+  // 'public' und 'local' (Kopie unter dem überwachten Ordner, O-411) haben eine feste Adresse statt einer Repo-Auswahl.
+  const urlBased = repoType === 'public' || repoType === 'local';
+  const [localPath, setLocalPath] = useState("/watched/");
+  const [localFolders, setLocalFolders] = useState<{ path: string; parent: string | null; folders: Array<{ name: string; path: string }> } | null>(null);
   const [repoUsername, setRepoUsername] = useState("");
   const [repoToken, setRepoToken] = useState("");
   const [gitlabServerUrl, setGitlabServerUrl] = useState("https://gitlab.com");
@@ -110,7 +115,16 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
     setConnectionError("");
 
     try {
-      if (repoType === 'public') {
+      if (repoType === 'local') {
+        const res = await api.inspectLocalGit(localPath.trim());
+        const info = res.data as { url: string; branches: string[]; default_branch: string | null };
+        setNewRepoUrl(info.url);
+        setNewRepoName(info.url.replace(/\/+$/, '').split('/').pop()?.replace(/\.(git|bundle)$/, '') || 'repository');
+        setFetchedBranches(info.branches);
+        setSelectedBranchName(info.default_branch || info.branches[0] || '');
+        setConnectionStatus('success');
+        showToast(t('settings.gitSetup.local.verified', { count: info.branches.length }), "success");
+      } else if (repoType === 'public') {
         if (!newRepoUrl) {
           setConnectionStatus('error');
           setConnectionError(t('settings.toast.invalidGitUrl'));
@@ -246,6 +260,8 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
         }
         setIsLoadingBranches(false);
         setWizardStep(4);
+      } else if (repoType === 'local') {
+        setWizardStep(4);
       } else {
         setWizardStep(3);
       }
@@ -260,7 +276,7 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
     let cloneUrl = newRepoUrl;
     let repoName = newRepoName;
 
-    if (repoType !== 'public') {
+    if (!urlBased) {
       const selected = fetchedRepos.find((r) => r.full_name === selectedRepoFullName);
       if (selected) {
         cloneUrl = selected.clone_url;
@@ -278,8 +294,8 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
         name: repoName,
         url: cloneUrl,
         branch: selectedBranchName || undefined,
-        username: repoType === 'public' ? null : repoType === 'gitlab' ? (repoUsername || 'oauth2') : repoUsername,
-        token: repoType === 'public' ? null : repoToken,
+        username: urlBased ? null : repoType === 'gitlab' ? (repoUsername || 'oauth2') : repoUsername,
+        token: urlBased ? null : repoToken,
         project_id: targetProjectId,
         team_id: needsTeamGate ? selectedTeamId : undefined,
         embedding_model: activeEmbeddingModel,
@@ -379,7 +395,8 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
                 { id: 'github', name: 'GitHub', icon: Github, desc: t('settings.gitSetup.step1.descPrivatePublic') },
                 { id: 'gitlab', name: 'GitLab', icon: Activity, desc: t('settings.gitSetup.step1.descPrivatePublic') },
                 { id: 'bitbucket', name: 'BitBucket', icon: Database, desc: t('settings.gitSetup.step1.descPrivatePublic') },
-                { id: 'public', name: t('settings.gitSetup.step1.publicGit'), icon: Globe, desc: t('settings.gitSetup.step1.descAnyPublicUrl') }
+                { id: 'public', name: t('settings.gitSetup.step1.publicGit'), icon: Globe, desc: t('settings.gitSetup.step1.descAnyPublicUrl') },
+                { id: 'local', name: t('settings.gitSetup.local.name'), icon: HardDrive, desc: t('settings.gitSetup.local.desc') }
               ].map((provider) => {
                 const isSel = repoType === provider.id;
                 const ProviderIcon = provider.icon;
@@ -430,10 +447,12 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
           <div className="space-y-4 animate-in fade-in duration-200">
             <div className="space-y-1 text-center">
               <h5 className={cn("text-sm font-bold", theme === 'dark' ? "text-ds-zinc-100" : "text-ds-zinc-850")}>
-                {repoType === 'public' ? t('settings.gitSetup.step2.titleCloneUrl') : t('settings.gitSetup.step2.titleConnectTo', { provider: repoType === 'github' ? 'GitHub' : repoType === 'gitlab' ? 'GitLab' : 'Bitbucket' })}
+                {repoType === 'local' ? t('settings.gitSetup.local.title') : repoType === 'public' ? t('settings.gitSetup.step2.titleCloneUrl') : t('settings.gitSetup.step2.titleConnectTo', { provider: repoType === 'github' ? 'GitHub' : repoType === 'gitlab' ? 'GitLab' : 'Bitbucket' })}
               </h5>
               <p className={cn("text-[0.6875rem]", theme === 'dark' ? "text-ds-zinc-450" : "text-ds-zinc-500")}>
-                {repoType === 'public'
+                {repoType === 'local'
+                  ? t('settings.gitSetup.local.hint')
+                  : repoType === 'public'
                   ? t('settings.gitSetup.step2.descPublic')
                   : t('settings.gitSetup.step2.descPrivate')}
               </p>
@@ -447,7 +466,49 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
                   className="w-full border border-ds-zinc-500 rounded-lg px-3 py-2 bg-transparent" />
               </label>
             )}
-            {repoType === 'public' ? (
+            {repoType === 'local' ? (
+              <div className="space-y-1.5">
+                <label className="text-[0.5625rem] font-bold text-ds-zinc-500 uppercase px-0.5">{t('settings.gitSetup.local.pathLabel')}</label>
+                <input
+                  type="text"
+                  aria-label={t('settings.gitSetup.local.pathLabel')}
+                  placeholder="/watched/repos/projekt.git"
+                  value={localPath}
+                  onChange={e => { setLocalPath(e.target.value); setConnectionStatus(null); }}
+                  className={cn(
+                    "w-full border rounded-lg px-3 py-1.5 text-xs focus:outline-none transition-all font-mono",
+                    theme === 'dark'
+                      ? "bg-ds-zinc-900 border-ds-zinc-800 text-ds-zinc-200 placeholder-zinc-700 focus:border-ds-zinc-700"
+                      : "bg-ds-white border-ds-zinc-200 text-ds-zinc-900 placeholder-zinc-400 focus:border-ds-zinc-300"
+                  )}
+                />
+                <Button type="button" variant="ghost" onClick={async () => {
+                  try {
+                    const res = await api.listWatchedFolders(localFolders ? localFolders.path : undefined);
+                    setLocalFolders(res.data as { path: string; parent: string | null; folders: Array<{ name: string; path: string }> });
+                  } catch (err) {
+                    showToast(apiErrorDetail(err) || t('settings.sourcesSetup.foldersLoadFailed'), "error", err);
+                  }
+                }} className="h-7 px-2 text-[0.6875rem] font-semibold text-ds-indigo-400 hover:bg-ds-indigo-500/10">
+                  {t('settings.sourcesSetup.browseFolders')}
+                </Button>
+                {localFolders && (
+                  <ul className="max-h-40 space-y-0.5 overflow-y-auto rounded-lg border border-ds-zinc-800/40 p-2" data-testid="local-git-folders">
+                    {localFolders.parent && (
+                      <li><button type="button" onClick={async () => { const res = await api.listWatchedFolders(localFolders.parent as string); setLocalFolders(res.data as typeof localFolders); }} className="w-full rounded px-2 py-1 text-left text-[0.6875rem] hover:bg-ds-zinc-500/10">..</button></li>
+                    )}
+                    {localFolders.folders.map(entry => (
+                      <li key={entry.path}><button type="button" onClick={async () => {
+                        setLocalPath(entry.path);
+                        setConnectionStatus(null);
+                        const res = await api.listWatchedFolders(entry.path);
+                        setLocalFolders(res.data as typeof localFolders);
+                      }} className="w-full truncate rounded px-2 py-1 text-left font-mono text-[0.6875rem] hover:bg-ds-zinc-500/10">{entry.name}</button></li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : repoType === 'public' ? (
               <div className="space-y-1.5">
                 <label className="text-[0.5625rem] font-bold text-ds-zinc-500 uppercase px-0.5">{t('settings.gitSetup.step2.cloneUrlLabel')}</label>
                 <input
@@ -601,7 +662,7 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
                       <span>{t('settings.gitSetup.step2.checking')}</span>
                     </>
                   ) : (
-                    <span>{repoType === 'public' ? t('settings.gitSetup.step2.verify') : t('settings.gitSetup.step2.testConnection')}</span>
+                    <span>{urlBased ? t('settings.gitSetup.step2.verify') : t('settings.gitSetup.step2.testConnection')}</span>
                   )}
                 </Button>
 
@@ -734,7 +795,7 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
                   className="w-full border border-ds-zinc-500 rounded-lg px-3 py-2 bg-transparent" />
               </label>
             )}
-            {repoType === 'public' ? (newRepoUrl.split('/').pop()?.replace(/\.git$/, "") || newRepoUrl) : selectedRepoFullName}
+            {repoType === 'local' ? newRepoName : repoType === 'public' ? (newRepoUrl.split('/').pop()?.replace(/\.git$/, "") || newRepoUrl) : selectedRepoFullName}
                 </span>
               </div>
 
@@ -815,7 +876,7 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
               <Button
                 type="button"
                 onClick={() => {
-                  if (repoType === 'public') {
+                  if (urlBased) {
                     setWizardStep(2);
                   } else {
                     setWizardStep(3);
@@ -874,7 +935,7 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
 
                 <span className="text-ds-zinc-500 font-semibold text-[0.625rem]">{t('settings.gitSetup.step5.gitSourceLabel')}</span>
                 <span className={cn("col-span-2 capitalize font-semibold", theme === 'dark' ? "text-ds-zinc-355" : "text-ds-zinc-700")}>
-                  {repoType === 'public' ? t('settings.gitSetup.step5.public') : repoType}
+                  {repoType === 'local' ? t('settings.gitSetup.local.name') : repoType === 'public' ? t('settings.gitSetup.step5.public') : repoType}
                 </span>
 
                 <span className="text-ds-zinc-500 font-semibold text-[0.625rem]">{t('settings.gitSetup.step5.targetBranchLabel')}</span>

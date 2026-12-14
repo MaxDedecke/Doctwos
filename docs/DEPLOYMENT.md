@@ -594,6 +594,8 @@ Benutzerhandbuch. Für die Einrichtung beim Kunden wichtig:
 - **GitLab (auch selbst gehostet):** Server-URL einschließlich Kontextpfad, Token mit Leserechten; ohne
   Benutzernamen wird `oauth2` verwendet. Untergruppen und paginierte Listen werden unterstützt. Maven-Plugins führt
   der Import nie aus.
+- **Git ohne Zugang zum Git-Server:** Repository auf einem Rechner mit Zugang sichern und auf den Codena-Server
+  kopieren, siehe Abschnitt 18.4.
 - **GitLab Issues:** Server-URL, Read-API-Token und ausdrückliche Projekt-IDs oder Pfade (keine instanzweite
   Auswahl). Jeder Lauf liest offene und geschlossene Issues mit allen menschlichen Kommentaren neu; vertrauliche
   Issues und interne Kommentare werden ausgeschlossen, gelöschte nach einem vollständig erfolgreichen Lauf entfernt.
@@ -1215,6 +1217,34 @@ Shared- oder Slave-Mount liegen (Standard bei systemd), sonst verweigert Docker 
   Ignorierregel, ein fehlendes Embedding-Modell oder eine gesperrte Datei.
 - **Inhalt unverändert, Datei nicht neu indiziert:** gewollt, der Abgleich vergleicht Hashes. Für eine vollständige
   Neuindizierung die Quelle löschen und neu anlegen.
+
+### 18.4 Git-Repository als Kopie
+
+Kommt der Parser-Worker nicht an den Git-Server, aber ein Arbeitsplatzrechner, wird das Repository dort gesichert und
+in den überwachten Ordner kopiert. Codena liest die Kopie wie einen Git-Server, mit Historie, Branches und
+inkrementellen Syncs.
+
+1. Auf dem Arbeitsplatzrechner eine der beiden Formen erzeugen:
+
+   ```sh
+   git clone --mirror https://git.intern/team/projekt.git projekt.git    # Verzeichnis, alle Branches
+   git bundle create projekt.bundle --all                                # eine Datei, im vorhandenen Klon
+   ```
+
+   Ein gewöhnlicher Klon (mit `.git`) geht auch; seine weiteren Branches liest Codena aus `origin/*`.
+2. Ergebnis auf den Server kopieren, etwa nach `$WATCHED_FOLDER/repos/` (Abschnitt 18.2; das Mount muss gesetzt
+   sein, Lesen genügt).
+3. Im Konfigurationsdialog unter Wissensquellen „Git“ → „Kopie auf dem Server“ wählen, den Pfad
+   (`/watched/repos/projekt.git`) eintragen oder durchsuchen, *Prüfen* zeigt die Branches.
+
+**Aktualisieren:** Kopie ersetzen (neues Bundle, oder im Mirror `git remote update`), dann synchronisieren. Codena
+holt nur die neuen Commits und indiziert nur geänderte Dateien. Pfad und Dateiname müssen gleich bleiben; ein Bundle
+muss den indizierten Stand nicht enthalten.
+
+Angenommen werden nur Pfade unterhalb von `/watched`; `file://`-Adressen auf andere Pfade lehnt Codena ab. Codena
+klont die Kopie in seinen eigenen Spiegel unter `/repos`; danach darf sie bis zum nächsten Sync fehlen. Die Kopie
+gehört meist einem anderen Nutzer als dem Container. Die Images erlauben Git das Lesen unter `/watched/*`
+(`safe.directory`); weicht `WATCHED_ROOT` ab, gilt das dort nicht.
 
 ## 19. Testlizenz mit Enddatum
 

@@ -22,6 +22,8 @@ import shutil
 import subprocess
 from urllib.parse import urlsplit, urlunsplit
 
+from codena_models.local_git import git_remote_arg, guess_default_branch, is_local_git_url
+
 # Obergrenze für einzelne Dateireads (Connector-Chunking wie Parser-Vorlauf-
 # Hooks, z. B. cobol/prepare.py::prepare_copybook_index) -- hier statt in
 # connectors/git.py, damit auch cobol/prepare.py sie lesen kann, ohne einen
@@ -114,17 +116,19 @@ def ensure_bare_mirror(repos_root: str, fingerprint: str, auth_url: str, log=Non
     """Legt den Bare-Mirror beim ersten Zugriff an; existiert er bereits, wird
     nur die Remote-URL nachgezogen (z. B. nach Token-Rotation)."""
     path = bare_path(repos_root, fingerprint)
+    remote = git_remote_arg(auth_url)
     if os.path.isdir(path):
-        _run(["git", "-C", path, "remote", "set-url", "origin", auth_url])
+        _run(["git", "-C", path, "remote", "set-url", "origin", remote])
         return path
 
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if log:
         log("Bare-Mirror wird neu angelegt (clone --bare)…")
     cmd = ["git", "clone", "--bare", "--no-tags"]
-    if PARTIAL_CLONE:
+    # Eine lokale Kopie kann später ersetzt oder gelöscht werden; fehlende Blobs ließen sich dann nicht nachladen.
+    if PARTIAL_CLONE and not is_local_git_url(auth_url):
         cmd.append("--filter=blob:none")
-    cmd += [auth_url, path]
+    cmd += [remote, path]
     try:
         _run(cmd)
     except GitCommandError as error:
@@ -136,11 +140,11 @@ def ensure_bare_mirror(repos_root: str, fingerprint: str, auth_url: str, log=Non
             )
         # Git may leave a partially initialized directory behind after clone fails.
         shutil.rmtree(path, ignore_errors=True)
-        _run(["git", "clone", "--bare", "--no-tags", auth_url, path])
+        _run(["git", "clone", "--bare", "--no-tags", remote, path])
     return path
 
 
-def fetch_branch(bare: str, branch: str, log=None) -> None:
+def fetch_branch(bare: str, branch: str, log=None, local: bool = False) -> None:
     """Holt den aktuellen Stand eines Branches und zieht den lokalen Branch-Ref
     refs/heads/<branch> im Bare-Mirror darauf nach (per `branch -f`, siehe
     ensure_worktree() dazu, warum das ohne Konflikt funktioniert).
@@ -155,12 +159,18 @@ def fetch_branch(bare: str, branch: str, log=None) -> None:
     if log:
         log(f"Neue Änderungen für Branch '{branch}' werden abgerufen…")
     cmd = ["git", "-C", bare, "fetch"]
-    if PARTIAL_CLONE:
+    if PARTIAL_CLONE and not local:
         cmd.append("--filter=blob:none")
     cmd += ["origin", branch]
     try:
         _run(cmd)
     except GitCommandError as error:
+        if local:
+            # Ein gewöhnlicher Klon hat nur den ausgecheckten Branch unter refs/heads, die übrigen als
+            # refs/remotes/origin/*.
+            _run(["git", "-C", bare, "fetch", "origin", f"refs/remotes/origin/{branch}"])
+            _run(["git", "-C", bare, "branch", "-f", branch, "FETCH_HEAD"])
+            return
         if not (PARTIAL_CLONE and _partial_clone_unsupported(error)):
             raise
         if log:
@@ -171,10 +181,20 @@ def fetch_branch(bare: str, branch: str, log=None) -> None:
 
 def remote_default_branch(url: str) -> str | None:
     """Read the branch advertised by the remote HEAD symbolic reference."""
-    output = _run(["git", "ls-remote", "--symref", url, "HEAD"])
+    remote = git_remote_arg(url)
+    output = _run(["git", "ls-remote", "--symref", remote, "HEAD"])
+    head_sha = None
     for line in output.splitlines():
         if line.startswith("ref: refs/heads/") and line.endswith("\tHEAD"):
             return line[len("ref: refs/heads/") : -len("\tHEAD")]
+        if line.endswith("\tHEAD"):
+            head_sha = line.split("\t", 1)[0]
+    if head_sha and is_local_git_url(url):
+        heads = {}
+        for line in _run(["git", "ls-remote", "--heads", remote]).splitlines():
+            sha, _, ref = line.partition("\t")
+            heads[ref.removeprefix("refs/heads/")] = sha
+        return guess_default_branch(head_sha, heads)
     return None
 
 

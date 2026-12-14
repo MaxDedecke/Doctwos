@@ -157,6 +157,10 @@ Regeln dafür:
   Unteraufgaben, Kommentaren und Feldern, Chat-Filter und Webansicht; nur lesend, je Installation einzuschalten
   (E-25, `parser/connectors/asana.py`, `docs/DEPLOYMENT.md`, Abschnitt 10).
 
+- **Expliziter Auftrag 14.12.2026 (Git aus Kopie):** Git-Quelle aus einem auf den Server kopierten Repository
+  (Mirror, Klon oder Bundle unter `/watched`), für Server ohne Zugang zum Git-Server (E-26,
+  `codena_models/local_git.py`, `docs/DEPLOYMENT.md`, Abschnitt 18.4).
+
 - **Branch:** `develop`. `main` bleibt stabilen Releases vorbehalten.
 - **Lange Läufe** (Klonen, Parsen, Einbetten) gehören in Celery-Tasks im
   `parser`-Service, nie in einen Request-Handler.

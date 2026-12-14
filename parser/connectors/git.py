@@ -40,6 +40,13 @@ from sqlalchemy import and_, func
 from sqlalchemy.orm import aliased
 
 import git_utils
+from codena_models.local_git import (
+    WATCHED_ROOT,
+    is_local_git_url,
+    local_git_path,
+    local_repository_kind,
+    within_watched_root,
+)
 import parse_pool
 from git_utils import MAX_READ_BYTES, SIZE_SKIP_REASON
 from core.model import ParseResult, classify_completeness
@@ -1211,6 +1218,14 @@ class GitConnector(BaseConnector):
             self.db.commit()
         fingerprint = self.source.repo_fingerprint
 
+        local = is_local_git_url(self.source.url)
+        if local:
+            path = within_watched_root(local_git_path(self.source.url))
+            if path is None or local_repository_kind(path) is None:
+                raise RuntimeError(
+                    f"Kein Repository unter {local_git_path(self.source.url)} (unterhalb von {WATCHED_ROOT}). "
+                    "Wurde die Kopie verschoben oder gelöscht?"
+                )
         auth_url = get_authenticated_url(self.source.url, self.source.username, self.source.token)
         branch = (
             requested_branch
@@ -1224,7 +1239,7 @@ class GitConnector(BaseConnector):
             await asyncio.to_thread(
                 git_utils.ensure_bare_mirror, REPOS_ROOT, fingerprint, auth_url, self._log
             )
-            await asyncio.to_thread(git_utils.fetch_branch, bare, branch, self._log)
+            await asyncio.to_thread(git_utils.fetch_branch, bare, branch, self._log, local)
 
             worktree_is_new = not os.path.isdir(wt)
             if worktree_is_new:

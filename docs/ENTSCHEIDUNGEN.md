@@ -1141,3 +1141,22 @@ Codena. Asana gibt es nur als Cloud-Dienst; seine API ändert `modified_at` nich
 **Folgen:** Große Asana-Bestände kosten einen Abruf je Task und Lauf; im kleinen Tarif (150 Abrufe je Minute) dauert
 ein Lauf mit 3.000 Tasks rund 20 Minuten. Instanzen mit derselben API (eigene Adresse) lassen sich anbinden.
 
+## E-26 — Git-Quelle aus einer Repository-Kopie im überwachten Ordner (14.12.2026)
+
+**Anlass:** Auftrag 14.12.2026. Beim Pilotkunden erreicht der Server den Git-Server womöglich nicht, ein
+Arbeitsplatzrechner aber schon. Bisher blieb dann nur, den Code als Ordner zu indizieren, ohne Codeanalyse.
+
+**Entscheidung:**
+
+1. **Eine Kopie ist eine Git-Quelle mit `file://`-Adresse**, kein eigener Quelltyp. Spiegel, Worktree,
+   inkrementeller Sync und Codeanalyse bleiben dieselben; nur Klon und Abruf unterscheiden sich (kein Partial Clone,
+   Bundles über den nackten Pfad, Branches eines gewöhnlichen Klons aus `origin/*`).
+2. **Nur unterhalb des überwachten Ordners.** Der Pfad wird beim Anlegen und beim Sync nach Auflösen der Symlinks
+   geprüft. Sonst könnte eine Quelle mit `file:///repos/bare/…` den Spiegel eines anderen Teams einlesen. Andere
+   Git-Adressen müssen jetzt `http(s)://`, `ssh://`, `git://` oder `nutzer@host:pfad` sein; `ext::` und Ähnliches
+   lehnt das Backend ab.
+3. **Vorhandenes Mount, kein neues.** `/watched` ist in allen Compose-Dateien schon lesend eingebunden; der Pilot
+   braucht keine Compose-Änderung. Git akzeptiert fremde Eigentümer dort über `safe.directory` im Image.
+
+**Folgen:** Aktualität hängt am Kopieren; Codena merkt nicht, wenn die Kopie veraltet. Der Standard-Branch eines
+Bundles wird über den Commit von HEAD erraten, wenn das Bundle HEAD nicht als Verweis trägt.
