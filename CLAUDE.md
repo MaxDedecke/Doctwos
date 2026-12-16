@@ -172,6 +172,11 @@ Regeln dafür:
   Bestand bleibt offen (O-414). Nachtrag 16.12.: BS2000-Assembler (ASSEMBH) als Dialekt `bs2000` mit openUTM
   (`ZCALL KDCS`), `BIND` und Strukturierter Programmierung (`docs/PARSER.md`, Abschnitt 7.5).
 
+- **Expliziter Auftrag 16.12.2026 (Auswertung):** Aus der Analyse von kapa.ai Etappe 1 des Konzepts „Codena gegen kapa.ai“:
+  Signale je Antwort, Dashboard für Betreiber und Lücken-Arbeitsliste, zusammengefasst und ohne Personenbezug, erst nach
+  Opt-in, Recht „Auswertung“ für Nicht-Admins (E-30, `codena_models/answer_analytics.py`). Etappen 2–4 in `docs/TODO.md`
+  (O-415 bis O-420).
+
 - **Branch:** `develop`. `main` bleibt stabilen Releases vorbehalten.
 - **Lange Läufe** (Klonen, Parsen, Einbetten) gehören in Celery-Tasks im
   `parser`-Service, nie in einen Request-Handler.

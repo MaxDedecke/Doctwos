@@ -161,11 +161,16 @@ Suite und Ebenen: [TESTS.md](TESTS.md). Stand 09.12.2026: Zeilenabdeckung Backen
 | O-003 | Fujitsu-Farbkontraste prüfen, Design-Tokens ggf. ändern. | Markenfreigabe. |
 | O-007 | CSV-Unterstützung bestätigen oder schließen. | Fachliche Entscheidung. |
 | O-008 | Ollama-Strategie für CI. | Teamentscheidung, CI-Ressourcen. |
-| O-033 | Schutzbedarf von Chat-Metadaten und Feedback klären, ggf. verschlüsseln. | Datenschutz. |
 | O-035 | Prozessglobale Modellwahl auf Profil-/Request-Scope umstellen. | Mehrmandantenbetrieb. |
 | O-042 | Endevor-/Git-Bridge-Importweg. | Kundenumgebung. |
 | O-045 bis O-048 | SharePoint, S3, ServiceNow, GitHub-Issues einzeln nach Bedarf. | Zielkundenbedarf. |
 | O-049 | Teams-Bot Stufe 1 ist umgesetzt (E-24, [DEPLOYMENT.md](DEPLOYMENT.md), Abschnitt 21); zurückgestellt: Live-Abnahme gegen einen Microsoft-365-Tenant (Registrierung, Tokenprüfung, Kartenupdate, Zuordnung per E-Mail). | M365-Testtenant (Backlog). |
+| O-415 | Auswertung Etappe 2 (E-30): Themen der Fragen gruppieren und benennen (Batch-Slots), Zuordnung zu Topics bzw. Vorschlag für neue Topics. | – |
+| O-416 | Auswertung: Berichte wöchentlich/monatlich im Posteingang; Mail oder Teams nur nach Entscheidung über externe Benachrichtigungskanäle. | Entscheidung Kanäle. |
+| O-417 | Lücke schließen: Erkenntnis direkt aus der Lücke anlegen oder verknüpfen (API-Feld `insight_id` vorhanden, Oberfläche fehlt), Beispielfrage per Klick im Chat stellen, Lücke erst nach erneutem, belegtem Beantworten der Beispielfragen als erledigt führen (Batch-Slots). | – |
+| O-418 | Quelle in Minuten: Vorschau vor dem ersten Einlesen (übernommen/ausgelassen mit Grund), Testfrage im Assistenten, Schutz bei Massenänderung; mit Crawler aus O-045. | – |
+| O-419 | Fragemodus für Nicht-Entwickler (ein Feld, Beispielfragen aus Themen) und Übergabe an einen Menschen bei Lücke oder 👎. | Etappe 3. |
+| O-420 | MCP-Aufrufe als Signale der Auswertung (Kanal `mcp`), Antwortsteuerung je Kanal und Vorrangantworten aus Erkenntnissen. | Etappe 3. |
 | O-406 | Bot in Teams-Kanälen: Kanal fest an ein Projekt binden (Admin), Antwort nur mit den Rechten des Kanals statt des Fragenden. | Pilotbedarf. |
 | O-407 | Weitere Bot-Adapter (Slack, selbst betriebenes Mattermost) auf dem Kern in `services/chat_bot/`. | Kundenbedarf. |
 | O-050 | Ausschreibungsnachweise, Pentest, Whitepaper. | Vertrieb. |

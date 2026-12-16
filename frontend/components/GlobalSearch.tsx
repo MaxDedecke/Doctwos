@@ -46,7 +46,7 @@ interface GlobalSearchProps {
   hasActiveSessionWithoutChat: boolean;
   onSaveSessionWithoutChat: (title: string) => void | Promise<void>;
   onUpdateSessionSnapshot: () => void | Promise<void>;
-  currentUser?: { is_admin?: boolean } | null;
+  currentUser?: { is_admin?: boolean; can_view_analytics?: boolean } | null;
   /** Steht rechts neben der Projektauswahl. */
   focusIndicator?: React.ReactNode;
 }
@@ -632,6 +632,7 @@ export function GlobalSearch({
                     mirror the first and can never be closed. Hide it once one exists. */}
                 {getAvailablePanelViewTypes({
                   linkManagerEnabled: features.views.linkManager && currentUser?.is_admin === true,
+                  analyticsEnabled: currentUser?.can_view_analytics === true,
                 }).filter(type => type !== 'chat' || !panelConfigs.includes('chat')).map((type) => (
                   <button
                     key={type}

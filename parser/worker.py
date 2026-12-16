@@ -151,6 +151,13 @@ def refresh_insight_embeddings_task():
     return asyncio.run(refresh_insight_embeddings())
 
 
+@app.task(name="refresh_answer_gaps", time_limit=150)
+def refresh_answer_gaps_task():
+    from tasks.answer_gaps import refresh_answer_gaps
+
+    return asyncio.run(refresh_answer_gaps())
+
+
 @app.task(name="trim_logs", time_limit=300)
 def trim_logs_task():
     from tasks.log_retention import trim_logs
@@ -160,6 +167,7 @@ def trim_logs_task():
 
 app.conf.beat_schedule = {
     "insight-embeddings": {"task": "refresh_insight_embeddings", "schedule": crontab(minute="*/2")},
+    "answer-gaps": {"task": "refresh_answer_gaps", "schedule": crontab(minute="*/5")},
     "trim-logs": {"task": "trim_logs", "schedule": crontab(minute=17)},
     "sweep-git-checkouts": {"task": "sweep_git_checkouts", "schedule": crontab(hour=3, minute=41)},
     # Ein einziger Pull-Scan für ALLE synchronisierbaren Quelltypen statt eines

@@ -41,6 +41,7 @@ from services.chat_service import (
 from services import chat_attachments
 from services.chat_compaction import prepare_conversation
 from services.chat_sessions import ChatTurn, persist_assistant_message
+from services.answer_signals import record_answer_signal
 from services.profile_capabilities import (
     agent_endpoint_path,
     agent_provider,
@@ -427,6 +428,7 @@ class ChatTurnRun:
             "agent_steps": outcome.agent_steps,
         }
         sources = resolve_cited_sources(answer, candidates)
+        cited_count = len(sources)
         if request.pinned_file and intent.use_retrieval:
             if not any(s["file"] == request.pinned_file for s in sources):
                 sources.insert(
@@ -459,6 +461,21 @@ class ChatTurnRun:
             **({"index_status": stale} if stale else {}),
             "telemetry": {"events": self.telemetry.events, "metrics": self.telemetry.metrics()},
         }
+        record_answer_signal(
+            self.db,
+            message=message,
+            user=self.user,
+            question=self.turn.user_message.content or request.message,
+            channel=(request.metadata or {}).get("channel"),
+            project_id=request.project_id,
+            topic_id=session.topic_id,
+            chat_mode=request.mode,
+            retrieval_used=intent.use_retrieval,
+            cited_count=cited_count,
+            citations_rejected=not outcome.source_consistent,
+            index_stale=bool(stale),
+            agent_steps=outcome.agent_steps,
+        )
         self.db.commit()
         yield saved
         yield {

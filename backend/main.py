@@ -87,6 +87,7 @@ from api import (
     ci_builds,
     jobs,
     audit,
+    answer_analytics,
     feedback_diagnostics,
     insights,
     insight_worklist,
@@ -178,6 +179,7 @@ app.include_router(ci_builds.router)
 app.include_router(jobs.router, dependencies=_authenticated)
 app.include_router(audit.router, dependencies=[Depends(require_admin)])
 app.include_router(feedback_diagnostics.router, dependencies=[Depends(require_admin)])
+app.include_router(answer_analytics.router, dependencies=_authenticated)
 app.include_router(insights.router, dependencies=_authenticated)
 app.include_router(insight_worklist.router, dependencies=_authenticated)
 app.include_router(teams.router)

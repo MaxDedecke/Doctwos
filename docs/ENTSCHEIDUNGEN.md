@@ -1234,3 +1234,33 @@ ausdrücklicher Genehmigung. Simple Icons steht unter CC0 und gibt keine Markenr
 **Folgen:** Ohne Netz zur Quelle oder bei Favicons hinter einer Anmeldung bleibt das eigene Symbol. Die
 Graph-Zeichenfläche zeichnet weiter nur Glyphen.
 
+
+## E-30 — Auswertung der Antworten: zusammengefasst, ohne Personenbezug, erst nach Opt-in (16.12.2026)
+
+**Anlass:** Auftrag 16.12.2026 (Konzept „Codena gegen kapa.ai“, Etappe 1). kapa.ai belegt seinen Nutzen über Dashboards,
+Themen und Coverage Gaps, zeigt dabei aber auch Ranglisten einzelner Nutzer. In Deutschland ist das Leistungs- und
+Verhaltenskontrolle (§87 BetrVG) und scheiterte beim Kunden an der DSGVO. Löst O-033 für die Auswertung.
+
+**Entscheidung:**
+
+1. **Erst nach Opt-in.** Ohne Einschalten durch einen Admin wird nichts erfasst (`answer_analytics_settings.enabled`).
+2. **Ein Signal je Antwort, ohne Nutzer** (`codena_models/answer_analytics.py`): Kanal, Projekt, Topic, Absicht
+   (Stichwortregeln, kein Modellaufruf), Belegzahl, verworfene Zitate, Lückenarten aus dem Belegpaket, Bewertung mit
+   Grund (nie der Freitext), Wiederholungen. Fragende werden nur über `actor_key` gezählt, einen HMAC der Nutzer-ID
+   mit einem aus `MASTER_ENCRYPTION_KEY` abgeleiteten Schlüssel. Löscht ein Nutzer das Gespräch, geht das Signal mit.
+3. **Frist:** Nach `retention_days` (Standard 90) leert der Worker Fragetext (verschlüsselt gespeichert), Embedding und
+   `actor_key`. Die Zahlen bleiben anonym für Zeitreihen.
+4. **Mindestgruppe:** Jede Gruppe (Gesamt, Woche, Kanal, Absicht, Projekt, Topic, Lücke) erscheint nur ab
+   `min_group_size` verschiedenen Fragenden, nie unter 5. Gruppen aus nur anonymisierten Signalen erscheinen ohne
+   diese Zählung. Es gibt keine Auswertung je Person und keine Rangliste.
+5. **Messen statt schätzen:** „Selbst gelöst“ heißt: mit Abruf beantwortet, mindestens ein Beleg, keine benannte Lücke,
+   keine verworfenen Zitate, kein 👎, nicht wiederholt. Die Zeitersparnis ist eine sichtbare Schätzung mit vom Kunden
+   gesetzten Minuten je Antwort.
+6. **Rechte:** Admins sehen alles; das Recht „Auswertung“ (`analytics_viewers`) gibt Nicht-Admins Zugriff, begrenzt
+   auf Projekte, die sie selbst sehen. Fragen ohne Projekt sehen nur Admins.
+7. **Lücken auf dem vorhandenen Worker:** Nicht gelöste Fragen werden eingebettet und je Projekt gruppiert
+   (Kosinusabstand ≤ 0,25, `parser/tasks/answer_gaps.py`). Trifft eine neue Frage eine erledigte Lücke, öffnet sie
+   wieder. Kein neuer Dienst.
+
+**Folgen:** Der Kunde braucht für den Betrieb eine Betriebsvereinbarung bzw. Zustimmung des Datenschutzes; Textbaustein
+in `docs/DEPLOYMENT.md`, Abschnitt 22. MCP-Aufrufe zählen noch nicht mit (O-420).

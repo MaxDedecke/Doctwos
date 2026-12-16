@@ -144,6 +144,7 @@ async def answer_question(
         mode="evidence",
         session_id=conv.session_id,
         project_id=conv.project_id,
+        metadata={"channel": conv.platform},
     )
     try:
         profile = select_chat_profile(db, None)

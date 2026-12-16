@@ -20,6 +20,7 @@ const { apiMocks, showToastMock, settingsState, defaultCurrentUser } = vi.hoiste
     getKnowledgeSources: vi.fn().mockResolvedValue({ data: [] }),
     getNegativeChatFeedback: vi.fn().mockResolvedValue({ data: { entries: [] } }),
     getFeedbackDiagnosticSettings: vi.fn().mockResolvedValue({ data: null }),
+    getAnalyticsSettings: vi.fn().mockResolvedValue({ data: null }),
     updateFeedbackDiagnosticSettings: vi.fn(),
     deleteFeedbackDiagnosticCases: vi.fn().mockResolvedValue({ data: { deleted: 3 } }),
     generateDiagnosticsBundle: vi.fn().mockResolvedValue({ data: {} }),

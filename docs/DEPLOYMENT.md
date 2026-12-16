@@ -1540,6 +1540,48 @@ Installationen ohne Internetzugang können den Teams-Bot nicht nutzen.
 - In Teams die App öffnen, `hilfe` senden, dann eine Frage. Im Backend-Log stehen abgewiesene Aktivitäten als
   `Teams-Aktivität abgewiesen` mit Grund, Zustellfehler als `Bot Connector … lieferte <Status>`.
 
+## 22. Auswertung der Antworten (optional)
+
+Kennzahlen zur Nutzung und eine Arbeitsliste der Fragen, die Codena nicht belegt beantworten konnte (E-30). Die
+Auswertung ist nach der Installation **aus**; erfasst wird erst, wenn ein Admin sie einschaltet.
+
+**Vorher mit dem Kunden klären:** Auch zusammengefasste Nutzungsdaten unterliegen in vielen Häusern der Mitbestimmung
+(§87 Abs. 1 Nr. 6 BetrVG) und einer Datenschutz-Folgenabschätzung. Einschalten erst nach Zustimmung von Betriebsrat
+bzw. Datenschutz.
+
+### 22.1 Einschalten und Rechte
+
+- Konfigurationsdialog, Tab „Evaluation“, Bereich „Auswertung“: einschalten, Frist (7–730 Tage, Standard 90),
+  Mindestgruppe (ab 5) und Minuten je selbst gelöster Frage (Grundlage der Zeitschätzung) setzen. Dort lassen sich auch
+  alle Signale löschen.
+- Tab „Nutzer“: Recht „Auswertung“ über das Diagrammsymbol in der Zeile eines Nicht-Admins vergeben (Wissenspflege, Doku, Support). Sie sehen nur Projekte,
+  in denen sie selbst Mitglied sind.
+- Die Ansicht „Auswertung“ erscheint in der Ansichtswahl des Arbeitsbereichs für Admins und Nutzer mit diesem Recht.
+
+### 22.2 Was erfasst wird
+
+| Erfasst | Nicht erfasst |
+|---|---|
+| Kanal (Web, Teams), Projekt, Topic, Chat-Modus | Nutzer, Name, E-Mail, Team |
+| Absicht der Frage (Stichwortregeln) | Antworttext, Anhänge |
+| Zahl der Belege, verworfene Zitate, benannte Lücken | Freitext einer Bewertung |
+| 👍/👎 und Grund, Wiederholungen | Uhrzeit genauer als die Woche in der Anzeige |
+| Fragetext verschlüsselt und ein Pseudonym zum Zählen, beides nur bis Fristende | |
+
+Nach Fristablauf leert der Parser-Worker Fragetext, Embedding und Pseudonym; übrig bleiben anonyme Zahlen. Gruppen mit
+weniger verschiedenen Fragenden als der Mindestgruppe zeigt Codena nicht. Löscht ein Nutzer ein Gespräch, gehen dessen
+Signale mit.
+
+### 22.3 Textbaustein für Betriebsvereinbarung und Datenschutz
+
+> Codena erfasst nach Freischaltung je Antwort ein Signal ohne Nutzerbezug (Kanal, Projekt, Thema, Belegzahl,
+> Bewertung). Zum Zählen verschiedener Fragender dient ein Pseudonym, das ohne den Hauptschlüssel der Installation
+> nicht auf Personen zurückgeführt werden kann. Fragetexte werden verschlüsselt gespeichert und nach [Frist] Tagen
+> zusammen mit dem Pseudonym gelöscht. Auswertungen zeigen nur Gruppen ab [Mindestgruppe] verschiedenen Fragenden;
+> eine Auswertung je Person, Ranglisten oder eine Leistungs- und Verhaltenskontrolle finden nicht statt. Zugriff haben
+> Administratoren und namentlich berechtigte Personen, beschränkt auf ihre Projekte. Die Daten verlassen die
+> Installation nicht.
+
 ## Anhang: Geprüfte Läufe
 
 | Datum | Lauf | Ergebnis |

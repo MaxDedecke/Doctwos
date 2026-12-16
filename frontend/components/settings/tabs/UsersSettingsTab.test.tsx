@@ -11,6 +11,8 @@ const apiMocks = vi.hoisted(() => ({
   resetUserPassword: vi.fn(),
   unlockUser: vi.fn(),
   deleteUser: vi.fn(),
+  getAnalyticsViewers: vi.fn().mockResolvedValue({ data: [] }),
+  setAnalyticsViewer: vi.fn().mockResolvedValue({}),
 }));
 const utilsMocks = vi.hoisted(() => ({ copyToClipboard: vi.fn() }));
 
@@ -63,6 +65,16 @@ describe('UsersSettingsTab', () => {
     const avatar = await screen.findByTestId('user-avatar');
     const { container } = render(<UserAvatar seed="bob-alt" label="x" />);
     expect(avatar.querySelector('path')?.getAttribute('d')).toBe(container.querySelector('path')?.getAttribute('d'));
+  });
+
+  it('gibt Nicht-Admins das Recht „Auswertung“ und entzieht es wieder', async () => {
+    apiMocks.getUsers.mockResolvedValue(axiosResponse([managedUser({ id: 7, username: 'pflege' })]));
+    render(<UsersSettingsTab />);
+    const toggle = await screen.findByRole('button', { name: 'answerAnalytics.viewerGrant' });
+    fireEvent.click(toggle);
+    await waitFor(() => expect(apiMocks.setAnalyticsViewer).toHaveBeenCalledWith(7, true));
+    fireEvent.click(await screen.findByRole('button', { name: 'answerAnalytics.viewerRevoke' }));
+    await waitFor(() => expect(apiMocks.setAnalyticsViewer).toHaveBeenCalledWith(7, false));
   });
 
   describe('Anlegen', () => {

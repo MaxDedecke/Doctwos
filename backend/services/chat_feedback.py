@@ -24,6 +24,7 @@ from codena_models.database import (
     KnowledgeLink,
     User,
 )
+from services.answer_signals import record_feedback
 from services.chat_errors import ChatForbidden, ChatInvalid
 from services.chat_feedback_diagnostics import capture_downvote_case, remove_case_for_message
 
@@ -148,6 +149,7 @@ def set_message_feedback(
     if feedback == "down" and (reason or comment):
         metadata["feedback_reason"] = {"reason": reason, "comment": (comment or "").strip() or None}
     message.metadata_json = metadata
+    record_feedback(db, message.id, feedback, reason)
     if feedback == "down":
         link_feedback = _apply_downvote_link_signals(db, message, user)
         capture_downvote_case(db, message)

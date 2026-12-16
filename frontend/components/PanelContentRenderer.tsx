@@ -9,6 +9,7 @@ import { ChatView } from '@/components/ChatView';
 import { LinkManagerView } from '@/components/LinkManagerView';
 import { DropView } from '@/components/DropView';
 import { InsightReviewView } from '@/components/InsightReviewView';
+import { AnswerAnalyticsView } from '@/components/analytics/AnswerAnalyticsView';
 import { SplitPaneWorkspace } from '@/components/SplitPaneWorkspace';
 import type { CallFlowData } from '@/lib/callFlow';
 import type { PanelSelection } from '@/lib/panelHistory';
@@ -237,6 +238,10 @@ export function PanelContentRenderer({
         selection={selection}
       />
     );
+  }
+
+  if (contentType === 'analytics') {
+    return <AnswerAnalyticsView selectedProject={selectedProject} currentUser={currentUser} theme={theme} showToast={showToast} />;
   }
 
   if (contentType === 'insights') {

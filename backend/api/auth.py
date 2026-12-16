@@ -268,6 +268,7 @@ async def me(
     db: Session = Depends(get_db),
 ):
     from core.teams import is_admin
+    from services.answer_analytics_report import can_view_analytics
 
     user_teams = []
     # User.team_memberships is populated via backref on TeamMembership model
@@ -282,6 +283,7 @@ async def me(
         "avatar_seed": user.avatar_seed,
         "role": user.role,
         "is_admin": is_admin(user),
+        "can_view_analytics": can_view_analytics(db, user),
         "must_change_password": bool(user.must_change_password),
         "teams": user_teams,
         # Für die Benutzerinfo in der Sidebar; Passwort-Hash und Sperrdaten bleiben draußen (F-005).

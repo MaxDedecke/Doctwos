@@ -16,7 +16,7 @@ import { cn, copyToClipboard } from "@/lib/utils";
 import { UserAvatar } from '@/components/UserAvatar';
 import { avatarSeedOf } from '@/lib/avatar';
 import { badgeClass, cardClass, emptyStateClass, inputClass as fieldClass, primaryButtonClass, secondaryButtonClass, sectionTitleClass } from '@/components/settings/settingsStyles';
-import { Copy, KeyRound, Loader2, Lock, Plus, Trash2, Unlock, UserCheck, UserX, X } from 'lucide-react';
+import { BarChart3, Copy, KeyRound, Loader2, Lock, Plus, Trash2, Unlock, UserCheck, UserX, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 
 // Nutzerverwaltung (F-004), Admin-only — Gegenstück zu backend/api/users.py.
@@ -51,13 +51,15 @@ export const UsersSettingsTab: React.FC = () => {
   const [newUsername, setNewUsername] = useState("");
   const [newName, setNewName] = useState("");
   const [newRole, setNewRole] = useState<'superuser' | 'user'>('user');
+  const [analyticsViewers, setAnalyticsViewers] = useState<Set<number>>(new Set());
   const [issuedPassword, setIssuedPassword] = useState<{ username: string; password: string } | null>(null);
 
   const refresh = async () => {
     setIsLoading(true);
     try {
-      const res = await api.getUsers();
+      const [res, viewers] = await Promise.all([api.getUsers(), api.getAnalyticsViewers().catch(() => ({ data: [] as number[] }))]);
       setUsers(res.data);
+      setAnalyticsViewers(new Set(viewers.data));
     } catch (err) {
       console.error("Failed to load users", err);
     } finally {
@@ -159,6 +161,23 @@ export const UsersSettingsTab: React.FC = () => {
     } catch (err) {
       console.error(err);
       showToast(apiErrorDetail(err) || t('settings.toast.userUpdateFailed'), "error", err);
+    } finally {
+      setBusyUserId(null);
+    }
+  };
+
+  const handleAnalyticsToggle = async (user: ManagedUser) => {
+    const granted = !analyticsViewers.has(user.id);
+    setBusyUserId(user.id);
+    try {
+      await api.setAnalyticsViewer(user.id, granted);
+      setAnalyticsViewers(previous => {
+        const next = new Set(previous);
+        if (granted) next.add(user.id); else next.delete(user.id);
+        return next;
+      });
+    } catch (err) {
+      showToast(t('answerAnalytics.viewerFailed'), 'error', err);
     } finally {
       setBusyUserId(null);
     }
@@ -353,6 +372,26 @@ export const UsersSettingsTab: React.FC = () => {
                       <SelectItem value="superuser">{t('settings.users.roleSuperuser')}</SelectItem>
                     </SelectContent>
                   </Select>
+
+                  {user.role !== 'superuser' && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      disabled={isBusy}
+                      aria-pressed={analyticsViewers.has(user.id)}
+                      onClick={() => handleAnalyticsToggle(user)}
+                      title={t(analyticsViewers.has(user.id) ? 'answerAnalytics.viewerRevoke' : 'answerAnalytics.viewerGrant')}
+                      className={cn(
+                        "h-8 w-8 rounded-lg",
+                        analyticsViewers.has(user.id)
+                          ? "bg-ds-indigo-500/15 text-ds-indigo-500 hover:bg-ds-indigo-500/25"
+                          : "text-ds-zinc-500 hover:bg-ds-zinc-500/10"
+                      )}
+                    >
+                      <BarChart3 className="w-3.5 h-3.5" />
+                    </Button>
+                  )}
 
                   {user.is_locked && (
                     <Button

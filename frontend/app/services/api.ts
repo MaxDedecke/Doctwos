@@ -10,6 +10,7 @@ import { rememberTraceIdFromHeaders } from '@/lib/traceId';
 import type { ProjectPulse } from '@/lib/chatStarters';
 import type { Branding } from '@/lib/brandingTheme';
 import type { DropDirection, DropKind, DropResult } from '@/lib/dropView';
+import type { AnalyticsQuery, AnalyticsSummary, AnswerAnalyticsSettings, AnswerGapItem, AnswerGapPage, GapStatus } from '@/lib/answerAnalytics';
 import type { WebDocumentData } from '@/lib/webDocumentHtml';
 import type { WebLocator } from '@/lib/webDocumentLocate';
 import { LICENSE_LOCKED_CODE, LICENSE_LOCKED_EVENT, type LicenseDetails, type LicenseStatus } from '@/lib/license';
@@ -312,6 +313,22 @@ export const api = {
     updateFeedbackDiagnosticSettings: (data: Omit<ChatFeedbackDiagnosticSettings, 'updated_at'>) =>
         axios.patch<ChatFeedbackDiagnosticSettings>(`${API_URL}/feedback-diagnostics/settings`, data),
     deleteFeedbackDiagnosticCases: () => axios.delete<{ deleted: number }>(`${API_URL}/feedback-diagnostics/cases`),
+    getAnalyticsSummary: (params: AnalyticsQuery = {}) => axios.get<AnalyticsSummary>(`${API_URL}/analytics/summary`, { params }),
+    analyticsCsvUrl: (params: AnalyticsQuery = {}) => {
+        const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)]));
+        return `${API_URL}/analytics/summary.csv${query.toString() ? `?${query}` : ''}`;
+    },
+    getAnswerGaps: (params: { status?: GapStatus[]; project_id?: number; limit?: number; offset?: number } = {}) =>
+        axios.get<AnswerGapPage>(`${API_URL}/analytics/gaps`, { params, paramsSerializer: { indexes: null } }),
+    updateAnswerGap: (gapId: number, data: { status?: GapStatus; note?: string | null }) =>
+        axios.patch<AnswerGapItem>(`${API_URL}/analytics/gaps/${gapId}`, data),
+    getAnalyticsSettings: () => axios.get<AnswerAnalyticsSettings>(`${API_URL}/analytics/settings`),
+    updateAnalyticsSettings: (data: Omit<AnswerAnalyticsSettings, 'updated_at'>) =>
+        axios.put<AnswerAnalyticsSettings>(`${API_URL}/analytics/settings`, data),
+    deleteAnalyticsSignals: () => axios.delete<{ deleted: number }>(`${API_URL}/analytics/signals`),
+    getAnalyticsViewers: () => axios.get<number[]>(`${API_URL}/analytics/viewers`),
+    setAnalyticsViewer: (userId: number, granted: boolean) =>
+        granted ? axios.put(`${API_URL}/analytics/viewers/${userId}`) : axios.delete(`${API_URL}/analytics/viewers/${userId}`),
     getModelInfo: () => axios.get(`${API_URL}/model-info`),
     getModels: () => axios.get(`${API_URL}/models`),
     updateModelInfo: (data: { llm: string }) => axios.post(`${API_URL}/model-info`, data),

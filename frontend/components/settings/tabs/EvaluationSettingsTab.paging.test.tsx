@@ -6,6 +6,7 @@ const { apiMocks, settingsState } = vi.hoisted(() => ({
   apiMocks: {
     getNegativeChatFeedback: vi.fn(),
     getFeedbackDiagnosticSettings: vi.fn().mockResolvedValue({ data: null }),
+    getAnalyticsSettings: vi.fn().mockResolvedValue({ data: null }),
     updateFeedbackDiagnosticSettings: vi.fn(),
     deleteFeedbackDiagnosticCases: vi.fn(),
   },

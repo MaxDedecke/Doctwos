@@ -2,6 +2,7 @@
 
 import type { ChatFeedbackDiagnosticSettings, ChatFeedbackReview } from '@/types/domain';
 import { API_URL, api } from '@/app/services/api';
+import { AnalyticsSettingsSection } from '@/components/settings/AnalyticsSettingsSection';
 import { ListPager } from '@/components/settings/ListPager';
 import { useSettings } from '@/components/settings/SettingsContext';
 import { Button } from '@/components/ui/button';
@@ -199,6 +200,8 @@ export const EvaluationSettingsTab: React.FC = () => {
           <ListPager page={page} pageSize={FEEDBACK_PAGE_SIZE} shown={entries.length} total={total} loading={loading} theme={theme} onPageChange={setPage} />
         </div>
       </section>
+
+      <AnalyticsSettingsSection isDark={isDark} showToast={showToast} />
 
       {diagnosticSettings && <section className={cn('space-y-3 rounded-lg border p-3 sm:p-4', border, surface)}>
         <div>

@@ -487,6 +487,8 @@ export interface User {
   role?: string;
   auth_provider?: 'oidc' | 'local';
   is_admin?: boolean;
+  /** Admin oder Recht „Auswertung“ (E-30); nur in /auth/me gesetzt. */
+  can_view_analytics?: boolean;
   is_active?: boolean;
   must_change_password?: boolean;
   teams?: Team[];

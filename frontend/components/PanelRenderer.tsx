@@ -34,6 +34,7 @@ interface PanelRendererProps {
   panelCount: number;
   panelHistory?: PanelHistoryEntry;
   linkManagerEnabled: boolean;
+  analyticsEnabled?: boolean;
   content: React.ReactNode;
   onContentTypeChange: (index: number, type: string) => void;
   onMouseEnter: (index: number) => void;
@@ -54,6 +55,7 @@ export function PanelRenderer({
   panelCount,
   panelHistory,
   linkManagerEnabled,
+  analyticsEnabled,
   content,
   onContentTypeChange,
   onMouseEnter,
@@ -95,7 +97,7 @@ export function PanelRenderer({
             <SelectValue />
           </SelectTrigger>
           <SelectContent className={theme === 'dark' ? 'bg-ds-zinc-950 border-ds-zinc-900 text-ds-zinc-100' : 'bg-ds-white border-ds-zinc-200 text-ds-zinc-900'}>
-            {getAvailablePanelViewTypes({ linkManagerEnabled }).map((type) => (
+            {getAvailablePanelViewTypes({ linkManagerEnabled, analyticsEnabled }).map((type) => (
               <SelectItem key={type} value={type} className="text-xs">{t(`page.viewTypes.${type}`)}</SelectItem>
             ))}
           </SelectContent>

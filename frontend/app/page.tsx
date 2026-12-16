@@ -141,6 +141,7 @@ function AppContent() {
   });
   const chatState = useChatSessions({ isLoggedIn, contextProjectId: projectState.selectedProject?.id ?? null, t, showToast });
   const linkManagerEnabled = features.views.linkManager && currentUser?.is_admin === true;
+  const analyticsEnabled = currentUser?.can_view_analytics === true;
   const workspaceState = useWorkspaceLayout({
     activeSessionId: chatState.activeSessionId,
     selectedProject: projectState.selectedProject,
@@ -568,7 +569,7 @@ function AppContent() {
   };
 
   const handlePanelContentTypeChange = (index: number, newType: string) => {
-    if (newType === 'linkmanager' && !linkManagerEnabled) return;
+    if ((newType === 'linkmanager' && !linkManagerEnabled) || (newType === 'analytics' && !analyticsEnabled)) return;
     setPanelConfigs((previous) => {
       const next = [...previous];
       next[index] = newType;
@@ -611,6 +612,7 @@ function AppContent() {
         panelCount={panelConfigs.length}
         panelHistory={panelHistory[index]}
         linkManagerEnabled={linkManagerEnabled}
+        analyticsEnabled={analyticsEnabled}
         onContentTypeChange={handlePanelContentTypeChange}
         onMouseEnter={setActivePanelIndex}
         onHistoryBack={goBackPanel}
