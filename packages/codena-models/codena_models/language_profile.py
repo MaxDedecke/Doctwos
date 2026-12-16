@@ -88,12 +88,13 @@ ASSEMBLER = LanguageProfile(
     containers=frozenset({"asm_source", "asm_section", "asm_dsect", "asm_macro"}),
     routines=frozenset({"asm_entry", "asm_routine"}),
     data=frozenset({"asm_field"}),
-    control_edges=frozenset({"PERFORM", "CALL", "GOTO"}),
+    control_edges=frozenset({"PERFORM", "CALL", "GOTO", "STARTS_TAC"}),
     include_edges=frozenset({"COPY", "USES_MACRO"}),
     callables=frozenset({"asm_section", "asm_entry"}),
     name_targets=(
         ("COPY", frozenset({"asm_source"})),
         ("USES_MACRO", frozenset({"asm_macro"})),
+        ("STARTS_TAC", frozenset({"utm_tac"})),  # openUTM-Folge-TAC (BS2000 ``ZCALL KDCS``)
     ),
 )
 

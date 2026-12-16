@@ -1,14 +1,17 @@
 """Assembler-Dialekte als Daten: Befehle nach Kategorie, Direktiven, Systemmakros und Aufrufkonvention.
 
 Die Engine (``parse.py``) kennt keinen Befehlsnamen; sie fragt den Dialekt, ob eine Operation ein Sprung, ein
-Unterprogrammaufruf, ein Rücksprung oder eine Direktive ist. Ein neuer Dialekt (BS2000-Assembler, z/VSE) ist ein
-weiterer ``Dialect``-Eintrag in ``DIALECTS``; alles, was nicht Befehl oder Direktive ist, gilt als Makroaufruf.
+Unterprogrammaufruf, ein Rücksprung oder eine Direktive ist. Ein neuer Dialekt (z/VSE) ist ein weiterer
+``Dialect``-Eintrag in ``DIALECTS``; alles, was nicht Befehl oder Direktive ist, gilt als Makroaufruf.
+
+Dialekte: ``hlasm`` (IBM z/OS) und ``bs2000`` (Fujitsu ASSEMBH mit BS2000-Systemmakros, openUTM und den Makros der
+Strukturierten Programmierung). Ist keiner vorgegeben, wählt ``detect_dialect`` ihn an den Makroaufrufen der Datei.
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 def _words(text: str) -> frozenset[str]:
@@ -51,10 +54,29 @@ class Dialect:
     system_macro_prefixes: tuple[tuple[str, str], ...]
     # Makros, die Daten statt Code erzeugen (DCB, ACB): ihr Name ist ein Feld, keine Marke im Code.
     data_macros: frozenset[str]
-    # Aufrufmakros: Ziel per Schlüsselwort (``LINK EP=PROG``) oder als erster Operand (``CALL PROG``).
-    call_keyword: dict[str, str]
+    # Aufrufmakros: Art und Schlüsselwort mit dem Zielnamen (``LINK EP=PROG``, ``BIND SYMBOL=PROG``) oder Ziel als
+    # erster Operand (``CALL PROG``). Ein Schlüsselwort aus ``dynamic_call_keywords`` nennt nur eine Adresse.
+    call_keyword: dict[str, tuple[str, str]]
     call_positional: dict[str, str]
     returns: frozenset[str]  # Makros, die das Programm verlassen
+    dynamic_call_keywords: frozenset[str] = frozenset({"EPLOC"})
+    # Makro, das die Adresse des geladenen Ziels in einem Feld ablegt (``BIND SYMBOL=X,SYMBLAD=FELD``).
+    load_address_keyword: dict[str, str] = field(default_factory=dict)
+    # Makroaufrufe, deren Marke einen ausführbaren Abschnitt beginnt (openUTM ``ZSTRT`` erzeugt die CSECT).
+    section_macros: frozenset[str] = frozenset()
+    # Prozedurbeginn der Strukturierten Programmierung (``NAME @ENTR TYP=E``); Typen, die von außen aufrufbar sind.
+    procedure_macro: str | None = None
+    procedure_entry_types: frozenset[str] = frozenset()
+    # Prozeduraufruf: ``NAME=`` intern, ``EXTNAME=`` extern, ``ADDR=`` über ein Adressfeld.
+    procedure_call: str | None = None
+    # openUTM-Aufruf ``ZCALL KDCS,KCPAA[,NB]`` bzw. ``ZCALL UPROG,PARM``.
+    utm_call: str | None = None
+    # Schlüsselwort mit dem Dateikettungsnamen in Datenmakros (``DCB DDNAME=``, ``FCB LINK=``).
+    dataset_keywords: tuple[str, ...] = ("DDNAME",)
+    # Makrokategorien ohne eigene Kante: Blocksteuerung statt Aufruf.
+    quiet_categories: frozenset[str] = frozenset({"hlasm_toolkit"})
+    # Makroaufrufe, an denen sich der Dialekt erkennen lässt (``detect_dialect``).
+    markers: frozenset[str] = frozenset()
 
     def is_instruction(self, operation: str) -> bool:
         return (
@@ -191,21 +213,116 @@ HLASM = Dialect(
         "DCB DCBE ACB RPL EXLST DCBD IHADCB IFGACB IFGRPL YREGS CVT IHAPSA DFHEISTG"
     ),
     call_keyword={
-        "LINK": "link",
-        "LINKX": "link",
-        "XCTL": "xctl",
-        "XCTLX": "xctl",
-        "LOAD": "load",
-        "ATTACH": "attach",
-        "ATTACHX": "attach",
+        "LINK": ("link", "EP"),
+        "LINKX": ("link", "EP"),
+        "XCTL": ("xctl", "EP"),
+        "XCTLX": ("xctl", "EP"),
+        "LOAD": ("load", "EP"),
+        "ATTACH": ("attach", "EP"),
+        "ATTACHX": ("attach", "EP"),
     },
     call_positional={"CALL": "call_macro"},
     returns=_words("RETURN ABEND DFHEIRET"),
+    markers=_words(
+        "DCB ACB RPL GETMAIN FREEMAIN STORAGE WTO WTOR LINK LINKX XCTL ATTACH ESTAE ESTAEX YREGS DFHEIENT"
+    ),
 )
 
-DIALECTS: dict[str, Dialect] = {HLASM.name: HLASM}
+# BS2000 Executive Macros (Handbuch „Makroaufrufe an den Ablaufteil“, Kapitel 5): nur die Makronamen.
+_BS2000_MACROS = _words(
+    """
+    AINF ALESRV ALINF AMODE31 ARDS AREC ASHARE ASPC AUDIT BIND BKPT CDUMP CDUMP2 CHKEI CHKPRV CHKSI CLCOM CMD
+    CONTXT CRYPT CSTAT CSTMP CTIME CUPAB DCSTA DELFEI DEQAR DISCO DISEI DISMP DISSI DJINF DJSI DJSIPL DPOFEI DSHARE
+    DSOFEI DSPSRV DTMODE ENACO ENAEI ENAMP ENASI ENQAR ENTER ETABIT ETABLE EXIT GCCSN GEPRT GETPRGV GPARMOD GTIME
+    ILEMGT ILEMIT IOSID JINF JMGDJP JMGJPAR JOBINFO JSATTCH JSDETCH JSEXPCT JSINFO JSRUNJB JSWAKE LDSLICE LEVCO
+    LGOFF LKCAN LKCVT LKDEQ LKENQ LKEQU LKINF LKLSB LPOV MINF MSG7 MSG7X MSGRC MSGSHOW MSGSINIT MSGSMOD NKDINF
+    NKGTYPE NSIINF NSIOPT OPCOM OPSGEN PASS PINF POSSIG RDATA RDUID RELBF RELM RELMP REQM REQMP RETCO RETRN REVNT
+    RPOFEI RSOFEI SAVE SEGLD SELPRGV SETBF SETIC SEVNT SHOWMP SOLSIG SRMUINF STAMCE STXIT SUSPEND SWITCH SYSFL
+    SYSTA TCHNG TERM TINF TMODE TSPRIO TSTAT TYPIO UNBIND VMGINF VPASS VSVI1 VTCSET VTSUCB WRCPT WRLST WROUT WRTRD
+    CALL
+    """
+)
+# Datenverwaltung (DMS): Dateisteuerblock, Kettung und Satzzugriff.
+_BS2000_DMS_MACROS = _words(
+    "FCB FILE OPEN CLOSE GET GETR PUT PUTX RELSE SETL ELIM INSRT STORE PAM FSTAT CATAL ERASE"
+)
+# openUTM für Assembler-Teilprogramme: Rahmen, Aufruf und Datenstrukturen (Handbuch „KDCS für Assembler“).
+_UTM_MACROS = _words(
+    """
+    ZSTRT ZCALL ZEND KCAPROA KCATA KCKBA KCPAA KCOPA KCDFA KCINIA KCINFA KCMSGA KCDADA KCPADA KCINPA KCCFA
+    """
+)
+
+BS2000 = Dialect(
+    name="bs2000",
+    branch_first=HLASM.branch_first,
+    unconditional=HLASM.unconditional,
+    branch_mask=HLASM.branch_mask,
+    branch_count=HLASM.branch_count,
+    branch_index=HLASM.branch_index,
+    compare_branch=HLASM.compare_branch,
+    suffixed_instructions=HLASM.suffixed_instructions,
+    no_branch=HLASM.no_branch,
+    branch_register=HLASM.branch_register,
+    branch_register_mask=HLASM.branch_register_mask,
+    link_label=HLASM.link_label,
+    link_register=HLASM.link_register,
+    return_register=14,
+    load_address=HLASM.load_address,
+    keeps_registers=HLASM.keeps_registers,
+    instructions=HLASM.instructions,
+    directives=HLASM.directives,
+    sections=HLASM.sections,
+    data_sections=HLASM.data_sections,
+    storage=HLASM.storage,
+    conditional_assembly=HLASM.conditional_assembly,
+    system_macros={
+        **dict.fromkeys(_BS2000_MACROS, "bs2000"),
+        **dict.fromkeys(_BS2000_DMS_MACROS, "bs2000_dms"),
+        **dict.fromkeys(_UTM_MACROS, "openutm"),
+    },
+    system_macro_prefixes=(
+        ("@", "assembh_structured"),  # Strukturierte Programmierung (@ENTR, @IF, @PASS ...)
+        ("IT0", "crte"),  # Laufzeitsystem und ILCS (IT0VSA, IT0INITS)
+        ("IEDT", "edt"),  # EDT-Unterprogrammschnittstelle
+    ),
+    data_macros=_words(
+        "FCB KCAPROA KCATA KCKBA KCPAA KCOPA KCDFA KCINIA KCINFA KCMSGA KCDADA KCPADA KCINPA KCCFA IT0VSA "
+        "IEDTGLCB IEDTUPCB"
+    ),
+    # ``CALL`` lädt im BS2000 Overlay-Segmente und ist kein Programmaufruf.
+    call_keyword={"BIND": ("bind", "SYMBOL")},
+    call_positional={},
+    returns=_words("TERM ZEND @EXIT RETRN LGOFF EXIT"),
+    dynamic_call_keywords=frozenset(),
+    load_address_keyword={"BIND": "SYMBLAD"},
+    section_macros=_words("ZSTRT"),
+    procedure_macro="@ENTR",
+    procedure_entry_types=_words("M E B"),
+    procedure_call="@PASS",
+    utm_call="ZCALL",
+    dataset_keywords=("LINK", "LINKNAME"),
+    quiet_categories=frozenset({"assembh_structured"}),
+    markers=_words(
+        "ZSTRT ZCALL ZEND @ENTR @PASS @EXIT TERM WROUT WRTRD WRLST RDATA GPARMOD FCB BIND TYPIO REQM RELM STXIT "
+        "LGOFF KCPAA KCKBA KCOPA"
+    ),
+)
+
+DIALECTS: dict[str, Dialect] = {HLASM.name: HLASM, BS2000.name: BS2000}
 DEFAULT_DIALECT = HLASM.name
 
 
 def dialect_named(name: str | None) -> Dialect:
     return DIALECTS.get((name or DEFAULT_DIALECT).lower(), HLASM)
+
+
+def detect_dialect(operations) -> str:
+    """Dialekt mit den meisten Erkennungsmakros unter den Operationen der Datei; bei Gleichstand HLASM."""
+    seen = set(operations)
+    best, best_score = DEFAULT_DIALECT, 0
+    for dialect in DIALECTS.values():
+        score = len(seen & dialect.markers)
+        if score > best_score:
+            best, best_score = dialect.name, score
+    return best

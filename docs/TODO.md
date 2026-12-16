@@ -112,7 +112,7 @@ Abnahmeregeln: [PARSER.md](PARSER.md), Abschnitt 2.8.
 | O-403 | DCLGEN: Hoststruktur-Felder (`DCL-…`) den Spalten zuordnen, damit Datenherkunft von der Spalte ins Programmfeld weiterläuft. | — |
 | O-404 | Spalten- und Scheduler-Namenskanten im Wissensgraphen als Verbindung zeigen (heute nur Beweispaket und Ablauf-View). | — |
 | O-405 | Eval-Fälle E-C7 bis E-C10 und E-J7 am Pilotmodell fahren (CardDemo mit DB2- und Scheduler-Dateien neu indizieren). | Pilotmodell. |
-| O-396 | Weitere Assembler-Dialekte (BS2000-Assembler, z/VSE) als Tabelle in `parser/assembler/dialects.py`; Dialektwahl im Buildprofil. | Kundenbestand. |
+| O-396 | Weitere Assembler-Dialekte (z/VSE) als Tabelle in `parser/assembler/dialects.py`; Dialektwahl im Buildprofil (heute am Inhalt). BS2000 (ASSEMBH) ist vorab umgesetzt, Prüfung in O-414. | Kundenbestand. |
 
 ## P2 – On-Prem und Zielbestand
 
@@ -133,7 +133,7 @@ Installation und Betrieb: [DEPLOYMENT.md](DEPLOYMENT.md).
 | O-411 | Git aus Repository-Kopie im Pilot abnehmen: Kopie des Kundenrepos unter `WATCHED_FOLDER` ablegen, Quelle anlegen, nach erneutem Kopieren inkrementellen Sync prüfen (DEPLOYMENT.md 18.4, E-26). Lokal am 16.12. vollständig durchgespielt (Dialog, Klon/Mirror/Bundle, Branch mit Schrägstrich, Aktualisieren, fehlende Kopie); offen ist nur ein echter Kundenbestand. | Nächstes Pilot-Update. |
 | O-412 | OpenProject beim Kunden abnehmen: Adresse, Zertifikat, Token-Rechte, eigene Felder, Laufzeit am echten Bestand. Feststellen, was per Plugin oder Fork angepasst ist und ob die API diese Daten liefert (E-27). | Zugang zur Kundeninstanz oder anonymisierte API-Antworten. |
 | O-413 | OpenProject: projektbezogene Kennungen (`PROJ-42`) erscheinen im Änderungspaket als „Jira-Vorgang“, reine Nummern (`#123`) fehlen in der Ticket-Historie (`change_package.py`). | Belegter Pilotbedarf. |
-| O-414 | BS2000 am ersten echten Bestand prüfen: COBOL2000-Eigenheiten, KDCDEF-Schreibweise, SDF-P mit Ablaufsteuerung, FHS-/IFG-Formate als Gegenstück zu BMS, EDF03IRV/EDF041, `ASSIGN TO "literal"` als Link- oder Dateiname (E-28, `docs/PARSER.md` Abschnitt 7.5). | Anonymisierter Bestandsausschnitt mit Copy-Elementen, KDCDEF und Prozeduren. |
+| O-414 | BS2000 am ersten echten Bestand prüfen: COBOL2000-Eigenheiten, KDCDEF-Schreibweise, SDF-P mit Ablaufsteuerung, FHS-/IFG-Formate als Gegenstück zu BMS, EDF03IRV/EDF041, `ASSIGN TO "literal"` als Link- oder Dateiname, Assembler-Module mit Kundenmakros (E-28, `docs/PARSER.md` Abschnitt 7.6). | Anonymisierter Bestandsausschnitt mit Copy-Elementen, KDCDEF und Prozeduren. |
 | O-246 | Framework-Einstiegspunkte und Konfiguration verbinden. | Belegter Pilotbedarf. |
 | O-157 | Vollständigen Offline-Installationslauf mit aktuellem Stand wiederholen. | Freigegebene Testinstanz. |
 | O-225 | Lieferpaket optional als ZIP64 mit äußerer SHA-256. | Nur wenn der Transportweg ein Einzelarchiv verlangt. |

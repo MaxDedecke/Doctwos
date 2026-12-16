@@ -1,4 +1,4 @@
-"""Assembler-Dateien (HLASM zuerst) als ``ParseResult``: Datei, Abschnitte, Routinen, Felder und Kanten.
+"""Assembler-Dateien (IBM HLASM, BS2000 ASSEMBH) als ``ParseResult``: Datei, Abschnitte, Routinen, Felder und Kanten.
 
 Eine Datei ist eine ``asm_source`` mit dem Membernamen (Dateiname ohne Endung), denn so finden ``COPY`` und
 Makroaufrufe sie. Aufrufbar von außen (COBOL ``CALL``, JCL ``EXEC PGM=``, CICS ``LINK``) sind die Abschnitte und
@@ -12,7 +12,7 @@ from pathlib import PurePosixPath
 from code_parser import CodeParser
 from core.model import Chunk, Entity, ParseResult
 
-from .dialects import dialect_named
+from .dialects import detect_dialect, dialect_named
 from .flow import FlowBuilder
 from .statements import read_statements
 from .structure import build_structure, limited
@@ -23,11 +23,11 @@ LANGUAGE = "assembler"
 def parse_assembler_file(
     source: str, path: str, *, dialect: str | None = None, **_: object
 ) -> ParseResult:
-    rules = dialect_named(dialect)
     normalized = PurePosixPath(path.replace("\\", "/")).as_posix()
     name = PurePosixPath(normalized).stem.upper() or "SOURCE"
     lines = source.splitlines()
     statements = list(read_statements(source))
+    rules = dialect_named(dialect or detect_dialect(s.operation for s in statements))
     structure = build_structure(statements, normalized, name, rules)
     edges = FlowBuilder(structure, rules, normalized).build()
 

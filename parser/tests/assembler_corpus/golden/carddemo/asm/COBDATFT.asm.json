@@ -79,7 +79,7 @@
         "dialect": "hlasm",
         "section": "COBDATFT",
         "falls_through": {
-          "paragraph": "EXITL",
+          "paragraph": "carddemo/asm/COBDATFT.asm::COBDATFT.EXITL",
           "certain": true
         }
       }

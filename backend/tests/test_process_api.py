@@ -1084,6 +1084,56 @@ def test_program_entry_finds_a_paragraph_inside_a_section(
     remove_source()
 
 
+def test_assembler_section_enters_its_first_routine_and_runs_on(
+    client, db_session, test_project, test_team
+):
+    entity, edge, remove_source = _cobol_program(db_session, test_project, test_team)
+    section = entity("KTOLST", "asm_section", 3)
+    section.end_line = 40
+    lesen = entity("LESEN", "asm_routine", 8, section)
+    start = entity(
+        "KTOLST-ENTRY",
+        "asm_routine",
+        3,
+        section,
+        {"falls_through": {"paragraph": lesen.qualified_name, "certain": True}},
+    )
+    start.end_line = 7
+    program = entity("KTOPRF", "program", 1)
+    edge(lesen, program, "CALL", 15)
+    db_session.commit()
+
+    edge(
+        lesen,
+        None,
+        "CALL",
+        11,
+        dst_name="KDCS",
+        resolution="unresolved",
+        meta={
+            "utm_operation": "PEND",
+            "utm_modifier": "PR",
+            "utm_resources": [{"kind": "TAC", "name": "KTOANZ", "dynamic": False}],
+        },
+    )
+    db_session.commit()
+
+    body = client.get(
+        "/process/focus",
+        params={"entity_id": section.id, "project_id": test_project, "flow_view": True},
+    ).json()
+    assert body["root_node_id"] == f"entity:{start.id}"
+    targets = {t["target"] for t in body["transitions"]}
+    assert f"entity:{lesen.id}" in targets
+
+    body = client.get(
+        "/process/focus", params={"entity_id": lesen.id, "project_id": test_project}
+    ).json()
+    labels = {node["label"] for node in body["nodes"]}
+    assert "UTM PEND PR KTOANZ" in labels
+    remove_source()
+
+
 def test_flow_view_offers_the_next_paragraph_when_a_paragraph_runs_on(
     client, db_session, test_project, test_team
 ):

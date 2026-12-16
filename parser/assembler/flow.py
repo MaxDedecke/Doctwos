@@ -6,6 +6,11 @@
   das zuvor eine V-Konstante geladen hat (``L R15,=V(PROG)``), die Makros ``CALL``/``LINK``/``XCTL``/``LOAD``/
   ``ATTACH`` sowie ``EXEC CICS LINK/XCTL PROGRAM(...)``. Ohne belegbares Ziel ``dynamic``.
 - ``COPY`` und ``USES_MACRO``: Einbindung eines Members bzw. Makroaufruf, global über den Namen aufgelöst.
+- BS2000: ``BIND SYMBOL=`` lädt und bindet ein Programm (``CALL``, Art ``bind``); ``@PASS NAME=`` ruft eine Prozedur
+  derselben Datei (``PERFORM``), ``EXTNAME=`` eine externe, ``ADDR=`` die Adresse, die ein ``BIND SYMBLAD=``
+  hinterlegt hat. ``ZCALL KDCS,KCPAA`` ist ein openUTM-Aufruf: Operation, Modifikation, Folge-TAC und Format stehen
+  aus den ``MVC KCOP,…``-Befehlen davor in derselben Routine als Metadaten am ``CALL``; ein Folge-TAC wird zusätzlich
+  ``STARTS_TAC`` (Bedeutung der Felder: ``parser/utm/kdcs_ops.py``).
 
 Rücksprünge (``BR R14``, ``RETURN``) stehen als ``meta.exits`` an der Routine, das Weiterlaufen in die nächste
 Marke als ``meta.falls_through``. Registerinhalte werden nur innerhalb einer Routine und nur für geladene
@@ -17,6 +22,13 @@ from __future__ import annotations
 import re
 
 from core.model import ParsedEdge
+from utm.kdcs_ops import (
+    KDCS_ENTRY,
+    TRACKED_FIELDS,
+    area_direction,
+    operation_name,
+    resource_fields,
+)
 
 from .dialects import Dialect
 from .statements import Statement, split_operands
@@ -29,6 +41,9 @@ _CICS_PROGRAM = re.compile(
     re.IGNORECASE,
 )
 _ARGUMENT_REGISTERS = (0, 1, 15)
+_CONVENTIONAL_REGISTER = re.compile(r"^R(1[0-5]|[0-9])$")
+_FIELD_BASE = re.compile(r"^([A-Z@#$_][A-Z0-9@#$_]*)")
+_CHARACTER_LITERAL = re.compile(r"^=\d*C(?:L\d+)?'(.*)'$")
 _MAX_LINES = 10
 
 
@@ -40,6 +55,18 @@ class FlowBuilder:
         self.routines = {r.name: r for r in structure.routines}
         self.edges: list[ParsedEdge] = []
         self._macro_edges: dict[tuple[str, str], ParsedEdge] = {}
+        # Feld -> Programm, dessen Adresse ``BIND SYMBLAD=`` dort ablegt (für ``@PASS ADDR=``).
+        self._loaded: dict[str, str] = {}
+        # Zeichenkonstanten der Datei (``FOLGE DC CL8'TAC'``) für Werte, die per ``MVC`` in KCRN landen.
+        self._constants = {
+            f.name: f.meta["value"]
+            for f in structure.fields
+            if f.meta.get("definition") == "DC"
+            and "value" in f.meta
+            and str(f.meta.get("type", "")).upper().startswith("C")
+        }
+        self._utm: dict[str, tuple[str, bool]] = {}
+        self._utm_operations = self._operations_in_file() if dialect.utm_call else []
 
     def build(self) -> list[ParsedEdge]:
         for routine in self.structure.routines:
@@ -60,10 +87,13 @@ class FlowBuilder:
     def _routine(self, routine: Routine) -> None:
         registers: dict[int, str] = {}
         routine.meta["ends"] = False
+        self._utm = {}
         for statement in routine.statements:
             operation = statement.operation
             operands = split_operands(statement.operands)
             ends = False
+            if operation == "MVC" and self.dialect.utm_call:
+                self._utm_move(operands)
             if self.dialect.is_instruction(operation):
                 ends = self._instruction(routine, statement, operation, operands, registers)
             elif operation == "EXEC":
@@ -243,11 +273,15 @@ class FlowBuilder:
         self._macro(routine.qname, statement)
         if operation in dialect.call_keyword:
             values = keywords(statement.operands)
-            kind = dialect.call_keyword[operation]
+            kind, key = dialect.call_keyword[operation]
             meta = {"instruction": operation, "invocation_kind": kind}
-            if "EP" in values and SYMBOL.match(values["EP"]):
-                self._edge("CALL", routine.qname, values["EP"], "unresolved", statement, meta)
-            elif "EPLOC" in values or "EP" in values:
+            target = values.get(key, "")
+            if target and SYMBOL.match(target):
+                self._edge("CALL", routine.qname, target, "unresolved", statement, meta)
+                address = values.get(dialect.load_address_keyword.get(operation, ""), "")
+                if address and SYMBOL.match(address):
+                    self._loaded[address] = target
+            elif target or any(k in values for k in dialect.dynamic_call_keywords):
                 self._edge(
                     "CALL",
                     routine.qname,
@@ -257,6 +291,11 @@ class FlowBuilder:
                     meta,
                 )
             ends = kind == "xctl"
+        elif operation == dialect.procedure_call:
+            self._procedure_call(routine, statement)
+            ends = False
+        elif operation == dialect.utm_call and operands:
+            ends = self._utm_call(routine, statement, operands, registers)
         elif operation in dialect.call_positional and operands:
             meta = {"instruction": operation, "invocation_kind": dialect.call_positional[operation]}
             first = operands[0].strip().upper()
@@ -275,6 +314,134 @@ class FlowBuilder:
                 {"statement": _statement_text(statement), "line": statement.start_line}
             )
         return ends
+
+    def _procedure_call(self, routine: Routine, statement: Statement) -> None:
+        """``@PASS NAME=`` (Prozedur derselben Datei), ``EXTNAME=`` (extern) oder ``ADDR=`` (Adressfeld)."""
+        values = keywords(statement.operands)
+        meta = {"instruction": statement.operation, "invocation_kind": "procedure_call"}
+        name, external, address = values.get("NAME"), values.get("EXTNAME"), values.get("ADDR")
+        if name and SYMBOL.match(name):
+            destination = self.routines.get(name)
+            if destination is not None:
+                destination.meta["subroutine"] = True
+                meta["target_qualified_name"] = destination.qname
+            self._edge(
+                "PERFORM",
+                routine.qname,
+                name,
+                "resolved" if destination else "unresolved",
+                statement,
+                meta,
+            )
+        elif external and SYMBOL.match(external):
+            self._edge("CALL", routine.qname, external, "unresolved", statement, meta)
+        elif address and address in self._loaded:
+            meta["via"] = "load_address"
+            meta["address_field"] = address
+            self._edge("CALL", routine.qname, self._loaded[address], "unresolved", statement, meta)
+        elif name or external or address:
+            target = (name or external or address or "").strip()
+            self._edge("CALL", routine.qname, target[:60], "dynamic", statement, meta)
+
+    # --- openUTM --------------------------------------------------------------------------------------------
+    def _utm_move(self, operands: list[str]) -> None:
+        if len(operands) < 2:
+            return
+        base = _FIELD_BASE.match(operands[0].strip().upper())
+        if base is None or base[1] not in TRACKED_FIELDS:
+            return
+        source = operands[1].strip()
+        literal = _CHARACTER_LITERAL.match(source.upper())
+        symbol = source.upper()
+        if literal:
+            self._utm[base[1]] = (literal[1].replace("''", "'").strip(), False)
+        elif base[1] == "KCOP" and operation_name(symbol):
+            self._utm[base[1]] = (symbol, False)  # Name aus KCOPA (``MVC KCOP,INIT``)
+        elif symbol in self._constants:
+            self._utm[base[1]] = (self._constants[symbol].strip(), False)
+        elif SYMBOL.match(symbol):
+            self._utm[base[1]] = (symbol, True)
+
+    def _utm_call(
+        self, routine: Routine, statement: Statement, operands: list[str], registers: dict
+    ) -> bool:
+        first = operands[0].strip().upper()
+        for number in (*_ARGUMENT_REGISTERS, 14):
+            registers.pop(number, None)
+        if first != KDCS_ENTRY:
+            meta = {"instruction": statement.operation, "invocation_kind": "utm_subroutine"}
+            if SYMBOL.match(first):
+                self._edge("CALL", routine.qname, first, "unresolved", statement, meta)
+            else:
+                meta["target_register"] = first
+                self._edge("CALL", routine.qname, first, "dynamic", statement, meta)
+            return False
+        op_value = self._utm.get("KCOP")
+        operation = operation_name(op_value[0]) if op_value and not op_value[1] else None
+        modifier_value = self._utm.get("KCOM")
+        modifier = (
+            modifier_value[0].upper() if modifier_value and not modifier_value[1] else None
+        ) or None
+        resources = []
+        for kind, field_name in resource_fields(operation, modifier):
+            value = self._utm.get(field_name)
+            if value and value[0]:
+                resources.append({"kind": kind, "name": value[0], "dynamic": value[1]})
+        meta = {
+            "instruction": statement.operation,
+            "invocation_kind": "utm_kdcs",
+            "utm_operation": operation,
+            "utm_modifier": modifier,
+            "operation_basis": "move_in_routine" if operation else "not_in_routine",
+            "utm_resources": resources or None,
+            "parameter_area": operands[1].strip().upper() if len(operands) > 1 else None,
+            "message_area": operands[2].strip().upper() if len(operands) > 2 else None,
+            "area_direction": area_direction(operation) if len(operands) > 2 else None,
+        }
+        if operation is None and self._utm_operations:
+            meta["operation_candidates"] = self._utm_operations
+        self._edge(
+            "CALL",
+            routine.qname,
+            KDCS_ENTRY,
+            "unresolved",
+            statement,
+            {k: v for k, v in meta.items() if v is not None},
+        )
+        for resource in resources:
+            if resource["kind"] == "TAC":
+                self._edge(
+                    "STARTS_TAC",
+                    routine.qname,
+                    resource["name"],
+                    "dynamic" if resource["dynamic"] else "unresolved",
+                    statement,
+                    {
+                        "instruction": statement.operation,
+                        "operation": operation,
+                        "modifier": modifier,
+                    },
+                )
+        return (
+            operation == "PEND"
+        )  # beendet den Verarbeitungsschritt; der Aufrufer trägt den Ausgang ein
+
+    def _operations_in_file(self) -> list[str]:
+        found: set[str] = set()
+        for routine in self.structure.routines:
+            for statement in routine.statements:
+                if statement.operation != "MVC":
+                    continue
+                operands = split_operands(statement.operands)
+                base = _FIELD_BASE.match(operands[0].strip().upper()) if operands else None
+                if len(operands) < 2 or base is None or base[1] != "KCOP":
+                    continue
+                source = operands[1].strip().upper()
+                literal = _CHARACTER_LITERAL.match(source)
+                name = operation_name(literal[1] if literal else source)
+                if name:
+                    found.add(name)
+        return sorted(found)
 
     def _exec(self, routine: Routine, statement: Statement) -> bool:
         match = _CICS_PROGRAM.search(statement.text)
@@ -298,10 +465,17 @@ class FlowBuilder:
     # --- Register -------------------------------------------------------------------------------------------
     def _register(self, text: str) -> int | None:
         token = text.strip().upper()
+        conventional = _CONVENTIONAL_REGISTER.match(token)
         if token.isdigit():
             value = int(token)
+        elif token in self.structure.registers:
+            value = self.structure.registers[token]
+        elif conventional:
+            value = int(
+                conventional[1]
+            )  # R0–R15 aus einem Makro (YREGS, ZSTRT), nicht in der Datei
         else:
-            value = self.structure.registers.get(token)
+            value = None
         return value if value is not None and 0 <= value <= 15 else None
 
     def _track(self, registers: dict, operation: str, operands: list[str]) -> None:
@@ -344,7 +518,7 @@ class FlowBuilder:
 
     def _macro(self, source: str, statement: Statement) -> None:
         name = statement.operation
-        if self.dialect.system_macro_category(name) == "hlasm_toolkit":
+        if self.dialect.system_macro_category(name) in self.dialect.quiet_categories:
             return
         key = (source, name)
         existing = self._macro_edges.get(key)
@@ -373,7 +547,7 @@ class FlowBuilder:
             ordered = sorted(routines, key=lambda r: r.start_line)
             for routine, following in zip(ordered, ordered[1:]):
                 if not routine.meta.get("ends"):
-                    routine.meta["falls_through"] = {"paragraph": following.name, "certain": True}
+                    routine.meta["falls_through"] = {"paragraph": following.qname, "certain": True}
         for routine in self.structure.routines:
             routine.meta.pop("ends", None)
 

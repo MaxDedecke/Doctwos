@@ -18,45 +18,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from utm.kdcs_ops import (
+    AREA_READ,
+    AREA_WRITTEN,
+    KDCS_ENTRY,
+    TRACKED_FIELDS,
+    operation_name,
+    resource_fields,
+)
+
 from .lexer import Token
 from .model import CobolProgram, ExecBlock, ExecResource, ParsedEdge
 from .names import canonical_identifier
 
 DIALECT = "UTM"
-KDCS_ENTRY = "KDCS"
-
-# KCOPC: symbolische Namen der Operationen; SIGN heißt dort SGN.
-OPERATIONS = frozenset(
-    {
-        "APRO",
-        "CTRL",
-        "DADM",
-        "DGET",
-        "DPUT",
-        "FGET",
-        "FPUT",
-        "GTDA",
-        "INFO",
-        "INIT",
-        "LPUT",
-        "MCOM",
-        "MGET",
-        "MPUT",
-        "PADM",
-        "PEND",
-        "PGWT",
-        "PTDA",
-        "QCRE",
-        "QREL",
-        "RSET",
-        "SGET",
-        "SIGN",
-        "SPUT",
-        "SREL",
-        "UNLK",
-    }
-)
-_OPERATION_ALIASES = {"SGN": "SIGN"}
 
 # Mitgelieferte COBOL-Copy-Elemente (SYSLIB.UTM.<version>.COB bzw. copy-cobol85).
 SYSTEM_COPY_ELEMENTS = frozenset(
@@ -78,7 +53,6 @@ SYSTEM_COPY_ELEMENTS = frozenset(
     }
 )
 
-_TRACKED_FIELDS = frozenset({"KCOP", "KCOM", "KCRN", "KCMF"})
 _FIGURATIVE_BLANK = frozenset(
     {"SPACE", "SPACES", "ZERO", "ZEROS", "ZEROES", "LOW-VALUE", "LOW-VALUES"}
 )
@@ -116,14 +90,6 @@ _STOP_WORDS = frozenset(
     }
 )
 _USING_SKIP = frozenset({"BY", "REFERENCE", "CONTENT", "VALUE", "ADDRESS", "OF"})
-
-# PEND-Varianten, bei denen KCRN den Folge-TAC nennt.
-_PEND_WITH_FOLLOW_UP = frozenset({"PR", "PA", "PS", "SP", "FC", "KP", "RE"})
-# Speicherbereich nach Modifikation von SGET/SPUT/SREL.
-_STORAGE_KIND = {"GB": "GSSB", "US": "ULS", "LB": "LSSB"}
-# Richtung des Datenbereichs (zweiter USING-Operand): openUTM liest ihn oder schreibt hinein.
-_AREA_READ = frozenset({"MPUT", "FPUT", "DPUT", "PTDA", "SPUT", "LPUT", "MCOM", "PADM", "DADM"})
-_AREA_WRITTEN = frozenset({"MGET", "FGET", "DGET", "GTDA", "SGET", "INFO", "INIT"})
 
 
 @dataclass(frozen=True)
@@ -262,7 +228,7 @@ def _call(program, token, operands, values, operations_set):
     # Der erste Operand ist der Parameterbereich (KCPAC), der zweite der Nachrichten- oder Datenbereich.
     if operation and len(operands) > 1:
         edge_type = (
-            "READS" if operation in _AREA_READ else "WRITES" if operation in _AREA_WRITTEN else None
+            "READS" if operation in AREA_READ else "WRITES" if operation in AREA_WRITTEN else None
         )
         if edge_type:
             edges.append(
@@ -287,27 +253,10 @@ def _call(program, token, operands, values, operations_set):
 
 def _resources(operation: str | None, modifier: str | None, values: dict[str, _Value]):
     resources: list[ExecResource] = []
-
-    def add(kind: str, value: _Value | None) -> None:
-        if value is None or not value.text:
-            return
-        resources.append(ExecResource(kind=kind, name=value.text, dynamic=value.dynamic))
-
-    if operation in {"MGET", "MPUT", "FPUT", "DPUT", "FGET"}:
-        add("FORMAT", values.get("KCMF"))
-    kcrn = values.get("KCRN")
-    if operation == "PEND" and modifier in _PEND_WITH_FOLLOW_UP:
-        add("TAC", kcrn)
-    elif operation in {"FPUT", "DPUT", "MCOM"}:
-        add("DESTINATION", kcrn)  # LTERM, asynchroner TAC, Queue oder Vorgangs-ID
-    elif operation == "APRO":
-        add("LTAC", kcrn)
-    elif operation in {"GTDA", "PTDA"}:
-        add("TLS", kcrn)
-    elif operation in {"SGET", "SPUT", "SREL"} and modifier in _STORAGE_KIND:
-        add(_STORAGE_KIND[modifier], kcrn)
-    elif operation in {"DGET", "QCRE", "QREL"}:
-        add("QUEUE", kcrn)
+    for kind, field_name in resource_fields(operation, modifier):
+        value = values.get(field_name)
+        if value is not None and value.text:
+            resources.append(ExecResource(kind=kind, name=value.text, dynamic=value.dynamic))
     return resources
 
 
@@ -338,17 +287,14 @@ def _move(tokens: list[Token], index: int) -> tuple[_Value | None, list[str]]:
         word = canonical_identifier(token.value)
         if word in _STOP_WORDS:
             break
-        if word in _TRACKED_FIELDS:
+        if word in TRACKED_FIELDS:
             targets.append(word)
     return value, targets
 
 
 def _operation(value: _Value) -> str | None:
     """Operation aus einem KCOPC-Namen (``MOVE MGET TO KCOP``) oder einem Literal (``MOVE "MGET" TO KCOP``)."""
-    if not value.text:
-        return None
-    name = _OPERATION_ALIASES.get(value.text.upper(), value.text.upper())
-    return name if name in OPERATIONS else None
+    return operation_name(value.text)
 
 
 def _using(tokens: list[Token], index: int) -> list[str]:

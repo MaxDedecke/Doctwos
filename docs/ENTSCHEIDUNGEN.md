@@ -1203,7 +1203,10 @@ Bestand vorliegt, soll gebaut sein, was ohne ihn geht. Das ist die eigene Entsch
    verfasst.
 5. **Kennwörter aus der Generierung (`USER …,PASS=`) landen nicht in Metadaten.** Im Quelltext und in den Chunks
    bleiben sie, wie jeder andere Dateiinhalt.
+6. **BS2000-Assembler ist ein Dialekt nach E-22** (Nachtrag 16.12.2026): eine zweite Tabelle mit den BS2000-, openUTM-
+   und ASSEMBH-Strukturmakros, gewählt am Inhalt, solange das Buildprofil keinen Dialekt kennt. Die Bedeutung der
+   KDCS-Felder steht einmal (`parser/utm/kdcs_ops.py`) und gilt für COBOL und Assembler.
 
-**Folgen:** Alles ist aus Herstellerdoku gebaut und an keinem echten Bestand geprüft (O-414). SESAM/SQL, UDS,
-FHS-/IFG-Formate und BS2000-Assembler (O-396) sind nicht enthalten. Details: `docs/PARSER.md`, Abschnitt 7.
+**Folgen:** Alles ist aus Herstellerdoku gebaut und an keinem echten Bestand geprüft (O-414). SESAM/SQL, UDS und
+FHS-/IFG-Formate sind nicht enthalten. Details: `docs/PARSER.md`, Abschnitt 7.
 

@@ -15,6 +15,7 @@ from sqlalchemy import case, or_
 from sqlalchemy.orm import Session, aliased
 
 from codena_models.database import CodeEdge, CodeEntity
+from codena_models.language_profile import profile_of
 
 
 CALL_FLOW_MAX_HOPS = 5
@@ -181,6 +182,36 @@ def cobol_entry_paragraph(db: Session, program: CodeEntity) -> CodeEntity | None
     )
 
 
+def callable_entry_routine(db: Session, unit: CodeEntity) -> CodeEntity | None:
+    """Erste Routine eines aufrufbaren Containers einer anderen Sprache (Assembler-Abschnitt → Eingangsroutine).
+
+    Wie bei COBOL hängen die Kanten an den Routinen; welche Typen Container, aufrufbar und Routine sind, sagt das
+    Sprachprofil."""
+    profile = profile_of(unit.type)
+    if (
+        profile is None
+        or unit.type not in profile.containers
+        or unit.type not in profile.callables
+        or unit.start_line is None
+        or unit.end_line is None
+    ):
+        return None
+    return (
+        db.query(CodeEntity)
+        .filter(
+            CodeEntity.project_id == unit.project_id,
+            CodeEntity.source_id == unit.source_id,
+            CodeEntity.variant_key == unit.variant_key,
+            CodeEntity.file_path == unit.file_path,
+            CodeEntity.start_line >= unit.start_line,
+            CodeEntity.end_line <= unit.end_line,
+            CodeEntity.type.in_(profile.routines),
+        )
+        .order_by(CodeEntity.start_line, CodeEntity.id)
+        .first()
+    )
+
+
 def trace_call_flow(
     db: Session,
     *,
@@ -243,6 +274,11 @@ def trace_call_flow(
             }
         root = entry
         entry_resolution = "first_cobol_paragraph"
+    elif direction in {"outgoing", "both"}:
+        entry = callable_entry_routine(db, root)
+        if entry is not None:
+            root = entry
+            entry_resolution = "first_routine"
     if direction in {"outgoing", "both"} and root.type in {"class", "interface", "enum", "record"}:
         methods = (
             db.query(CodeEntity)

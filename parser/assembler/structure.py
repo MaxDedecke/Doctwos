@@ -201,6 +201,24 @@ def build_structure(
             continue
 
         # Befehl oder Makroaufruf
+        labeled = bool(label and SYMBOL.match(label))
+        opens_section = labeled and (
+            operation in dialect.section_macros
+            or (
+                operation == dialect.procedure_macro
+                and _procedure_type(statement) in dialect.procedure_entry_types
+                and (current is None or current.name == "PRIVATE")
+            )
+        )
+        if opens_section:
+            current = unit("asm_section", label, statement)
+            current.meta.setdefault("directive", operation)
+        elif (
+            labeled
+            and operation == dialect.procedure_macro
+            and _procedure_type(statement) in dialect.procedure_entry_types
+        ):
+            result.entries.add(label)
         if current is None:
             current = unit("asm_section", "PRIVATE", statement)
         current.end_line = max(current.end_line, statement.end_line)
@@ -210,9 +228,13 @@ def build_structure(
             result.unit_statements.append((current, statement))
             continue
         routine = current_routine.get(current.qname)
-        if label and SYMBOL.match(label) and f"{current.qname}.{label}" not in seen:
+        if labeled and f"{current.qname}.{label}" not in seen:
             routine = _new_routine(result, current, label, statement, seen)
             current_routine[current.qname] = routine
+            if opens_section:
+                routine.meta["section_entry"] = True
+            if operation == dialect.procedure_macro and _procedure_type(statement):
+                routine.meta["procedure_type"] = _procedure_type(statement)
         elif routine is None:
             routine = _new_routine(result, current, current.name, statement, seen)
             routine.meta["section_entry"] = True
@@ -237,6 +259,11 @@ def _is_macro_call(operation: str, dialect: Dialect) -> bool:
         or operation in dialect.conditional_assembly
         or dialect.is_instruction(operation)
     )
+
+
+def _procedure_type(statement: Statement) -> str:
+    """``TYP=`` eines Prozedurbeginns (``@ENTR TYP=E``); leer, wenn nicht angegeben."""
+    return _keywords(statement.operands).get("TYP", "")
 
 
 def _new_routine(
@@ -321,8 +348,9 @@ def _add_field(
     else:
         meta["macro"] = statement.operation
         keywords = _keywords(operands)
-        if "DDNAME" in keywords:
-            meta["ddname"] = keywords["DDNAME"]
+        link = next((keywords[k] for k in dialect.dataset_keywords if k in keywords), None)
+        if link:
+            meta["ddname"] = link
     if unit is not None and unit.kind == "asm_dsect":
         _place_offset(unit, statement, meta)
     meta.pop("_align", None)

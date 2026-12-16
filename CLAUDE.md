@@ -169,7 +169,8 @@ Regeln dafür:
 - **Expliziter Auftrag 16.12.2026 (BS2000 vorab):** Für einen BS2000-Betrieb, der Wissen über seinen Bestand
   zurückgewinnen will, vorab bauen, was ohne Kundenbestand geht: openUTM-KDCS-Aufrufe im COBOL-Parser, KDCDEF-Generierung
   (TAC → Programm), SDF-/ISP-Prozeduren als Job-Steuerung (E-28, `docs/PARSER.md`, Abschnitt 7). Prüfung am echten
-  Bestand bleibt offen (O-414).
+  Bestand bleibt offen (O-414). Nachtrag 16.12.: BS2000-Assembler (ASSEMBH) als Dialekt `bs2000` mit openUTM
+  (`ZCALL KDCS`), `BIND` und Strukturierter Programmierung (`docs/PARSER.md`, Abschnitt 7.5).
 
 - **Branch:** `develop`. `main` bleibt stabilen Releases vorbehalten.
 - **Lange Läufe** (Klonen, Parsen, Einbetten) gehören in Celery-Tasks im

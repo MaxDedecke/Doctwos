@@ -1,4 +1,5 @@
-"""BS2000 ohne Kundenbestand: openUTM-KDCS-Aufrufe, KDCDEF-Generierung und SDF-/ISP-Prozeduren (E-28).
+"""BS2000 ohne Kundenbestand: openUTM-KDCS-Aufrufe, KDCDEF-Generierung, SDF-/ISP-Prozeduren (E-28) und der
+Assembler-Dialekt ``bs2000`` (ASSEMBH mit BS2000-, openUTM- und Strukturmakros).
 
 Die Fixtures unter ``fixtures/bs2000`` sind selbst verfasst; Handbuchbeispiele bleiben wegen des Urheberrechts draußen.
 """
@@ -8,12 +9,13 @@ from types import SimpleNamespace
 
 import pytest
 
+from assembler.parse import parse_assembler_file
 from cobol.parse import parse_program
 from core.dataset_assignment import derive_assignments
 from core.external_targets import classify_external
 from core.language_detection import detect_language
 from core.registry import STRUCTURE_PARSERS
-from codena_models.language_profile import name_target_types, profile_of
+from codena_models.language_profile import name_target_types, profile_named, profile_of
 from jcl.parse import parse_jcl_file
 from utm.kdcdef import parse_kdcdef_file
 
@@ -291,3 +293,133 @@ def test_git_sync_reads_members_whose_name_looks_like_an_extension(tmp_path):
         "E.KTOISP": "jcl",
         "liesmich.md": "text",
     }
+
+
+# --- Assembler (ASSEMBH) ------------------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def ktolst():
+    return parse_assembler_file(_fixture("KTOLST.asm"), "bs2000/KTOLST.asm")
+
+
+@pytest.fixture(scope="module")
+def ktodrk():
+    return parse_assembler_file(_fixture("KTODRK.asm"), "bs2000/KTODRK.asm")
+
+
+def _edges(result, edge_type):
+    return [e for e in result.edges if e.type == edge_type]
+
+
+def test_bs2000_dialect_is_recognised_from_the_macros(ktolst, ktodrk):
+    assert {e.meta["dialect"] for e in ktolst.entities + ktodrk.entities} == {"bs2000"}
+    hlasm = parse_assembler_file(
+        (Path(__file__).parent / "assembler_corpus" / "fixtures" / "PAYCALC.asm").read_text(),
+        "PAYCALC.asm",
+    )
+    assert {e.meta["dialect"] for e in hlasm.entities} == {"hlasm"}
+
+
+def test_zstrt_opens_the_program_unit_named_in_the_kdcdef(ktolst):
+    sections = [e for e in ktolst.entities if e.type == "asm_section"]
+    assert [(s.name, s.meta["directive"]) for s in sections] == [("KTOLST", "ZSTRT")]
+    entry = next(e for e in ktolst.entities if e.type == "asm_routine" and e.name == "KTOLST")
+    assert entry.meta["section_entry"] is True
+
+
+def test_zcall_kdcs_carries_operation_format_and_message_area(ktolst):
+    calls = {e.src_start_line: e.meta for e in _edges(ktolst, "CALL") if e.dst_name == "KDCS"}
+    assert {line: (m["utm_operation"], m.get("utm_modifier")) for line, m in calls.items()} == {
+        11: ("MGET", None),
+        23: ("MPUT", "NE"),
+        27: ("PEND", "PR"),
+        31: ("PEND", "ER"),
+    }
+    assert calls[11]["utm_resources"] == [{"kind": "FORMAT", "name": "KTOLSTF", "dynamic": False}]
+    assert (calls[11]["message_area"], calls[11]["area_direction"]) == ("NB", "written")
+    assert (calls[23]["message_area"], calls[23]["area_direction"]) == ("NB", "read")
+
+
+def test_pend_pr_names_the_follow_up_tac_and_ends_the_routine(ktolst):
+    starts = _edges(ktolst, "STARTS_TAC")
+    assert [(e.src_name.split(".")[-1], e.dst_name, e.resolution) for e in starts] == [
+        ("SENDEN", "KTOANZ", "unresolved")
+    ]
+    senden = next(e for e in ktolst.entities if e.name == "SENDEN")
+    assert [x["line"] for x in senden.meta["exits"]] == [27]
+    assert "falls_through" not in senden.meta
+    assert name_target_types("STARTS_TAC", "assembler") == {"utm_tac"}
+
+
+def test_bind_and_pass_address_reach_the_loaded_program(ktolst):
+    calls = [
+        (e.dst_name, e.meta["invocation_kind"], e.meta.get("via"))
+        for e in _edges(ktolst, "CALL")
+        if e.dst_name != "KDCS"
+    ]
+    assert calls == [
+        ("KTOPRF", "bind", None),
+        ("KTOPRF", "procedure_call", "load_address"),
+        ("KTOFMT", "branch_and_link", "address_constant"),
+    ]
+
+
+def test_fcb_link_name_is_the_file_link(ktolst):
+    liste = next(e for e in ktolst.entities if e.type == "asm_field" and e.name == "LISTE")
+    assert (liste.meta["macro"], liste.meta["ddname"]) == ("FCB", "KTOLIST")
+
+
+def test_structured_procedures_calls_and_returns(ktodrk):
+    sections = [e for e in ktodrk.entities if e.type == "asm_section"]
+    assert [(s.name, s.meta["directive"]) for s in sections] == [("KTODRK", "@ENTR")]
+    routines = {e.name: e for e in ktodrk.entities if e.type in ("asm_routine", "asm_entry")}
+    assert routines["KTODRK"].meta["procedure_type"] == "M"
+    assert routines["KOPF"].type == "asm_routine"
+    assert routines["KOPF"].meta["subroutine"] is True
+    assert [x["statement"] for x in routines["KTODRK"].meta["exits"]] == ["TERM"]
+    assert [x["statement"] for x in routines["KOPF"].meta["exits"]] == ["@EXIT"]
+    performs = [(e.dst_name, e.resolution) for e in _edges(ktodrk, "PERFORM")]
+    assert performs == [("KOPF", "resolved")]
+    calls = [(e.dst_name, e.meta["invocation_kind"]) for e in _edges(ktodrk, "CALL")]
+    assert calls == [("KTOFMT", "procedure_call")]
+    macros = {e.dst_name for e in _edges(ktodrk, "USES_MACRO")}
+    assert macros == {"GPARMOD", "WROUT", "TERM"}  # Blocksteuerung (@IF, @THEN ...) ohne Kante
+
+
+def test_external_procedure_type_is_an_entry_point():
+    source = (
+        "KTOSRV   START\n"
+        "         @ENTR TYP=I\n"
+        "         @EXIT\n"
+        "         @END\n"
+        "KTOSRV2  @ENTR TYP=E\n"
+        "         @EXIT\n"
+        "         @END\n"
+        "         END\n"
+    )
+    result = parse_assembler_file(source, "KTOSRV.asm")
+    assert [e.name for e in result.entities if e.type == "asm_entry"] == ["KTOSRV2"]
+    assert "asm_entry" in profile_named("assembler").callables
+
+
+@pytest.mark.parametrize(
+    ("edge_type", "name", "category"),
+    [
+        ("USES_MACRO", "WROUT", "bs2000"),
+        ("USES_MACRO", "FCB", "bs2000_dms"),
+        ("USES_MACRO", "ZCALL", "openutm"),
+        ("USES_MACRO", "KCPAA", "openutm"),
+        ("USES_MACRO", "IT0VSA", "crte"),
+        ("CALL", "KDCS", "openutm"),
+        ("CALL", "IT0INITS", "crte"),
+        ("CALL", "IEDTCMD", "edt"),
+    ],
+)
+def test_bs2000_system_macros_and_routines_are_external(edge_type, name, category):
+    assert classify_external(edge_type, name, "assembler", dialect="bs2000")["category"] == category
+    assert classify_external("USES_MACRO", "WROUT", "assembler", dialect="hlasm") is None
+
+
+def test_assembler_member_without_suffix_is_recognised_by_zstrt():
+    assert detect_language("KTOLST", None, _fixture("KTOLST.asm")) == "assembler"

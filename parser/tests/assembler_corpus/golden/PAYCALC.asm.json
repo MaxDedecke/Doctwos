@@ -61,7 +61,7 @@
         "section": "PAYCALC",
         "section_entry": true,
         "falls_through": {
-          "paragraph": "LOOP",
+          "paragraph": "PAYCALC.asm::PAYCALC.LOOP",
           "certain": true
         }
       }

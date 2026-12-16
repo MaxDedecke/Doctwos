@@ -140,7 +140,7 @@ def sniff_cobol_family(content: str | bytes | None) -> str | None:
 
 
 _ASSEMBLER_SECTION = re.compile(
-    r"(?im)^(?:[A-Z@#$][A-Z0-9@#$_]{0,62})?[ \t]+(?:CSECT|RSECT|DSECT|START|MACRO)(?:[ \t]|$)"
+    r"(?im)^(?:[A-Z@#$][A-Z0-9@#$_]{0,62})?[ \t]+(?:CSECT|RSECT|DSECT|START|MACRO|ZSTRT|@ENTR)(?:[ \t]|$)"
 )
 _ASSEMBLER_INSTRUCTION = re.compile(
     r"(?im)^(?:[A-Z@#$][A-Z0-9@#$_]{0,62})?[ \t]+(?:STM|LM|BALR|BASR|BR|USING|DS|DC|EQU|MVC|LA|L|ST)[ \t]+\S"

@@ -16,6 +16,8 @@ _CALL_PREFIXES = (
     ("CEE", "language_environment"),
     ("IGZ", "language_environment"),
     ("ILBO", "language_environment"),
+    ("IT0", "crte"),  # BS2000-Laufzeitsystem und ILCS (IT0INITS, IT0ININ)
+    ("IEDT", "edt"),  # EDT-Unterprogrammschnittstelle (IEDTCMD, IEDTGET)
 )
 _CALL_NAMES = {
     **dict.fromkeys(("CBLTDLI", "AIBTDLI", "PLITDLI", "ASMTDLI", "DFSRRC00"), "ims"),

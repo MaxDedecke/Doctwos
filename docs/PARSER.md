@@ -733,7 +733,8 @@ die angehobene Java-Parserversion invalidiert dabei die bisherigen Analyse-Finge
 ## 4. Assembler: Sprachfamilie mit Dialekten
 
 Auftrag vom 09.12.2026; Entscheidung E-22. Assembler ist **eine** Sprache (`assembler`) mit Dialekten als Daten.
-Stand: IBM HLASM, Stufe 1 (Bestand und Verknüpfung) und Stufe 2 (Kontrollfluss).
+Stand: IBM HLASM, Stufe 1 (Bestand und Verknüpfung) und Stufe 2 (Kontrollfluss); BS2000-Assembler (ASSEMBH) als
+zweiter Dialekt, vorab aus Herstellerdoku (Abschnitt 7.5).
 
 ### 4.1 Aufbau (`parser/assembler/`)
 
@@ -782,8 +783,8 @@ Auflöser die aufrufbaren Typen aller Sprachen nehmen. Gleichnamige Ziele in zwe
   verschieben sich die Zeilennummern).
 - **Befehlstabelle:** allgemeine z/Architecture-Befehle aus Anwendungsprogrammen. Ein fehlender Befehl wird als
   Makroaufruf gelesen und bleibt eine unaufgelöste `USES_MACRO`-Kante; er wird nicht erfunden.
-- **Weitere Dialekte:** BS2000-Assembler (eigene Systemmakros) und z/VSE kommen als weitere Tabelle, sobald ein
-  Kundenbestand vorliegt; freies Format (x86/ARM) bräuchte einen zweiten Zeilenleser.
+- **Weitere Dialekte:** z/VSE kommt als weitere Tabelle, sobald ein Kundenbestand vorliegt; freies Format (x86/ARM)
+  bräuchte einen zweiten Zeilenleser. BS2000: Abschnitt 7.5.
 - **Optional:** Assembler-Listings oder SYSADATA aus dem Kunden-Build als Beleg, analog zu den Maven/CI-Belegen.
 
 Abnahme: `parser/tests/test_assembler_parse.py` (Golden-Dateien unter `parser/tests/assembler_corpus/`, neu erzeugt
@@ -927,10 +928,43 @@ und die JCL-Endungen) werden deshalb auch am Inhalt erkannt, ohne Endung oder mi
 Formaten, die nie Quelltext sind (`_NO_SNIFF_SUFFIXES` in `parser/connectors/git.py`). Sonst hilft die Zuordnung
 `language_paths` je Verzeichnis.
 
-### 7.5 Offen (O-414)
+### 7.5 BS2000-Assembler (Dialekt `bs2000`, `parser/assembler/dialects.py`)
+
+ASSEMBH liest dasselbe Spaltenformat und dieselben Befehle wie HLASM; anders sind die Makros. Der Dialekt ist eine
+zweite Tabelle, die Engine bleibt gleich. Ohne Vorgabe wählt `detect_dialect` ihn an den Makroaufrufen der Datei
+(`ZSTRT`, `@ENTR`, `TERM`, `WROUT`, `FCB`, `BIND` … gegen `DCB`, `GETMAIN`, `LINK` … für HLASM); bei Gleichstand
+bleibt es HLASM. Die Wahl steht in `meta.dialect`.
+
+| Konstrukt | Ergebnis |
+|---|---|
+| `NAME ZSTRT …` (openUTM-Teilprogramm) | `asm_section NAME`: das Teilprogramm aus `PROGRAM`/`TAC` der KDCDEF |
+| `NAME @ENTR TYP=M/E/B` (Strukturierte Programmierung) | Abschnitt, wenn noch keiner offen ist, sonst `asm_entry`; `TYP=I/L` bleibt Routine (`meta.procedure_type`) |
+| `@PASS NAME=P` / `EXTNAME=P` / `ADDR=F` | `PERFORM` auf die Prozedur der Datei / `CALL P` / `CALL` auf das Programm, dessen Adresse `BIND …,SYMBLAD=F` dort ablegt (`via: load_address`) |
+| `BIND SYMBOL=P` | `CALL P`, Art `bind` (dynamisches Laden; trifft COBOL, Assembler und jede Sprache mit `callables`) |
+| `ZCALL KDCS,KCPAA[,NB]` | `CALL KDCS` (`external`, openUTM) mit `utm_operation`, `utm_modifier`, `utm_resources`, `message_area`, `area_direction`; Werte aus `MVC KCOP/KCOM/KCRN/KCMF,…` davor in derselben Routine (Literal, KCOPA-Name oder `DC`-Konstante der Datei) |
+| `PEND PR/PA/SP/FC/KP/RE` mit KCRN | zusätzlich `STARTS_TAC` → `utm_tac` (Sprachprofil Assembler), `PEND` beendet die Routine |
+| `ZCALL UPROG,…` | `CALL UPROG` |
+| `TERM`, `ZEND`, `@EXIT`, `RETRN`, `LGOFF`, `EXIT` | Rücksprung (`meta.exits`) |
+| `NAME FCB …,LINK=L` | Feld mit `ddname: L` (Gegenstück zu `ADD-FILE-LINK` der Prozedur) |
+| `R0`…`R15` ohne `EQU` | Register 0–15, wie sie Makros (`ZSTRT`, Registermakros) definieren |
+
+Systemziele (`external`): Executive Macros `bs2000`, DMS-Makros `bs2000_dms`, `ZSTRT`/`ZCALL`/`ZEND`/`KC…A`
+`openutm`, `IT0…` `crte`, `IEDT…` `edt`. Die Makros der Strukturierten Programmierung (`@IF`, `@THEN`, `@BEND` …)
+bekommen wie das HLASM-Toolkit keine Kante; `CALL` lädt im BS2000 Overlay-Segmente und ist kein Programmaufruf.
+Die Bedeutung der KDCS-Felder teilt sich der Dialekt mit COBOL (`parser/utm/kdcs_ops.py`). Die Ablauf-View beginnt
+bei einem Assembler-Abschnitt (wie bei einem COBOL-Programm) mit dessen erster Routine
+(`services/call_flow.py::callable_entry_routine`, Sprachprofil) und benennt `ZCALL KDCS` wie den COBOL-Block
+(`UTM PEND PR KTOANZ`).
+
+Geprobt mit den öffentlichen Herstellerbeispielen (CRTE-Handbuch: `CALLINTF` → `ILCSINTF` → `BIND` C/COBOL; EDT
+Beispiel 5; KDCS für Assembler: `INIT`-Aufruf), außerhalb des Repos. Datenzugriffe (O-395) und die Dateizuordnung
+über `FCB LINK=` fehlen wie bei HLASM.
+
+### 7.6 Offen (O-414)
 
 Am ersten echten Bestand zu prüfen: COBOL2000-Eigenheiten über COBOL 85 hinaus, die Schreibweise der KDCDEF beim
 Kunden, SDF-P-Prozeduren mit Ablaufsteuerung, Format-Adressierungshilfen (FHS/IFG) als Gegenstück zu BMS,
 EBCDIC-Codetabellen EDF03IRV/EDF041 bei ungewandelten Exporten. Ob `ASSIGN TO "literal"` im Kundenbestand ein
-Linkname oder ein Dateiname ist, entscheidet, ob die Dateizuordnung greift. Datenbankzugriffe auf SESAM/SQL und UDS
-gehören zu O-144.
+Linkname oder ein Dateiname ist, entscheidet, ob die Dateizuordnung greift. Beim Assembler: Makrobibliotheken des
+Kunden (eigene Makros statt `ZSTRT`/`@ENTR`), die Dialekterkennung an echten Modulen und ob Programme `BIND` oder
+V-Konstanten nutzen. Datenbankzugriffe auf SESAM/SQL und UDS gehören zu O-144.

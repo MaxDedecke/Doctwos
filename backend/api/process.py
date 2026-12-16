@@ -20,7 +20,7 @@ from core.auth_dependency import get_current_user
 from core.db_setup import get_db
 from codena_models.database import CodeEdge, CodeEntity, KnowledgeSource, User
 from codena_models.language_profile import JAVA, REALIZATION_EDGES, role_of
-from services.call_flow import TEST_PATH_PATTERN, cobol_entry_paragraph
+from services.call_flow import TEST_PATH_PATTERN, callable_entry_routine, cobol_entry_paragraph
 from services.provenance import build_provenance
 from services.job_schedule import schedule_evidence
 from services.shared_data import shared_data
@@ -479,6 +479,18 @@ def _node_label(entity: CodeEntity) -> str:
     return " ".join(word for word in words if word) or entity.name
 
 
+def _unresolved_label(edge: CodeEdge | None) -> str:
+    """Ein openUTM-Aufruf ohne eigenen Block (Assembler ``ZCALL KDCS``) heißt wie der Block in COBOL."""
+    if edge is None:
+        return "unresolved target"
+    meta = edge.meta_json or {}
+    if meta.get("utm_operation"):
+        resources = [r.get("name") for r in meta.get("utm_resources") or [] if isinstance(r, dict)]
+        words = ["UTM", meta["utm_operation"], meta.get("utm_modifier")]
+        return " ".join(w for w in [*words, *resources[:_MAX_LABEL_RESOURCES]] if w)
+    return edge.dst_name
+
+
 def _certainty(edge: CodeEdge, source: CodeEntity) -> str:
     if edge.resolution == "dynamic":
         return "possible"
@@ -827,7 +839,7 @@ def _projection(
             ProcessNode(
                 id=transition.target,
                 kind=transition.kind,
-                label=edge.dst_name if edge else "unresolved target",
+                label=_unresolved_label(edge),
                 language=next(node.language for node in nodes if node.id == transition.source),
                 locator=transition.locator,
             )
@@ -911,6 +923,8 @@ def focus_process(
     _assert_entity_visible(root, user, db, project_id)
     if direction == "outgoing" and root.type in {"program", "cobol_program"}:
         root = cobol_entry_paragraph(db, root) or root
+    elif direction == "outgoing":
+        root = callable_entry_routine(db, root) or root
     projection = _projection(
         db, root, direction, hops, node_limit, edge_limit, _requested_kinds(kinds)
     )
