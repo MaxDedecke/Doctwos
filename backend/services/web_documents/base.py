@@ -108,6 +108,10 @@ class FetchContext:
     auth: tuple[str, str] | None
     headers: dict
 
+    def absolute(self, href: str) -> str:
+        """Verweis einer Antwort als volle Adresse (``/pfad`` gilt ab dem Server, nicht ab ``base_url``)."""
+        return str(httpx.URL(f"{self.base_url}/").join(href))
+
     def get_json(self, path: str, params: dict | None = None) -> dict:
         response = self.client.get(
             f"{self.base_url}{path}", auth=self.auth, headers=self.headers, params=params

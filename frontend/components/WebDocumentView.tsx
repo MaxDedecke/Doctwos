@@ -15,9 +15,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 const TRANSLATED_FACTS = new Set([
   'type', 'status', 'priority', 'resolution', 'assignee', 'reporter', 'labels', 'components', 'fix_versions', 'affects_versions',
   'due', 'created', 'updated', 'space', 'version', 'modified_by', 'author', 'milestone', 'closed',
-  'project', 'section', 'tags', 'start', 'approval',
+  'project', 'section', 'tags', 'start', 'approval', 'responsible', 'category', 'progress',
 ]);
-const TRANSLATED_RELATIONS = new Set(['parent', 'subtask', 'linked', 'blocked_by', 'blocks']);
+const TRANSLATED_RELATIONS = new Set([
+  'parent', 'subtask', 'linked', 'blocked_by', 'blocks', 'duplicates', 'duplicated', 'precedes', 'follows', 'includes', 'partof', 'requires', 'required',
+]);
 
 interface Props {
   document: WebDocumentData;

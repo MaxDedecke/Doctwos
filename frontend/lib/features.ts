@@ -3,6 +3,7 @@ export interface FeaturesConfig {
     confluence: boolean;
     jira: boolean;
     asana: boolean;
+    openproject: boolean;
     local: boolean;
     folderwatch: boolean;
     webdav: boolean;
@@ -41,6 +42,7 @@ export const DEFAULT_FEATURES: FeaturesConfig = {
     confluence: false,
     jira: false,
     asana: false,
+    openproject: false,
     local: true,
     folderwatch: true,
     webdav: false,

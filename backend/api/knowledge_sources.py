@@ -271,6 +271,7 @@ def sync_knowledge_source(
         "jira",
         "gitlabissues",
         "asana",
+        "openproject",
         "folderwatch",
         "webdav",
         "git",

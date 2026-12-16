@@ -12,6 +12,7 @@ const apiMocks = vi.hoisted(() => ({
   testConnector: vi.fn(),
   listConfluenceSpaces: vi.fn(),
   listAsanaProjects: vi.fn(),
+  listOpenProjectProjects: vi.fn(),
 }));
 
 vi.mock('@/app/services/api', () => ({ API_URL: 'http://api.test', api: apiMocks }));
@@ -481,6 +482,28 @@ describe('GitLab Issues payload', () => {
       fireEvent.click(screen.getByText('settings.sourcesSetup.connect'));
       await waitFor(() => expect(apiMocks.createKnowledgeSource).toHaveBeenCalledWith(expect.objectContaining({
         type: 'asana', url: 'https://app.asana.com', username: null, token: 'pat', spaces: ['1201'],
+      })));
+    });
+  });
+
+  describe('OpenProject', () => {
+    beforeEach(() => { vi.clearAllMocks(); settingsValue = createSettingsContextValue(); });
+    const openproject = { ...baseProps, activeSourceType: 'OpenProject' };
+
+    it('requires an address, hides the username and creates the source with loaded projects', async () => {
+      apiMocks.listOpenProjectProjects.mockResolvedValue(axiosResponse({ spaces: [{ key: '3', name: 'Abrechnung' }] }));
+      apiMocks.createKnowledgeSource.mockResolvedValue(axiosResponse({ id: 9 }));
+      render(<SourcesSetupTab {...openproject} />);
+      expect(screen.queryByText('settings.sourcesSetup.emailUsernameLabel')).toBeNull();
+      fireEvent.change(screen.getByPlaceholderText('settings.sourcesSetup.integrationNamePlaceholder:OpenProject'), { target: { value: 'Projektplanung' } });
+      fireEvent.change(screen.getByPlaceholderText('https://openproject.company.com'), { target: { value: 'https://op.intern' } });
+      fireEvent.change(screen.getByPlaceholderText('settings.sourcesSetup.tokenPlaceholder'), { target: { value: 'key' } });
+      fireEvent.click(screen.getByText('settings.sourcesSetup.loadOpenprojectProjects'));
+      await waitFor(() => expect(apiMocks.listOpenProjectProjects).toHaveBeenCalledWith({ url: 'https://op.intern', token: 'key' }));
+      fireEvent.click(await screen.findByText('Abrechnung'));
+      fireEvent.click(screen.getByText('settings.sourcesSetup.connect'));
+      await waitFor(() => expect(apiMocks.createKnowledgeSource).toHaveBeenCalledWith(expect.objectContaining({
+        type: 'openproject', url: 'https://op.intern', username: null, token: 'key', spaces: ['3'],
       })));
     });
   });

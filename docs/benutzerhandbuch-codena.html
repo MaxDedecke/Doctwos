@@ -347,7 +347,7 @@
       <p class="lede">Codena ist ein Wissensassistent für große, gewachsene Anwendungsbestände – insbesondere COBOL und Java. Er erschließt Programmcode, Dokumente, Wikis und Tickets und macht sie in einem gemeinsamen Arbeitsraum durchsuchbar, befragbar und navigierbar.</p>
       <p>Sie stellen Fragen in natürlicher Sprache und erhalten Antworten mit klickbaren Quellen, die direkt zur Zeile im Originalcode oder zur Stelle im Dokument führen. Daneben können Sie Programme, Sections und Paragraphen, Klassen und Methoden, Aufrufketten, Datenflüsse und Abhängigkeiten in eigenen Ansichten verfolgen.</p>
       <div class="grid four">
-        <div class="card"><span class="n">01 / Anbinden</span><b class="t">Wissen verbinden</b><p>Projekt-Admins verbinden Git-Repositories, Jira, Confluence, GitLab Issues, Asana, Ordner und Dokumente.</p></div>
+        <div class="card"><span class="n">01 / Anbinden</span><b class="t">Wissen verbinden</b><p>Projekt-Admins verbinden Git-Repositories, Jira, Confluence, GitLab Issues, Asana, OpenProject, Ordner und Dokumente.</p></div>
         <div class="card"><span class="n">02 / Erschließen</span><b class="t">Index aufbauen</b><p>Codena liest den Bestand im Hintergrund, erkennt Codeobjekte und ihre Beziehungen und baut eine semantische Suche auf.</p></div>
         <div class="card"><span class="n">03 / Erkunden</span><b class="t">Fragen und navigieren</b><p>Chat, Suche, Code-Viewer, Graph und Ablaufansichten zeigen die Zusammenhänge.</p></div>
         <div class="card"><span class="n">04 / Festhalten</span><b class="t">Wissen sichern</b><p>Geprüfte Aussagen werden als Erkenntnisse mit Belegen und Quellenstand im Team gepflegt.</p></div>
@@ -356,7 +356,7 @@
       <dl class="glossary">
         <dt>Projekt</dt><dd>Der Arbeitsbereich für einen Bestand, zum Beispiel eine Anwendung oder ein Teilsystem. Ein Projekt bündelt seine Wissensquellen, Chats, Erkenntnisse und Verknüpfungen. Sie sehen nur Projekte, für die Sie freigeschaltet sind.</dd>
         <dt>Allgemein</dt><dd>Der projektübergreifende Bereich in der Projektauswahl. Hier stellen Sie Fragen ohne Projektbezug.</dd>
-        <dt>Wissensquelle</dt><dd>Eine angebundene Quelle: ein Git-Repository, ein Jira-, GitLab-Issue- oder Asana-Bestand, ein Confluence-Bereich, ein überwachter Ordner oder hochgeladene Dokumente.</dd>
+        <dt>Wissensquelle</dt><dd>Eine angebundene Quelle: ein Git-Repository, ein Jira-, GitLab-Issue-, Asana- oder OpenProject-Bestand, ein Confluence-Bereich, ein überwachter Ordner oder hochgeladene Dokumente.</dd>
         <dt>Sync</dt><dd>Das Einlesen einer Wissensquelle in den Index. Nach dem ersten vollständigen Sync liest Codena bei weiteren Läufen nur Änderungen ein (Delta Sync).</dd>
         <dt>Codeobjekt</dt><dd>Ein erkanntes Element im Code, etwa ein COBOL-Programm, eine Section, ein Paragraph, ein Copybook, ein Datenfeld, ein JCL-Step oder eine Java-Klasse oder -Methode. Jedes Codeobjekt trägt seine Start- und Endzeile in der Originaldatei.</dd>
         <dt>Beleg / Quelle</dt><dd>Die konkrete Stelle (Datei und Zeile oder Dokumentabschnitt), auf die sich eine Aussage stützt.</dd>
@@ -442,7 +442,7 @@
           <tr><td>Wissensgraph</td><td class="wrap">Code und Wissen als Netz erkunden</td><td>10</td></tr>
           <tr><td>Ablauf-View</td><td class="wrap">Ausführungsfolge ab einem Einstiegspunkt</td><td>11</td></tr>
           <tr><td>Abhängigkeiten-View</td><td class="wrap">Was ein Startpunkt nutzt und wer ihn nutzt, in Ebenen</td><td>12</td></tr>
-          <tr><td>Web Viewer</td><td class="wrap">Jira-, GitLab-, Asana- und Confluence-Einträge lesen</td><td>09</td></tr>
+          <tr><td>Web Viewer</td><td class="wrap">Jira-, GitLab-, Asana-, OpenProject- und Confluence-Einträge lesen</td><td>09</td></tr>
           <tr><td>Link Manager</td><td class="wrap">Verknüpfungen prüfen, Topics pflegen, Analysen</td><td>13</td></tr>
           <tr><td>Erkenntnisse</td><td class="wrap">Belegte Aussagen im Team pflegen und prüfen</td><td>14</td></tr>
         </tbody>
@@ -512,6 +512,7 @@
           <tr><td>Jira</td><td class="wrap">Status, Bearbeiter (auch „Nicht zugewiesen“), Priorität, Vorgangstyp, Label, Komponente</td></tr>
           <tr><td>GitLab Issues</td><td class="wrap">Status, Bearbeiter (auch „Nicht zugewiesen“), Label, Meilenstein</td></tr>
           <tr><td>Asana</td><td class="wrap">Status, Bearbeiter (auch „Nicht zugewiesen“), Projekt, Abschnitt, Tag</td></tr>
+          <tr><td>OpenProject</td><td class="wrap">Status, Bearbeiter (auch „Nicht zugewiesen“), Priorität, Typ, Projekt, Version</td></tr>
           <tr><td>Confluence</td><td class="wrap">Bereich, Unterhalb von (Seitenbaum), Label, Zuletzt bearbeitet von</td></tr>
         </tbody>
       </table>

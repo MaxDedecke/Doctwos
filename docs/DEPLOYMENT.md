@@ -601,6 +601,14 @@ Benutzerhandbuch. Für die Einrichtung beim Kunden wichtig:
   Issues und interne Kommentare werden ausgeschlossen, gelöschte nach einem vollständig erfolgreichen Lauf entfernt.
   Sichtbar sind die Inhalte für berechtigte Mitglieder des Codena-Projekts, die GitLab-Rechte werden nicht je Nutzer
   gespiegelt.
+- **OpenProject:** Adresse der Instanz (mit Kontextpfad, ohne `/api/v3`), API-Token eines Kontos mit Leserechten
+  (Kontoeinstellungen → Zugriffstokens; die API muss in der Administration aktiviert sein) und ausdrücklich gewählte
+  Projekte (ID oder Kennung; Unterprojekte einzeln wählen). Der Quelltyp erscheint erst mit `"openproject": true` unter
+  `connectors` in `config/features.json`. Gelesen werden Arbeitspakete (auch geschlossene) mit Kommentaren,
+  Unteraufgaben, Relationen und benutzerdefinierten Feldern; interne Kommentare bleiben draußen. Titel verknüpfter
+  Arbeitspakete aus nicht gewählten Projekten erscheinen mit, soweit das Token sie sieht. Wiki, Dokumente,
+  Besprechungen und Anhang-Inhalte werden nicht indiziert. Je Lauf ein Abruf pro Arbeitspaket; nur geänderte werden
+  neu eingebettet. Für interne Zertifizierungsstellen gilt `CUSTOM_CA_BUNDLE` wie bei den anderen Quellen.
 - **Asana:** Personal Access Token oder Token eines Service-Kontos (Codena sieht, was dieses Konto sieht) und
   ausdrücklich gewählte Projekte; „Projekte aus Asana laden“ listet die nicht archivierten Projekte aller Workspaces
   des Tokens. Die Adresse ist `https://app.asana.com`; eine andere ist nur für Instanzen mit derselben API nötig.

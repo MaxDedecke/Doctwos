@@ -161,6 +161,11 @@ Regeln dafür:
   (Mirror, Klon oder Bundle unter `/watched`), für Server ohne Zugang zum Git-Server (E-26,
   `codena_models/local_git.py`, `docs/DEPLOYMENT.md`, Abschnitt 18.4).
 
+- **Expliziter Auftrag 16.12.2026 (OpenProject):** OpenProject als Wissensquelle über die REST-API v3, allgemein für
+  jede Instanz: Arbeitspakete ausgewählter Projekte mit Kommentaren, Hierarchie, Relationen und eigenen Feldern,
+  Chat-Filter und Webansicht; nur lesend, je Installation einzuschalten (E-27, `parser/connectors/openproject.py`,
+  `docs/DEPLOYMENT.md`, Abschnitt 10). Kundenspezifische Plugins oder Forks sind nicht Teil davon.
+
 - **Branch:** `develop`. `main` bleibt stabilen Releases vorbehalten.
 - **Lange Läufe** (Klonen, Parsen, Einbetten) gehören in Celery-Tasks im
   `parser`-Service, nie in einen Request-Handler.

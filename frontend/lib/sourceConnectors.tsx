@@ -35,6 +35,7 @@ export const getConnectorMetadata = (typeName: string | undefined | null): Conne
       };
     case 'gitlabissues':
     case 'asana':
+    case 'openproject':
     case 'jira':
       return {
         glowColor: "rgba(139, 92, 246, 0.15)",

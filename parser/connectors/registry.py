@@ -22,6 +22,7 @@ from connectors.jira import JiraConnector
 from connectors.gitlab_issues import GitLabIssuesConnector
 from connectors.webdav import WebdavConnector
 from connectors.git import GitConnector
+from connectors.openproject import OpenProjectConnector
 
 # Mapping: source_type (wie in der DB gespeichert) → Connector-Klasse
 REGISTRY: dict[str, type[BaseConnector]] = {
@@ -29,6 +30,7 @@ REGISTRY: dict[str, type[BaseConnector]] = {
     "Jira": JiraConnector,
     "GitLabIssues": GitLabIssuesConnector,
     "Asana": AsanaConnector,
+    "OpenProject": OpenProjectConnector,
     "FolderWatch": FolderConnector,
     "WebDAV": WebdavConnector,
     "Git": GitConnector,

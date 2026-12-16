@@ -173,7 +173,7 @@ class ChatFeedbackDiagnosticSettingsUpdate(BaseModel):
 class ConnectorTestRequest(BaseModel):
     """Verbindungstest für Git- und Wissensquellen-Connectoren."""
 
-    # 'github' | 'bitbucket' | 'gitlab' | 'confluence' | 'jira' | 'gitlabissues' | 'asana'
+    # 'github' | 'bitbucket' | 'gitlab' | 'confluence' | 'jira' | 'gitlabissues' | 'asana' | 'openproject'
     type: str
     username: Optional[str] = None
     token: str

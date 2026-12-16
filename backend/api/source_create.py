@@ -46,6 +46,10 @@ def create_web_source(source, db, user):
                 status_code=400,
                 detail="Wähle die Asana-Projekte ausdrücklich aus (numerische Projekt-IDs).",
             )
+    if source.type.lower() == "openproject":
+        from api.connectors_openproject import validate_source
+
+        validate_source(source)
     team_id = api._resolve_team_id(source.project_id, db, user, source.team_id)
     api._check_knowledge_source_cap(source.project_id, db)
     db_source = KnowledgeSource(
@@ -71,6 +75,7 @@ def create_web_source(source, db, user):
         "jira",
         "gitlabissues",
         "asana",
+        "openproject",
         "webdav",
         "git",
     ):

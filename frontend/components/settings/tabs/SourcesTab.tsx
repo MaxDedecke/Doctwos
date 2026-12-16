@@ -173,6 +173,7 @@ export const SourcesTab: React.FC<SourcesTabProps> = ({
     { name: t('settings.sourcesTab.types.confluence.name'), desc: t('settings.sourcesTab.types.confluence.desc'), typeKey: "confluence", icon: <Database className="w-5 h-5 text-ds-blue-400" />, featureKey: 'confluence' as const },
     { name: t('settings.sourcesTab.types.jira.name'), desc: t('settings.sourcesTab.types.jira.desc'), typeKey: "jira", icon: <Layers className="w-5 h-5 text-ds-violet-400" />, featureKey: 'jira' as const },
     { name: "Asana", desc: t('settings.sourcesSetup.asanaDescription'), typeKey: "asana", icon: <ListChecks className="w-5 h-5 text-ds-violet-400" />, featureKey: 'asana' as const },
+    { name: "OpenProject", desc: t('settings.sourcesSetup.openprojectDescription'), typeKey: "openproject", icon: <ListChecks className="w-5 h-5 text-ds-blue-400" />, featureKey: 'openproject' as const },
     { name: t('settings.sourcesTab.types.local.name'), desc: t('settings.sourcesTab.types.local.desc'), typeKey: "local", icon: <Code className="w-5 h-5 text-ds-amber-400" />, featureKey: 'local' as const },
     { name: t('settings.sourcesTab.types.folderwatch.name'), desc: t('settings.sourcesTab.types.folderwatch.desc'), typeKey: "folderwatch", icon: <Folder className="w-5 h-5 text-ds-emerald-400" />, featureKey: 'folderwatch' as const },
   ];

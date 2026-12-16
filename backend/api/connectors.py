@@ -5,7 +5,7 @@ Verbindungstest- und Repository-Browser-Endpoints für Git- und Wissensquellen-C
 
 Unterstützte Connector-Typen:
     Git:         "github", "bitbucket" (Cloud + Server/DC), "gitlab"
-    Wissensbasis: "confluence", "jira", "gitlabissues", "asana"
+    Wissensbasis: "confluence", "jira", "gitlabissues", "asana", "openproject"
 
 Bitbucket Cloud vs. Server/Data Center:
     Cloud  — kein url-Feld; API unter api.bitbucket.org/2.0
@@ -27,6 +27,7 @@ from urllib.parse import quote_plus
 import httpx
 from fastapi import APIRouter, HTTPException
 
+from api import connectors_openproject as openproject
 from api.schemas import ConnectorBranchesRequest, ConnectorReposRequest, ConnectorTestRequest
 from api.gitlab import gitlab_base, gitlab_pages
 from codena_models.asana import API_PATH as ASANA_API_PATH, asana_base_url
@@ -235,6 +236,23 @@ async def list_asana_projects(req: ConnectorTestRequest):
     return {"spaces": projects}
 
 
+@router.post("/openproject/projects")
+async def list_openproject_projects(req: ConnectorTestRequest):
+    """Aktive Projekte, die das Token sieht, für die Auswahl im Dialog."""
+    err = _check_ascii(req.token, "Token") or _check_ascii(req.url, "URL")
+    if err:
+        raise HTTPException(status_code=400, detail=err["message"])
+    async with httpx.AsyncClient(
+        timeout=30.0, verify=_http_verify(req.verify_ssl), headers={"User-Agent": _USER_AGENT}
+    ) as client:
+        try:
+            return {"spaces": await openproject.list_projects(client, req.url, req.token)}
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(status_code=502, detail=f"Netzwerkfehler: {e}{_tls_hint(e)}")
+
+
 @router.post("/test")
 async def test_connector(req: ConnectorTestRequest):
     for value, name in [(req.token, "Token"), (req.url, "URL"), (req.username, "Username")]:
@@ -372,6 +390,9 @@ async def test_connector(req: ConnectorTestRequest):
                     "success": False,
                     "message": f"Asana-Fehler ({resp.status_code}): {resp.text[:300]}",
                 }
+
+            elif req.type == "openproject":
+                return await openproject.test_connection(client, req.url, req.token)
 
             elif req.type == "jira":
                 if not req.url:

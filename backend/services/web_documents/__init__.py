@@ -7,6 +7,7 @@ from services.web_documents.base import WebAdapter
 from services.web_documents.confluence import ConfluenceAdapter
 from services.web_documents.gitlab_issues import GitLabIssuesAdapter
 from services.web_documents.jira import JiraAdapter
+from services.web_documents.openproject import OpenProjectAdapter
 
 # Quellen, die Dateien liefern und im Dokument- oder Code-Viewer landen. Alles andere ist ein Web-System;
 # Gegenstück im Frontend: lib/webSources.ts.
@@ -19,6 +20,7 @@ ADAPTERS: dict[str, WebAdapter] = {
     "confluence": ConfluenceAdapter(),
     "gitlabissues": GitLabIssuesAdapter(),
     "asana": AsanaAdapter(),
+    "openproject": OpenProjectAdapter(),
 }
 _FALLBACK = WebAdapter()
 

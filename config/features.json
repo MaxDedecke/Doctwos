@@ -4,6 +4,7 @@
     "confluence": true,
     "jira": true,
     "asana": true,
+    "openproject": true,
     "local": true,
     "folderwatch": true,
     "webdav": true

@@ -57,6 +57,14 @@ FILTERS_BY_SOURCE_TYPE: dict[str, tuple[DocumentFilter, ...]] = {
         DocumentFilter("section", "sections", multi=True),
         DocumentFilter("tag", "tags", multi=True),
     ),
+    "openproject": (
+        STATE,
+        DocumentFilter("assignee", "assignee", allow_none=True),
+        DocumentFilter("priority", "priority"),
+        DocumentFilter("issue_type", "issue_type"),
+        DocumentFilter("project", "projects", multi=True),
+        DocumentFilter("version", "version"),
+    ),
     "confluence": (
         DocumentFilter("space", "space_key"),
         DocumentFilter("ancestor", "ancestors", multi=True),

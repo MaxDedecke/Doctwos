@@ -43,6 +43,7 @@ SUPPORTED_SOURCE_TYPES = {
     "jira",
     "gitlabissues",
     "asana",
+    "openproject",
     "folderwatch",
     "webdav",
     "git",

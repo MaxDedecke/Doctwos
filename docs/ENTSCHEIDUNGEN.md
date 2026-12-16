@@ -1160,3 +1160,24 @@ Arbeitsplatzrechner aber schon. Bisher blieb dann nur, den Code als Ordner zu in
 
 **Folgen:** Aktualität hängt am Kopieren; Codena merkt nicht, wenn die Kopie veraltet. Der Standard-Branch eines
 Bundles wird über den Commit von HEAD erraten, wenn das Bundle HEAD nicht als Verweis trägt.
+
+## E-27 — OpenProject als Wissensquelle: über die REST-API, allgemein, ohne Wiki (16.12.2026)
+
+**Anlass:** Auftrag 16.12.2026. Eine angepasste OpenProject-Instanz soll wie Jira oder Asana ins Wissen von Codena.
+Gebaut wird zuerst der Standardfall; was an einer Instanz darüber hinaus angepasst ist, wird an ihr geprüft.
+
+**Entscheidung:**
+
+1. **REST-API v3, nicht der MCP-Server von OpenProject.** Codena braucht die Inhalte im eigenen Index, um sie zu
+   verknüpfen und über den eigenen MCP-Server auszuliefern. Die MCP-Suche von OpenProject liefert begrenzte Trefferseiten
+   und ist für Live-Abfragen gedacht.
+2. **Nur lesend, ausdrücklich gewählte Projekte**, je Installation einzuschalten (`connectors.openproject`). Sichtbar
+   wird, was das Token sieht. Interne Kommentare bleiben immer draußen.
+3. **Eigene Felder über das Schema.** Die API nennt sie nur `customFieldN`; Name und Typ kommen aus dem Schema je
+   Projekt und Typ. So braucht eine konfigurierte Instanz keinen Sondercode.
+4. **Vollständig lesen, nur Geändertes einbetten** (`content_sha`, wie bei Asana, E-25).
+5. **Nicht gelesen:** Wiki (die API liefert keinen Seitentext), Dokumente-Modul, Besprechungen und Anhang-Inhalte
+   (Anhänge erscheinen in der Webansicht).
+
+**Folgen:** Ein Lauf kostet einen Abruf je Arbeitspaket für die Kommentare. Kundenspezifische Module sind nur lesbar,
+wenn sie ihre Daten über die API ausgeben; Erweiterungen dafür gehören nicht in den gemeinsamen Teil.
