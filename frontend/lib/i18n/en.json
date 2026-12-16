@@ -305,7 +305,9 @@
         "title": "Choose the copied repository",
         "hint": "For servers without access to the Git server: on another machine run “git clone --mirror” or “git bundle create project.bundle --all”, copy the result into the server's watched folder and choose it here. To update, replace the copy; the next sync picks up the changes.",
         "pathLabel": "Path on the server",
-        "verified": "Repository found ({{count}} branches)"
+        "verified": "Repository found ({{count}} branches)",
+        "emptyFolder": "Empty folder",
+        "kind": {"repository": "Clone", "bare": "Mirror", "bundle": "Bundle"}
       },
       "steps": {
         "source": "Source",
@@ -491,7 +493,7 @@
           "desc": "Auto-scan a NAS/fileshare folder every hour (PDF, DOCX, TXT)."
         },
         "git": {
-          "desc": "Clone code repositories (GitHub, GitLab, Bitbucket) and make them searchable."
+          "desc": "Clone code repositories (GitHub, GitLab, Bitbucket or a copy on the server) and make them searchable."
         }
       },
       "syncErrorShort": "Sync error",

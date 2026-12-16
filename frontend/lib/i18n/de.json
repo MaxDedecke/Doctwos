@@ -305,7 +305,9 @@
         "title": "Kopiertes Repository wählen",
         "hint": "Für Server ohne Zugang zum Git-Server: auf einem anderen Rechner mit „git clone --mirror“ oder „git bundle create projekt.bundle --all“ sichern, in den überwachten Ordner des Servers kopieren und hier wählen. Zum Aktualisieren die Kopie ersetzen; der nächste Sync übernimmt die Änderungen.",
         "pathLabel": "Pfad auf dem Server",
-        "verified": "Repository gefunden ({{count}} Branches)"
+        "verified": "Repository gefunden ({{count}} Branches)",
+        "emptyFolder": "Leerer Ordner",
+        "kind": {"repository": "Klon", "bare": "Mirror", "bundle": "Bundle"}
       },
       "steps": {
         "source": "Quelle",
@@ -491,7 +493,7 @@
           "desc": "NAS/Fileshare-Ordner automatisch stündlich scannen (PDF, DOCX, TXT)."
         },
         "git": {
-          "desc": "Code-Repositories (GitHub, GitLab, Bitbucket) klonen und durchsuchbar machen."
+          "desc": "Code-Repositories (GitHub, GitLab, Bitbucket oder eine Kopie auf dem Server) klonen und durchsuchbar machen."
         }
       },
       "syncErrorShort": "Fehler beim Sync",

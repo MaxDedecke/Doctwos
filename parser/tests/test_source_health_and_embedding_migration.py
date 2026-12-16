@@ -31,6 +31,7 @@ def _http_error(code):
         (_http_error(503), errors.NETWORK),
         (httpx.ConnectError("refused"), errors.NETWORK),
         (ValueError("Select explicit GitLab project IDs"), errors.CONFIG),
+        (FileNotFoundError("Kein Repository unter /watched/repos/x.bundle"), errors.NOT_FOUND),
         (RuntimeError("fatal: Authentication failed for 'https://git.intern/x.git'"), errors.AUTH),
         (RuntimeError("Could not resolve host: git.intern"), errors.NETWORK),
     ],

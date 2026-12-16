@@ -833,8 +833,13 @@ def _resolve_watched_path(path: str | None) -> str:
 
 
 @router.get("/folders")
-def list_watched_folders(path: str | None = None, user: User = Depends(get_current_user)):
-    """Unterordner eines Verzeichnisses unterhalb von WATCHED_ROOT für die Ordnerauswahl im Dialog."""
+def list_watched_folders(
+    path: str | None = None, git: bool = False, user: User = Depends(get_current_user)
+):
+    """Unterordner eines Verzeichnisses unterhalb von WATCHED_ROOT für die Ordnerauswahl im Dialog.
+
+    Mit ``git`` trägt jeder Eintrag die Art des Repositorys (``git``: repository/bare/bundle oder None), und
+    ``.bundle``-Dateien erscheinen mit: Der Git-Dialog wählt ein Repository aus, statt hineinzuwechseln."""
     current = _resolve_watched_path(path)
     if not os.path.isdir(current):
         raise HTTPException(status_code=404, detail="Ordner nicht gefunden.")
@@ -845,11 +850,20 @@ def list_watched_folders(path: str | None = None, user: User = Depends(get_curre
         raise HTTPException(
             status_code=403, detail=f"Ordner nicht lesbar: {exc.strerror or exc}"
         ) from exc
-    folders = [
-        {"name": entry.name, "path": os.path.join(current, entry.name)}
-        for entry in entries
-        if entry.is_dir(follow_symlinks=False) and not entry.name.startswith(".")
-    ]
+    folders = []
+    for entry in entries:
+        if entry.name.startswith("."):
+            continue
+        entry_path = os.path.join(current, entry.name)
+        if entry.is_dir(follow_symlinks=False):
+            item = {"name": entry.name, "path": entry_path}
+            if git:
+                item["git"] = local_repository_kind(entry_path)
+            folders.append(item)
+        elif (
+            git and entry.is_file(follow_symlinks=False) and entry.name.lower().endswith(".bundle")
+        ):
+            folders.append({"name": entry.name, "path": entry_path, "git": "bundle"})
     parent = None if current == root else os.path.dirname(current)
     return {"root": root, "path": current, "parent": parent, "folders": folders}
 

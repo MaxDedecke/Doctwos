@@ -1222,7 +1222,7 @@ class GitConnector(BaseConnector):
         if local:
             path = within_watched_root(local_git_path(self.source.url))
             if path is None or local_repository_kind(path) is None:
-                raise RuntimeError(
+                raise FileNotFoundError(
                     f"Kein Repository unter {local_git_path(self.source.url)} (unterhalb von {WATCHED_ROOT}). "
                     "Wurde die Kopie verschoben oder gelöscht?"
                 )

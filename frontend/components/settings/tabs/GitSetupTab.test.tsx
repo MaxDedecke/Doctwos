@@ -162,6 +162,31 @@ describe('GitSetupTab', () => {
       })));
     });
 
+    it('browses the watched folder and selects a repository with one click instead of opening it', async () => {
+      apiMocks.listWatchedFolders.mockResolvedValue(axiosResponse({
+        path: '/watched/repos', parent: '/watched', folders: [
+          { name: 'archiv', path: '/watched/repos/archiv', git: null },
+          { name: 'projekt.bundle', path: '/watched/repos/projekt.bundle', git: 'bundle' },
+        ],
+      }));
+      apiMocks.inspectLocalGit.mockResolvedValue(axiosResponse({
+        url: 'file:///watched/repos/projekt.bundle', kind: 'bundle', branches: ['main'], default_branch: 'main',
+      }));
+      render(<GitSetupTab targetProjectId={null} onDone={vi.fn()} />);
+      fireEvent.click(screen.getByText('settings.gitSetup.local.name'));
+      fireEvent.click(screen.getByText('common.next'));
+      fireEvent.click(screen.getByText('settings.sourcesSetup.browseFolders'));
+      await waitFor(() => expect(apiMocks.listWatchedFolders).toHaveBeenCalledWith(undefined, true));
+
+      fireEvent.click(await screen.findByText('projekt.bundle'));
+      await waitFor(() => expect(apiMocks.inspectLocalGit).toHaveBeenCalledWith('/watched/repos/projekt.bundle'));
+      expect(apiMocks.listWatchedFolders).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(screen.getByText('common.next').closest('button')!.hasAttribute('disabled')).toBe(false));
+
+      fireEvent.click(screen.getByText('archiv'));
+      await waitFor(() => expect(apiMocks.listWatchedFolders).toHaveBeenLastCalledWith('/watched/repos/archiv', true));
+    });
+
     it('shows the server reason when the folder holds no repository', async () => {
       apiMocks.inspectLocalGit.mockRejectedValue(axiosError('Dort liegt kein Git-Repository'));
       render(<GitSetupTab targetProjectId={null} onDone={vi.fn()} />);

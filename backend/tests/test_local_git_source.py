@@ -90,3 +90,18 @@ def test_git_source_accepts_local_copy_and_refuses_other_local_addresses(
             json={"name": "r", "url": "git@gitlab.intern:team/app.git", "project_id": project_id},
         )
         assert remote.status_code == 200, remote.text
+
+
+def test_git_browsing_marks_repositories_and_lists_bundles(client, watched):
+    plain = client.get("/knowledge-sources/folders", params={"path": str(watched)}).json()
+    assert [f["name"] for f in plain["folders"]] == ["leer", "projekt"]
+    assert all("git" not in f for f in plain["folders"])
+
+    body = client.get(
+        "/knowledge-sources/folders", params={"path": str(watched), "git": True}
+    ).json()
+    assert {f["name"]: f["git"] for f in body["folders"]} == {
+        "leer": None,
+        "projekt": "repository",
+        "projekt.bundle": "bundle",
+    }

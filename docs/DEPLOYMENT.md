@@ -1234,15 +1234,17 @@ inkrementellen Syncs.
    Ein gewöhnlicher Klon (mit `.git`) geht auch; seine weiteren Branches liest Codena aus `origin/*`.
 2. Ergebnis auf den Server kopieren, etwa nach `$WATCHED_FOLDER/repos/` (Abschnitt 18.2; das Mount muss gesetzt
    sein, Lesen genügt).
-3. Im Konfigurationsdialog unter Wissensquellen „Git“ → „Kopie auf dem Server“ wählen, den Pfad
-   (`/watched/repos/projekt.git`) eintragen oder durchsuchen, *Prüfen* zeigt die Branches.
+3. Im Konfigurationsdialog unter Wissensquellen „Git“ → „Kopie auf dem Server“ wählen. *Ordner durchsuchen* markiert
+   Klone, Mirrors und Bundles; ein Klick darauf prüft die Kopie und bietet ihre Branches an. Alternativ den Pfad
+   (`/watched/repos/projekt.git`) eintragen und *Verifizieren* wählen.
 
 **Aktualisieren:** Kopie ersetzen (neues Bundle, oder im Mirror `git remote update`), dann synchronisieren. Codena
 holt nur die neuen Commits und indiziert nur geänderte Dateien. Pfad und Dateiname müssen gleich bleiben; ein Bundle
 muss den indizierten Stand nicht enthalten.
 
 Angenommen werden nur Pfade unterhalb von `/watched`; `file://`-Adressen auf andere Pfade lehnt Codena ab. Codena
-klont die Kopie in seinen eigenen Spiegel unter `/repos`; danach darf sie bis zum nächsten Sync fehlen. Die Kopie
+klont die Kopie in seinen eigenen Spiegel unter `/repos`; danach darf sie bis zum nächsten Sync fehlen. Fehlt sie
+beim Sync, meldet die Quelle „nicht gefunden“ mit dem Pfad, und der vorhandene Index bleibt erhalten. Die Kopie
 gehört meist einem anderen Nutzer als dem Container. Die Images erlauben Git das Lesen unter `/watched/*`
 (`safe.directory`); weicht `WATCHED_ROOT` ab, gilt das dort nicht.
 

@@ -70,7 +70,9 @@ def classify_exception(exc: BaseException) -> str:
     name = type(exc).__name__
     if name == "EmbeddingNotConfigured":
         return EMBEDDING
-    if isinstance(exc, (ValueError, PermissionError, FileNotFoundError, NotADirectoryError)):
+    if isinstance(exc, (FileNotFoundError, NotADirectoryError)):
+        return NOT_FOUND
+    if isinstance(exc, (ValueError, PermissionError)):
         text_kind = classify_text(str(exc))
         return text_kind if text_kind != INTERNAL else CONFIG
     return classify_text(str(exc))

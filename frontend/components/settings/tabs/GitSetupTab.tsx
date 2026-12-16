@@ -22,6 +22,7 @@ import {
   Database,
   GitBranch,
   Github,
+  Folder,
   Globe,
   HardDrive,
   Loader2, Search,
@@ -36,6 +37,8 @@ import React, { useState } from 'react';
 // kommt als Prop, die Navigation zurück über onDone. Der lokale State wird beim
 // Verlassen (Unmount) ohnehin zurückgesetzt.
 interface ConnectorRepository { full_name: string; name: string; description?: string | null; url?: string; clone_url: string; default_branch?: string; private?: boolean }
+
+type LocalListing = { path: string; parent: string | null; folders: Array<{ name: string; path: string; git?: 'repository' | 'bare' | 'bundle' | null }> };
 
 interface GitSetupTabProps {
   targetProjectId: number | null;
@@ -65,7 +68,7 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
   // 'public' und 'local' (Kopie unter dem überwachten Ordner, O-411) haben eine feste Adresse statt einer Repo-Auswahl.
   const urlBased = repoType === 'public' || repoType === 'local';
   const [localPath, setLocalPath] = useState("/watched/");
-  const [localFolders, setLocalFolders] = useState<{ path: string; parent: string | null; folders: Array<{ name: string; path: string }> } | null>(null);
+  const [localFolders, setLocalFolders] = useState<LocalListing | null>(null);
   const [repoUsername, setRepoUsername] = useState("");
   const [repoToken, setRepoToken] = useState("");
   const [gitlabServerUrl, setGitlabServerUrl] = useState("https://gitlab.com");
@@ -109,6 +112,41 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
     return null;
   };
 
+  const browseLocal = async (path?: string) => {
+    try {
+      const res = await api.listWatchedFolders(path, true);
+      setLocalFolders(res.data as LocalListing);
+    } catch (err) {
+      showToast(apiErrorDetail(err) || t('settings.sourcesSetup.foldersLoadFailed'), "error", err);
+    }
+  };
+
+  const verifyLocal = async (path: string) => {
+    const res = await api.inspectLocalGit(path.trim());
+    const info = res.data as { url: string; branches: string[]; default_branch: string | null };
+    setNewRepoUrl(info.url);
+    setNewRepoName(info.url.replace(/\/+$/, '').split('/').pop()?.replace(/\.(git|bundle)$/, '') || 'repository');
+    setFetchedBranches(info.branches);
+    setSelectedBranchName(info.default_branch || info.branches[0] || '');
+    setConnectionStatus('success');
+    showToast(t('settings.gitSetup.local.verified', { count: info.branches.length }), "success");
+  };
+
+  const selectLocalRepository = async (path: string) => {
+    setLocalPath(path);
+    setConnectionStatus(null);
+    setConnectionError("");
+    setIsTestingConnection(true);
+    try {
+      await verifyLocal(path);
+    } catch (err) {
+      setConnectionStatus('error');
+      setConnectionError(apiErrorDetail(err) || t('settings.toast.connectionFailed'));
+    } finally {
+      setIsTestingConnection(false);
+    }
+  };
+
   const handleTestConnection = async () => {
     setIsTestingConnection(true);
     setConnectionStatus(null);
@@ -116,14 +154,7 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
 
     try {
       if (repoType === 'local') {
-        const res = await api.inspectLocalGit(localPath.trim());
-        const info = res.data as { url: string; branches: string[]; default_branch: string | null };
-        setNewRepoUrl(info.url);
-        setNewRepoName(info.url.replace(/\/+$/, '').split('/').pop()?.replace(/\.(git|bundle)$/, '') || 'repository');
-        setFetchedBranches(info.branches);
-        setSelectedBranchName(info.default_branch || info.branches[0] || '');
-        setConnectionStatus('success');
-        showToast(t('settings.gitSetup.local.verified', { count: info.branches.length }), "success");
+        await verifyLocal(localPath);
       } else if (repoType === 'public') {
         if (!newRepoUrl) {
           setConnectionStatus('error');
@@ -482,29 +513,31 @@ export const GitSetupTab: React.FC<GitSetupTabProps> = ({ targetProjectId, onDon
                       : "bg-ds-white border-ds-zinc-200 text-ds-zinc-900 placeholder-zinc-400 focus:border-ds-zinc-300"
                   )}
                 />
-                <Button type="button" variant="ghost" onClick={async () => {
-                  try {
-                    const res = await api.listWatchedFolders(localFolders ? localFolders.path : undefined);
-                    setLocalFolders(res.data as { path: string; parent: string | null; folders: Array<{ name: string; path: string }> });
-                  } catch (err) {
-                    showToast(apiErrorDetail(err) || t('settings.sourcesSetup.foldersLoadFailed'), "error", err);
-                  }
-                }} className="h-7 px-2 text-[0.6875rem] font-semibold text-ds-indigo-400 hover:bg-ds-indigo-500/10">
+                <Button type="button" variant="ghost" onClick={() => browseLocal(localFolders?.path)}
+                  className="h-7 px-2 text-[0.6875rem] font-semibold text-ds-indigo-400 hover:bg-ds-indigo-500/10">
                   {t('settings.sourcesSetup.browseFolders')}
                 </Button>
                 {localFolders && (
-                  <ul className="max-h-40 space-y-0.5 overflow-y-auto rounded-lg border border-ds-zinc-800/40 p-2" data-testid="local-git-folders">
+                  <ul className="max-h-48 space-y-0.5 overflow-y-auto rounded-lg border border-ds-zinc-800/40 p-2" data-testid="local-git-folders">
                     {localFolders.parent && (
-                      <li><button type="button" onClick={async () => { const res = await api.listWatchedFolders(localFolders.parent as string); setLocalFolders(res.data as typeof localFolders); }} className="w-full rounded px-2 py-1 text-left text-[0.6875rem] hover:bg-ds-zinc-500/10">..</button></li>
+                      <li><button type="button" onClick={() => browseLocal(localFolders.parent as string)} className="w-full rounded px-2 py-1 text-left text-[0.6875rem] hover:bg-ds-zinc-500/10">..</button></li>
                     )}
-                    {localFolders.folders.map(entry => (
-                      <li key={entry.path}><button type="button" onClick={async () => {
-                        setLocalPath(entry.path);
-                        setConnectionStatus(null);
-                        const res = await api.listWatchedFolders(entry.path);
-                        setLocalFolders(res.data as typeof localFolders);
-                      }} className="w-full truncate rounded px-2 py-1 text-left font-mono text-[0.6875rem] hover:bg-ds-zinc-500/10">{entry.name}</button></li>
-                    ))}
+                    {localFolders.folders.length === 0 && (
+                      <li className="px-2 py-1 text-[0.6875rem] text-ds-zinc-500">{t('settings.gitSetup.local.emptyFolder')}</li>
+                    )}
+                    {localFolders.folders.map(entry => {
+                      const selected = Boolean(entry.git) && entry.path === localPath;
+                      return (
+                        <li key={entry.path}><button type="button"
+                          onClick={() => entry.git ? selectLocalRepository(entry.path) : browseLocal(entry.path)}
+                          className={cn("flex w-full items-center gap-2 rounded px-2 py-1 text-left text-[0.6875rem] hover:bg-ds-zinc-500/10",
+                            selected && "bg-ds-indigo-500/10 text-ds-indigo-400")}>
+                          {entry.git ? <GitBranch className="h-3 w-3 shrink-0 text-ds-indigo-400" /> : <Folder className="h-3 w-3 shrink-0 text-ds-zinc-500" />}
+                          <span className="truncate font-mono">{entry.name}</span>
+                          {entry.git && <span className="ml-auto shrink-0 text-[0.5625rem] uppercase text-ds-zinc-500">{t(`settings.gitSetup.local.kind.${entry.git}`)}</span>}
+                        </button></li>
+                      );
+                    })}
                   </ul>
                 )}
               </div>

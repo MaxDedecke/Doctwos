@@ -206,7 +206,7 @@ export const api = {
             'Content-Type': 'multipart/form-data',
         },
     }),
-    listWatchedFolders: (path?: string) => axios.get(`${API_URL}/knowledge-sources/folders`, { params: path ? { path } : {} }),
+    listWatchedFolders: (path?: string, git?: boolean) => axios.get(`${API_URL}/knowledge-sources/folders`, { params: { ...(path ? { path } : {}), ...(git ? { git: true } : {}) } }),
     createFolderWatchSource: (data: { name: string; folder_path: string; project_id?: number | null; embedding_model?: string }) =>
         axios.post(`${API_URL}/knowledge-sources/folder`, data),
     inspectLocalGit: (path: string) => axios.get(`${API_URL}/knowledge-sources/local-git`, { params: { path } }),
