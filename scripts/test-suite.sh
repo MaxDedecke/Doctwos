@@ -57,8 +57,10 @@ fresh_db() {
   done
 }
 
+# Aus einem Git-Worktree gemountet zeigt /repo/.git auf einen Host-Pfad, den der Container nicht hat; Git darf
+# darüber nicht nach einem Repository suchen, sonst scheitern Aufrufe ohne -C (etwa ls-remote in Tests).
 python_env() {
-  echo "-e DATABASE_URL=postgresql://admin:password@db:5432/codena -e REDIS_URL=redis://redis:6379/0
+  echo "-e GIT_CEILING_DIRECTORIES=/repo -e DATABASE_URL=postgresql://admin:password@db:5432/codena -e REDIS_URL=redis://redis:6379/0
         -e MASTER_ENCRYPTION_KEY=$TEST_KEY -e SESSION_SECRET_KEY=suite-only-session-secret
         -e FRONTEND_URL=http://localhost:3000"
 }
