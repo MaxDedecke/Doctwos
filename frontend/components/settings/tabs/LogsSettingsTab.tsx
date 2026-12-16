@@ -23,6 +23,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
+import { SourceIcon } from '@/components/SourceIcon';
 
 // Aus SettingsModal herausgelöster 'logs'-Tab. Logs-lokaler Zustand (activeLogSource, refreshingLogs, diagnostics*),
 // handleGenerateDiagnostics und das 5s-Polling wandern mit hierher. connectedSources
@@ -232,6 +233,7 @@ export const LogsSettingsTab: React.FC = () => {
                   <button type="button" aria-pressed={selected} onClick={() => setSelected({ kind: 'source', id: String(src.id) })}
                     className="min-w-0 flex-1 rounded-md px-1.5 py-1 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-ds-indigo-500">
                     <div className="flex items-center gap-2">
+                      <SourceIcon type={src.type} iconUrl={src.instance_icon} className="h-3.5 w-3.5" />
                       <span className={cn('truncate text-xs font-bold', dark ? 'text-ds-zinc-200' : 'text-ds-zinc-800')}>{src.name}</span>
                       <span className={badgeClass('neutral')}>{src.type}</span>
                     </div>

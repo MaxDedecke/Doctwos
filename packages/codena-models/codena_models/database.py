@@ -232,6 +232,10 @@ class KnowledgeSource(Base):
     embedding_model = Column(String, nullable=True)
     # O-177: exact project/source scope used by a cross-source run.
     scope_json = Column(JSON, nullable=True)
+    # Favicon der angebundenen Instanz, beim Sync geladen (parser/connectors/instance_icon.py):
+    # {"data_url": "data:image/png;base64,…" | None, "origin": "https://jira.example", "checked_at": ISO-Zeit}.
+    # Codena liefert keine Herstellerlogos aus; ohne Favicon zeigt das Frontend sein eigenes Symbol.
+    instance_icon = Column(JSON, nullable=True)
 
     # passive_deletes=True: project_id/team_id tragen bereits ondelete="CASCADE"
     # in der DB (siehe oben). Ohne dieses Flag laedt SQLAlchemy beim Loeschen

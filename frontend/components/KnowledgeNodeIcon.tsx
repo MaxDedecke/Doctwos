@@ -1,11 +1,14 @@
 import {
-  AlignLeft, BookOpen, Braces, Cog, ExternalLink, File, FileCode2, FileText, Files, Globe, Hash, Layers, Lightbulb, Link2, Tag, Ticket,
+  AlignLeft, BookOpen, BookOpenText, Braces, Cog, ExternalLink, File, FileCode2, FileText, Files, Hash, Layers, Lightbulb, Link2, Tag,
+  Ticket,
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactElement } from 'react';
 import {
   getGraphNodeIconKind, getGraphNodeIconName, type GraphIconKind, type GraphNodeIconName, type GraphTaxonomyNode,
 } from '@/lib/graphTaxonomy';
+import { isWebSourceType } from '@/lib/webSources';
+import { SOURCE_KINDS, sourceKindOf } from './SourceIcon';
 
 export type KnowledgeNodeIconKind = GraphIconKind;
 type IconNode = GraphTaxonomyNode & { x?: number; y?: number };
@@ -18,7 +21,7 @@ const NODE_ICONS: Record<GraphNodeIconName, LucideIcon> = {
   git: Braces,
   code: Braces,
   external: ExternalLink,
-  confluence: Globe,
+  confluence: BookOpenText,
   web: Link2,
   jira: Ticket,
   pdf: FileText,
@@ -47,8 +50,17 @@ interface KnowledgeNodeIconProps {
   title?: string;
 }
 
+/** Quellart eines Web-Dokuments, damit Listen dasselbe Symbol zeigen wie der Konfigurationsdialog. */
+function webSourceType(node: IconNode | null | undefined): string | null {
+  const meta = node?.node_meta || node?.meta || {};
+  const value = node?.source_type ?? node?.sourceType ?? meta.source_type ?? meta.sourceType;
+  return typeof value === 'string' && isWebSourceType(value) ? value : null;
+}
+
 export function KnowledgeNodeIcon({ node, category, className, title }: KnowledgeNodeIconProps) {
-  const Icon = NODE_ICONS[getGraphNodeIconName(node, category)];
+  const name = getGraphNodeIconName(node, category);
+  const kind = !category && (name === 'web' || name === 'confluence' || name === 'jira') ? sourceKindOf(webSourceType(node)) : null;
+  const Icon = kind ? SOURCE_KINDS[kind].glyph : NODE_ICONS[name];
   return <Icon className={className} aria-hidden={title ? undefined : true} aria-label={title} />;
 }
 

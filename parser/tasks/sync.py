@@ -17,6 +17,7 @@ import logging
 from datetime import datetime, timezone
 
 from connectors.errors import classify_exception, record_outcome
+from connectors.instance_icon import refresh_instance_icon
 from connectors.registry import get_connector
 from db import SessionLocal
 from codena_models.database import KnowledgeSource, SourceScanFile
@@ -51,6 +52,7 @@ async def process_knowledge_source_async(source_id: int, force_reindex: bool = F
             return
 
         source_type = source.type
+        await refresh_instance_icon(db, source)
         connector_cls = get_connector(source_type)
         connector = connector_cls(source_id)
         if force_reindex and source_type.lower() == "git":

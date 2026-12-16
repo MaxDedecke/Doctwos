@@ -78,6 +78,14 @@ def serialize_project(p: Project, serialize_repo_info: bool = True) -> dict:
     return res
 
 
+def instance_icon_url(value) -> Optional[str]:
+    """Data-URL des gespeicherten Favicons, nur wenn sie ein Bildformat nennt (das Frontend zeigt sie als ``<img>``)."""
+    data_url = value.get("data_url") if isinstance(value, dict) else None
+    if isinstance(data_url, str) and data_url.startswith("data:image/"):
+        return data_url
+    return None
+
+
 def serialize_source(s: KnowledgeSource) -> dict:
     return {
         "id": s.id,
@@ -99,6 +107,7 @@ def serialize_source(s: KnowledgeSource) -> dict:
         "sync_interval_minutes": s.sync_interval_minutes,
         "context_note": s.context_note,
         "embedding_model": s.embedding_model,
+        "instance_icon": instance_icon_url(s.instance_icon),
         "created_at": s.created_at.isoformat() if s.created_at else None,
         "team_id": s.team_id,
         "total_files": s.total_files,

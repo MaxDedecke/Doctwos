@@ -19,7 +19,7 @@ import {
 import { UserAvatar } from './UserAvatar';
 import { avatarSeedOf } from '@/lib/avatar';
 import React, { useCallback, useEffect, useState } from 'react';
-import { KnowledgeNodeIcon } from './KnowledgeNodeIcon';
+import { SourceIcon } from './SourceIcon';
 import { LazySourceTree } from './sidebar/LazySourceTree';
 import { SessionHistory } from './sidebar/SessionHistory';
 import { UserInfoDialog } from './UserInfoDialog';
@@ -323,10 +323,7 @@ export function Sidebar({
                                     className="w-full flex items-center px-3 py-2 text-xs font-semibold text-left select-none cursor-pointer"
                                   >
                                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                                      <KnowledgeNodeIcon
-                                        node={{ type: 'document', source_type: source.type, url: source.url }}
-                                        className="w-3.5 h-3.5 text-ds-indigo-500 shrink-0"
-                                      />
+                                      <SourceIcon type={source.type} iconUrl={source.instance_icon} className="w-3.5 h-3.5" />
                                       <span className={cn("truncate", theme === 'dark' ? "text-ds-zinc-300" : "text-ds-zinc-700")}>
                                         {source.name}
                                       </span>
@@ -366,10 +363,7 @@ export function Sidebar({
                                   className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-left select-none cursor-pointer"
                                 >
                                   <div className="flex items-center gap-2 min-w-0 flex-1">
-                                    <KnowledgeNodeIcon
-                                      node={{ type: 'document', source_type: source.type, url: source.url }}
-                                      className="w-3.5 h-3.5 text-ds-indigo-500 shrink-0"
-                                    />
+                                    <SourceIcon type={source.type} iconUrl={source.instance_icon} className="w-3.5 h-3.5" />
                                     <span className={cn("truncate", theme === 'dark' ? "text-ds-zinc-300" : "text-ds-zinc-700")}>
                                       {source.name}
                                     </span>

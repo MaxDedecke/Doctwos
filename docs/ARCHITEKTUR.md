@@ -615,6 +615,9 @@ ist für alle gleich. Code: `backend/services/web_documents/`, `frontend/compone
    - `fetch(ctx, key, meta)`: das `WebDocument` live abrufen, über `ctx.get_json`. Nicht darstellbar: `NotRenderable`.
 3. **Übersetzungen** nur, wenn neue `Fact.key` übersetzt erscheinen sollen (`webDocument.facts`, `TRANSLATED_FACTS`).
    Ohne Eintrag erscheint `Fact.label`.
+4. **Symbol** (optional): Eintrag in `SOURCE_KINDS` (`frontend/components/SourceIcon.tsx`) mit eigener Glyphe und
+   Farbe; ohne Eintrag gilt das gemeinsame Web-Symbol. Hat die Quelle eine HTTP(S)-URL, lädt der Sync ihr Favicon,
+   sobald der Typ in `parser/connectors/instance_icon.py` steht (E-29).
 
 ### 5.2 Was der Adapter nicht tun muss
 

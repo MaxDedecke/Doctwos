@@ -1210,3 +1210,26 @@ Bestand vorliegt, soll gebaut sein, was ohne ihn geht. Das ist die eigene Entsch
 **Folgen:** Alles ist aus Herstellerdoku gebaut und an keinem echten Bestand geprüft (O-414). SESAM/SQL, UDS und
 FHS-/IFG-Formate sind nicht enthalten. Details: `docs/PARSER.md`, Abschnitt 7.
 
+## E-29 — Symbole der Wissensquellen: eigene Glyphen, Favicon der Instanz, keine Herstellerlogos (16.12.2026)
+
+**Anlass:** Konfigurationsdialog und Ansichten sollen Quellen auf einen Blick unterscheidbar machen. Jira und GitLab
+Issues teilten sich ein Symbol, Asana und OpenProject ebenso. Herstellerlogos wären am deutlichsten, aber Atlassian,
+GitLab und Asana erlauben ihre Logos nur unverändert, ohne Anschein einer Partnerschaft und teils nur mit
+ausdrücklicher Genehmigung. Simple Icons steht unter CC0 und gibt keine Markenrechte.
+
+**Entscheidung:**
+
+1. **Eigene Glyphen, eine Tabelle.** Jede Quellart hat ein eigenes Lucide-Symbol und eine feste Farbe aus den
+   Design-Tokens (`frontend/components/SourceIcon.tsx`). Alle Ansichten lesen nur diese Tabelle. Unbekannte
+   Web-Systeme teilen sich `web`.
+2. **Favicon der Kundeninstanz.** Der Sync lädt das Favicon des Systems, mit dem der Connector ohnehin spricht, und
+   speichert es an der Quelle (`KnowledgeSource.instance_icon`, `parser/connectors/instance_icon.py`). Es zeigt das
+   Branding, das der Kunde selbst betreibt; Codena liefert es nicht aus. Anfrage ohne Zugangsdaten, nur derselbe Host,
+   Inhalt am Bildformat geprüft, SVG ohne Skript; das Frontend zeigt nur `data:image/…` als `<img>`.
+3. **Mitgelieferte Logos nur mit freier Lizenz.** Einzig das Git-Logo (Jason Long, CC BY 3.0) liegt unter
+   `frontend/public/source-icons/` und ist in `docs/OSS-CLEARING.md` genannt. Weitere Herstellerlogos erst nach
+   schriftlicher Freigabe des Herstellers oder rechtlicher Prüfung.
+
+**Folgen:** Ohne Netz zur Quelle oder bei Favicons hinter einer Anmeldung bleibt das eigene Symbol. Die
+Graph-Zeichenfläche zeichnet weiter nur Glyphen.
+

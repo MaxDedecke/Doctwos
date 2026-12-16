@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { Check, CheckCircle2, Database, Edit, Layers, Loader2, Plus, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { EmbeddingMigrationPanel } from '@/components/settings/EmbeddingMigrationPanel';
 import React, { useEffect, useState } from 'react';
+import { SourceIcon } from '@/components/SourceIcon';
 
 // Aus SettingsModal herausgelöster 'projects'-Tab (Tab-Zerlegung, letzter Tab). Der Tab kapselt sein gesamtes lokales Domänen-
 // Modell: Projekt-Mitglieder/Zugriffsanfragen, Discoverable-Projects, Projekt-
@@ -610,7 +611,7 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({ onNewProject }) => {
                                                 onChange={() => togglePromoteSource(Number(src.id))}
                                                 className="accent-indigo-600"
                                               />
-                                              <Database className="w-3 h-3 text-ds-indigo-500 shrink-0" />
+                                              <SourceIcon type={src.type} iconUrl={src.instance_icon} className="w-3 h-3" />
                                               <span className="truncate">{src.name} ({src.type})</span>
                                             </label>
                                           ))}

@@ -18,6 +18,7 @@ import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { orderTopicTree } from '@/lib/topicTree';
 import { cn } from '@/lib/utils';
 import { Bookmark, Check, Database, Paperclip, Plus, Tag, X } from 'lucide-react';
+import { SourceIcon } from './SourceIcon';
 
 interface ChatComposerMenuProps {
   theme: string;
@@ -77,6 +78,7 @@ export function ChatComposerMenu({ theme, selectedProject, selectedSource, sourc
             {sources.map(source => (
               <DropdownMenuItem key={source.id} className="gap-2 text-xs" onClick={() => onSourceChange(source)}>
                 <Check className={cn('h-3.5 w-3.5 shrink-0', selectedSource?.id === source.id ? 'opacity-100' : 'opacity-0')} />
+                <SourceIcon type={source.type} iconUrl={source.instance_icon} className="h-3.5 w-3.5" />
                 <span className="truncate">{source.name} ({source.type})</span>
               </DropdownMenuItem>
             ))}

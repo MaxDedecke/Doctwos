@@ -2,6 +2,7 @@ import { ExternalLink } from 'lucide-react';
 
 import { InsightGraphDetails } from '@/components/InsightGraphDetails';
 import { KnowledgeNodeIcon } from '@/components/KnowledgeNodeIcon';
+import { SourceIcon } from '@/components/SourceIcon';
 import { EDGE_DIRECTION_TAXONOMY, getEdgeTypeLabel, getEntityTypeLabel, getGraphEdgeColor } from '@/lib/graphTaxonomy';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { getNodeDisplayLabel, graphEdgeDirection, graphEdgeType } from '@/lib/knowledgeGraphRendering';
@@ -75,7 +76,8 @@ export function GraphNodeFacts({ selectedNode, tokens }: { selectedNode: GraphNo
         {selectedNode.source_type && (
           <div className="flex items-baseline gap-2">
             <span className={cn('text-[0.625rem] w-14 shrink-0', textMuted)}>{t('knowledgeGraphView.sourceLabel')}</span>
-            <span className={cn('text-[0.625rem] px-1.5 py-0.5 rounded', badge)}>
+            <span className={cn('inline-flex items-center gap-1 text-[0.625rem] px-1.5 py-0.5 rounded', badge)}>
+              <SourceIcon type={String(selectedNode.source_type)} className="w-3 h-3" />
               {selectedNode.source_type}
             </span>
           </div>

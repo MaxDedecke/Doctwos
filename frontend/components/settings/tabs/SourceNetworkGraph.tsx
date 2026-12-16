@@ -4,7 +4,7 @@ import type { KnowledgeSource } from '@/types/domain';
 import { CodenaMark } from '@/components/Logo';
 import { canvasColor } from '@/lib/designTokens';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
-import { getConnectorMetadata } from '@/lib/sourceConnectors';
+import { getConnectorMetadata } from '@/components/SourceIcon';
 import { cn } from "@/lib/utils";
 import { AlertCircle, ArrowLeft, ArrowRight, Loader2, Waypoints } from 'lucide-react';
 import React from 'react';
@@ -50,7 +50,7 @@ export const SourceNetworkGraph: React.FC<SourceNetworkGraphProps> = ({ sources,
       : inst.last_synced_at ? 'synced'
       : 'ready',
     direction: 'in',
-    meta: getConnectorMetadata(inst.type),
+    meta: getConnectorMetadata(inst.type, inst.instance_icon),
   }));
 
   if (overflowCount > 0) {

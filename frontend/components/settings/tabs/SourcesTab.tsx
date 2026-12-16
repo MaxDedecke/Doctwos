@@ -11,21 +11,16 @@ import {
 } from "@/components/ui/select";
 import { useFeatures } from '@/lib/FeaturesContext';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
-import { getConnectorMetadata } from '@/lib/sourceConnectors';
+import { getConnectorMetadata, SourceIcon } from '@/components/SourceIcon';
 import { cn } from "@/lib/utils";
 import {
   AlertCircle,
   Calendar,
   CheckCircle2,
   ClipboardCheck,
-  Code,
-  Database,
   Download,
-  Folder,
   GitBranch,
   Info,
-  Layers,
-  ListChecks,
   Loader2,
   Pin,
   Plus,
@@ -168,14 +163,14 @@ export const SourcesTab: React.FC<SourcesTabProps> = ({
   };
 
   const availableConnectors = [
-    { name: "GitLab Issues", desc: t('settings.sourcesSetup.gitlabIssuesDescription'), typeKey: "gitlabissues", icon: <Layers className="w-5 h-5 text-ds-violet-400" />, featureKey: 'gitlab' as const },
-    { name: "Git", desc: t('settings.sourcesTab.types.git.desc') || "Git-Repository mit Source-Code anbinden", typeKey: "git", icon: <GitBranch className="w-5 h-5 text-ds-indigo-400" />, featureKey: 'git' as const },
-    { name: t('settings.sourcesTab.types.confluence.name'), desc: t('settings.sourcesTab.types.confluence.desc'), typeKey: "confluence", icon: <Database className="w-5 h-5 text-ds-blue-400" />, featureKey: 'confluence' as const },
-    { name: t('settings.sourcesTab.types.jira.name'), desc: t('settings.sourcesTab.types.jira.desc'), typeKey: "jira", icon: <Layers className="w-5 h-5 text-ds-violet-400" />, featureKey: 'jira' as const },
-    { name: "Asana", desc: t('settings.sourcesSetup.asanaDescription'), typeKey: "asana", icon: <ListChecks className="w-5 h-5 text-ds-violet-400" />, featureKey: 'asana' as const },
-    { name: "OpenProject", desc: t('settings.sourcesSetup.openprojectDescription'), typeKey: "openproject", icon: <ListChecks className="w-5 h-5 text-ds-blue-400" />, featureKey: 'openproject' as const },
-    { name: t('settings.sourcesTab.types.local.name'), desc: t('settings.sourcesTab.types.local.desc'), typeKey: "local", icon: <Code className="w-5 h-5 text-ds-amber-400" />, featureKey: 'local' as const },
-    { name: t('settings.sourcesTab.types.folderwatch.name'), desc: t('settings.sourcesTab.types.folderwatch.desc'), typeKey: "folderwatch", icon: <Folder className="w-5 h-5 text-ds-emerald-400" />, featureKey: 'folderwatch' as const },
+    { name: "GitLab Issues", desc: t('settings.sourcesSetup.gitlabIssuesDescription'), typeKey: "gitlabissues", icon: <SourceIcon type="gitlabissues" className="w-5 h-5" />, featureKey: 'gitlab' as const },
+    { name: "Git", desc: t('settings.sourcesTab.types.git.desc') || "Git-Repository mit Source-Code anbinden", typeKey: "git", icon: <SourceIcon type="git" className="w-5 h-5" />, featureKey: 'git' as const },
+    { name: t('settings.sourcesTab.types.confluence.name'), desc: t('settings.sourcesTab.types.confluence.desc'), typeKey: "confluence", icon: <SourceIcon type="confluence" className="w-5 h-5" />, featureKey: 'confluence' as const },
+    { name: t('settings.sourcesTab.types.jira.name'), desc: t('settings.sourcesTab.types.jira.desc'), typeKey: "jira", icon: <SourceIcon type="jira" className="w-5 h-5" />, featureKey: 'jira' as const },
+    { name: "Asana", desc: t('settings.sourcesSetup.asanaDescription'), typeKey: "asana", icon: <SourceIcon type="asana" className="w-5 h-5" />, featureKey: 'asana' as const },
+    { name: "OpenProject", desc: t('settings.sourcesSetup.openprojectDescription'), typeKey: "openproject", icon: <SourceIcon type="openproject" className="w-5 h-5" />, featureKey: 'openproject' as const },
+    { name: t('settings.sourcesTab.types.local.name'), desc: t('settings.sourcesTab.types.local.desc'), typeKey: "local", icon: <SourceIcon type="local" className="w-5 h-5" />, featureKey: 'local' as const },
+    { name: t('settings.sourcesTab.types.folderwatch.name'), desc: t('settings.sourcesTab.types.folderwatch.desc'), typeKey: "folderwatch", icon: <SourceIcon type="folderwatch" className="w-5 h-5" />, featureKey: 'folderwatch' as const },
   ];
 
   // Fitering connected sources based on the active selection.
@@ -287,7 +282,7 @@ export const SourcesTab: React.FC<SourcesTabProps> = ({
           /* Premium Cards Grid */
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {sortedSources.map((inst) => {
-              const meta = getConnectorMetadata(inst.type);
+              const meta = getConnectorMetadata(inst.type, inst.instance_icon);
               const isPinned = pinnedSourceIds.includes(Number(inst.id));
               const project = projects.find((p) => p.id === inst.project_id);
               const { label: sourceEmbeddingModel, mismatch: embeddingModelMismatch } = sourceEmbeddingState(inst.embedding_model, activeEmbeddingModel);

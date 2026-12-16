@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KnowledgeNodeIcon } from './KnowledgeNodeIcon';
+import { sourceToneClasses } from './SourceIcon';
 import { DocResultRow, EntityResultRow, PickedDocument, PickedEntity, lineFits, type PickerDocument, type PickerEntity } from './LinkManagerManualPickers';
 import { TopicsPanel } from './TopicsPanel';
 import { LinkManagerToolbar, LinkManagerFilters } from './LinkManagerControls';
@@ -192,9 +193,7 @@ function ProjectLinkManagerView({
     ? 'text-ds-zinc-600 hover:text-ds-red-400 hover:bg-ds-red-900/30'
     : 'text-ds-zinc-400 hover:text-ds-red-500 hover:bg-ds-red-50';
 
-  const sourceColors: Record<string, string> = isDark
-    ? { Confluence: 'bg-ds-blue-900/50 text-ds-blue-300 border-ds-blue-700', Jira: 'bg-ds-sky-900/50 text-ds-sky-300 border-ds-sky-700', Local: 'bg-ds-zinc-800 text-ds-zinc-300 border-ds-zinc-600', Git: 'bg-ds-emerald-900/50 text-ds-emerald-300 border-ds-emerald-700' }
-    : { Confluence: 'bg-ds-blue-100 text-ds-blue-700 border-ds-blue-300', Jira: 'bg-ds-sky-100 text-ds-sky-700 border-ds-sky-300', Local: 'bg-ds-zinc-100 text-ds-zinc-600 border-ds-zinc-300', Git: 'bg-ds-emerald-100 text-ds-emerald-700 border-ds-emerald-300' };
+  const sourceColor = (sourceType: string) => sourceToneClasses(sourceType).badge;
 
 
   const computeBanner = (msg: { type: string; text: string } | null, isDark: boolean) => {
@@ -593,7 +592,7 @@ function ProjectLinkManagerView({
 
   const sourceBadge = (sourceType?: string | null) => sourceType ? (
     <span className={cn('text-[0.625rem] px-1.5 py-0.5 rounded border shrink-0',
-      sourceColors[sourceType] ?? (isDark ? 'bg-ds-zinc-700 text-ds-zinc-400 border-ds-zinc-600' : 'bg-ds-zinc-100 text-ds-zinc-500 border-ds-zinc-300'))}>
+      sourceColor(sourceType))}>
       {sourceType}
     </span>
   ) : null;
@@ -629,7 +628,7 @@ function ProjectLinkManagerView({
         />
         {side.sourceType && (
           <span className={cn('text-[0.625rem] px-1.5 py-0.5 rounded border shrink-0',
-            sourceColors[side.sourceType] ?? (isDark ? 'bg-ds-zinc-700 text-ds-zinc-400 border-ds-zinc-600' : 'bg-ds-zinc-100 text-ds-zinc-500 border-ds-zinc-300'))}>
+            sourceColor(side.sourceType))}>
             {side.sourceType}
           </span>
         )}

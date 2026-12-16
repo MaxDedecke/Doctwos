@@ -123,6 +123,12 @@ Ausnahme nötig), vier Ausnahmen:
 `devDependencies` (Playwright, ESLint, Vitest samt `@vitest/coverage-v8` 4.1.12, MIT, u.a.) werden nicht ausgeliefert
 und sind hier bewusst ausgenommen (`--production`).
 
+**Mitgelieferte Grafiken (E-29, 16.12.2026):** `frontend/public/source-icons/git.svg` ist das Git-Logo von Jason Long
+(git-scm.com/downloads/logos, Datei `Git-Icon-1788C.svg`, unverändert), Lizenz Creative Commons Attribution 3.0
+Unported. Namensnennung: „Git Logo by Jason Long is licensed under the Creative Commons Attribution 3.0 Unported
+License.“ Keine weiteren Herstellerlogos; Symbole anderer Quellen sind Lucide-Glyphen (ISC, über `lucide-react`) oder
+das zur Laufzeit geladene Favicon der Kundeninstanz, das Codena nicht ausliefert.
+
 ## 4. Container-Basisimages (`docker-compose.yml`, digest-gepinnt)
 
 | Image | Lizenz | Bemerkung |
