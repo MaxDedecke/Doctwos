@@ -101,6 +101,24 @@ export const CodenaMark: React.FC<LogoProps> = ({ className, gradient = false, .
   );
 };
 
+/** Menüsymbol (drei Striche) im selben Verlauf wie das Zeichen; ersetzt es beim Überfahren des Menüknopfs. */
+export const CodenaMenuGlyph: React.FC<{ className?: string }> = ({ className }) => {
+  const id = `codena-menu-${useId().replace(/:/g, '')}`;
+  return (
+    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="3" y1="20" x2="21" y2="4">
+          <stop offset="0" stopColor="rgb(var(--ds-mark-1))" />
+          <stop offset="0.38" stopColor="rgb(var(--ds-mark-2))" />
+          <stop offset="0.68" stopColor="rgb(var(--ds-mark-3))" />
+          <stop offset="1" stopColor="rgb(var(--ds-mark-4))" />
+        </linearGradient>
+      </defs>
+      <path d="M4 6h16M4 12h16M4 18h16" stroke={`url(#${id})`} strokeWidth="2.25" strokeLinecap="round" />
+    </svg>
+  );
+};
+
 interface CodenaLogoProps {
   className?: string;
   gradient?: boolean;

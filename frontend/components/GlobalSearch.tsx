@@ -8,12 +8,12 @@ import { useFeatures } from '@/lib/FeaturesContext';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { getAvailablePanelViewTypes } from '@/lib/panelViewTypes';
 import { cn } from "@/lib/utils";
-import { ChevronDown, Database, FileCode, FileText, Filter, Folder, Loader2, Menu, Moon, Network, Plus, Save, Search, Settings, Share2, Sun, X } from 'lucide-react';
+import { ChevronDown, Database, FileCode, FileText, Filter, Folder, Loader2, Moon, Network, Plus, Save, Search, Settings, Share2, Sun, X } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { JobCenter } from './JobCenter';
 import { InsightInbox } from './InsightInbox';
 import { KnowledgeNodeIcon } from './KnowledgeNodeIcon';
-import { CodenaMark } from './Logo';
+import { CodenaMark, CodenaMenuGlyph } from './Logo';
 import { SaveSessionDialog } from './SaveSessionDialog';
 
 
@@ -368,12 +368,12 @@ export function GlobalSearch({
         className={cn(
           "codena-mark-button relative h-9 w-9 rounded-md border transition-all duration-150 shrink-0",
           theme === 'dark'
-            ? "bg-ds-zinc-950 border-ds-zinc-700 text-ds-zinc-300 hover:text-ds-indigo-400 hover:border-ds-indigo-500"
-            : "bg-ds-zinc-50 border-ds-zinc-300 text-ds-zinc-700 hover:text-ds-indigo-700 hover:border-ds-indigo-500"
+            ? "bg-ds-zinc-950 border-ds-zinc-700 [--mark-surface:var(--ds-neutral-950)]"
+            : "bg-ds-zinc-50 border-ds-zinc-300 [--mark-surface:var(--ds-neutral-50)]"
         )}
       >
         <CodenaMark gradient className="codena-mark-icon h-5 w-5 block" />
-        <Menu className="codena-menu-icon absolute inset-0 m-auto w-4 h-4" />
+        <CodenaMenuGlyph className="codena-menu-icon absolute inset-0 m-auto w-4 h-4" />
       </Button>
 
       {/* Project Selector */}

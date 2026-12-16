@@ -227,13 +227,22 @@ html {
   100% { transform: rotate(0deg) scale(1); opacity: 1; }
 }
 .codena-mark-button .codena-mark-icon {
-  animation: codena-mark-bloom 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* backwards statt both: nach dem Aufblühen dürfen Hover-Transform und -Deckkraft wieder greifen. */
+  animation: codena-mark-bloom 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
 }
 .codena-mark-button:hover .codena-mark-icon,
 .codena-mark-button:focus-visible .codena-mark-icon {
   transform: rotate(60deg) scale(0.6);
   opacity: 0;
+}
+/* Rand im Markenverlauf statt Akzentblau: Fläche als padding-box, Verlauf als border-box dahinter. */
+.codena-mark-button:hover,
+.codena-mark-button:focus-visible {
+  border-color: transparent;
+  background:
+    linear-gradient(rgb(var(--mark-surface)), rgb(var(--mark-surface))) padding-box,
+    linear-gradient(112deg, rgb(var(--ds-mark-1)), rgb(var(--ds-mark-2)) 38%, rgb(var(--ds-mark-3)) 68%, rgb(var(--ds-mark-4))) border-box;
 }
 .codena-mark-button .codena-menu-icon {
   transform: scale(0.6) rotate(-45deg);
