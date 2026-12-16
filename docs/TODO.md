@@ -133,6 +133,7 @@ Installation und Betrieb: [DEPLOYMENT.md](DEPLOYMENT.md).
 | O-411 | Git aus Repository-Kopie im Pilot abnehmen: Kopie des Kundenrepos unter `WATCHED_FOLDER` ablegen, Quelle anlegen, nach erneutem Kopieren inkrementellen Sync prüfen (DEPLOYMENT.md 18.4, E-26). Lokal am 16.12. vollständig durchgespielt (Dialog, Klon/Mirror/Bundle, Branch mit Schrägstrich, Aktualisieren, fehlende Kopie); offen ist nur ein echter Kundenbestand. | Nächstes Pilot-Update. |
 | O-412 | OpenProject beim Kunden abnehmen: Adresse, Zertifikat, Token-Rechte, eigene Felder, Laufzeit am echten Bestand. Feststellen, was per Plugin oder Fork angepasst ist und ob die API diese Daten liefert (E-27). | Zugang zur Kundeninstanz oder anonymisierte API-Antworten. |
 | O-413 | OpenProject: projektbezogene Kennungen (`PROJ-42`) erscheinen im Änderungspaket als „Jira-Vorgang“, reine Nummern (`#123`) fehlen in der Ticket-Historie (`change_package.py`). | Belegter Pilotbedarf. |
+| O-414 | BS2000 am ersten echten Bestand prüfen: COBOL2000-Eigenheiten, KDCDEF-Schreibweise, SDF-P mit Ablaufsteuerung, FHS-/IFG-Formate als Gegenstück zu BMS, EDF03IRV/EDF041, `ASSIGN TO "literal"` als Link- oder Dateiname (E-28, `docs/PARSER.md` Abschnitt 7.5). | Anonymisierter Bestandsausschnitt mit Copy-Elementen, KDCDEF und Prozeduren. |
 | O-246 | Framework-Einstiegspunkte und Konfiguration verbinden. | Belegter Pilotbedarf. |
 | O-157 | Vollständigen Offline-Installationslauf mit aktuellem Stand wiederholen. | Freigegebene Testinstanz. |
 | O-225 | Lieferpaket optional als ZIP64 mit äußerer SHA-256. | Nur wenn der Transportweg ein Einzelarchiv verlangt. |
@@ -194,8 +195,8 @@ Suite und Ebenen: [TESTS.md](TESTS.md). Stand 09.12.2026: Zeilenabdeckung Backen
 | O-089 | Lokales Fine-Tuning aus Chatfeedback. | Ausreichendes Volumen und Kundenzustimmung. |
 | O-128 | Native Mainframe-Satzformate (variable Satzlängen). | Nativer Mainframe-Connector. |
 | O-131 bis O-133 | Native z/OS-/BS2000-/SCM-Adapter. | Nach O-042/O-130 und belegter Lücke. |
-| O-144 | openUTM, UDS, SESAM, Adabas, IDMS, MQ. | Je bestätigtem Zielsystem. |
-| O-148 | Scheduler-, SDF- und Utility-Steuerkarten. | Nach O-117 mit konkretem Exportformat. |
+| O-144 | UDS, SESAM, Adabas, IDMS, MQ (openUTM: E-28). | Je bestätigtem Zielsystem. |
+| O-148 | Utility-Steuerkarten (LMS-, SORT-, IDCAMS-Anweisungen); SDF-Prozeduren: E-28. | Nach O-117 mit konkretem Exportformat. |
 | O-166 | Serverseitige Link-Manager-Pagination. | Fünfstellige Linkmenge. |
 | O-181 | Blind-Index auf Tokens für den Keyword-Pass. | Bestand über der Speichergrenze (heute 400 Mio. Zeichen). |
 | O-182 | Persistenter Cache für Entity-Embeddings. | Entfernter Embedding-Endpunkt mit hoher Latenz. |

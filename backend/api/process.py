@@ -42,6 +42,7 @@ EDGE_KIND = {
     "CONTAINS": "call",
     "EXECUTES_SCRIPT": "call",
     "STARTS_JAVA": "call",
+    "STARTS_TAC": "call",  # openUTM-Folge-TAC (PEND PR/PA/SP/FC/KP/RE) → TAC aus der KDCDEF → Programm
     "GOTO": "jump",
     "USES": "data_access",
     "READS": "data_access",

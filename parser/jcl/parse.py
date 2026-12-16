@@ -12,6 +12,7 @@ from pathlib import PurePosixPath
 
 from code_parser import CodeParser
 from core.model import Chunk, Entity, ParseResult, ParsedEdge
+from jcl.bs2000 import MVS_JCL_STATEMENT, parse_bs2000_procedure
 
 _STATEMENT = re.compile(r"^([A-Z]+)\b(.*)$", re.I | re.S)
 _RECOGNIZED = {"JOB", "EXEC", "DD", "PROC", "PEND", "SET", "INCLUDE"}
@@ -83,6 +84,13 @@ def _logical_statements(source: str):
         yield current
 
 
+def _is_bs2000(source: str) -> bool:
+    """BS2000-Kommandos beginnen mit einem ``/``, MVS-JCL mit ``//``; beides zusammen kommt nicht vor."""
+    return not MVS_JCL_STATEMENT.search(source) and any(
+        re.match(r"/\s*[.A-Za-z]", line) for line in source.splitlines()
+    )
+
+
 def _value(match: re.Match | None) -> str | None:
     if match is None:
         return None
@@ -104,6 +112,8 @@ def _unique_name(name: str, counts: dict[str, int]) -> str:
 
 
 def parse_jcl_file(source: str, path: str, **_: object) -> ParseResult:
+    if _is_bs2000(source):
+        return parse_bs2000_procedure(source, path)
     normalized = PurePosixPath(path.replace("\\", "/")).as_posix()
     filename = PurePosixPath(normalized).name
     file_root = Entity(

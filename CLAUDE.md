@@ -166,6 +166,11 @@ Regeln dafür:
   Chat-Filter und Webansicht; nur lesend, je Installation einzuschalten (E-27, `parser/connectors/openproject.py`,
   `docs/DEPLOYMENT.md`, Abschnitt 10). Kundenspezifische Plugins oder Forks sind nicht Teil davon.
 
+- **Expliziter Auftrag 16.12.2026 (BS2000 vorab):** Für einen BS2000-Betrieb, der Wissen über seinen Bestand
+  zurückgewinnen will, vorab bauen, was ohne Kundenbestand geht: openUTM-KDCS-Aufrufe im COBOL-Parser, KDCDEF-Generierung
+  (TAC → Programm), SDF-/ISP-Prozeduren als Job-Steuerung (E-28, `docs/PARSER.md`, Abschnitt 7). Prüfung am echten
+  Bestand bleibt offen (O-414).
+
 - **Branch:** `develop`. `main` bleibt stabilen Releases vorbehalten.
 - **Lange Läufe** (Klonen, Parsen, Einbetten) gehören in Celery-Tasks im
   `parser`-Service, nie in einen Request-Handler.

@@ -68,6 +68,7 @@ COPY bms/ bms/
 COPY assembler/ assembler/
 COPY dbschema/ dbschema/
 COPY scheduler/ scheduler/
+COPY utm/ utm/
 COPY connectors/ connectors/
 COPY core/ core/
 COPY tasks/ tasks/

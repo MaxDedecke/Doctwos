@@ -14,6 +14,8 @@ import re
 
 from scheduler.detect import SNIFF_SUFFIXES as _SCHEDULER_SUFFIXES
 from scheduler.detect import sniff_format as _sniff_scheduler
+from jcl.bs2000 import looks_like_bs2000_procedure
+from utm.kdcdef import looks_like_kdcdef
 
 
 # Keep this mapping intentionally conservative. The labels describe the
@@ -52,6 +54,7 @@ DEFAULT_LANGUAGE_EXTENSIONS: dict[str, set[str]] = {
     "jsp": {".jsp", ".jspx", ".jspf", ".tag", ".tagx"},
     "properties": {".properties"},
     "csd": {".csd"},
+    "kdcdef": {".kdcdef", ".kdc"},
     "bms": {".bms"},
     "xml": {".xml", ".xsd", ".wsdl", ".xjb"},
     "xslt": {".xsl", ".xslt"},
@@ -162,6 +165,20 @@ def sniff_assembler(content: str | bytes | None) -> str | None:
     return "assembler" if len(_ASSEMBLER_INSTRUCTION.findall(head)) >= 3 else None
 
 
+def sniff_bs2000(content: str | bytes | None) -> str | None:
+    """``kdcdef`` für eine openUTM-Generierung, ``jcl`` für eine BS2000-Prozedur (SDF/ISP), sonst None."""
+    if content is None:
+        return None
+    if isinstance(content, bytes):
+        content = content[:_COBOL_SNIFF_MAX_BYTES].decode("latin-1")
+    head = content[:_COBOL_SNIFF_MAX_BYTES]
+    if looks_like_kdcdef(head):
+        return "kdcdef"
+    if looks_like_bs2000_procedure(head):
+        return "jcl"
+    return None
+
+
 def detect_language(
     path: str,
     extensions: dict[str, set[str]] | None = None,
@@ -197,6 +214,11 @@ def detect_language(
         return language
     if not suffix and _looks_like_shell_shebang(content):
         return "shell"
+    # BS2000-Bibliothekselemente tragen oft nur einen Namen oder eine Typendung (``.txt``, ``P.NAME`` liest sich
+    # als Endung ``.NAME``); KDCDEF und SDF-Prozeduren verraten sich am Inhalt.
+    bs2000 = sniff_bs2000(content)
+    if bs2000:
+        return bs2000
     if not suffix:
         return sniff_cobol_family(content) or sniff_assembler(content) or "text"
     return "text"

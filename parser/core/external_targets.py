@@ -7,8 +7,11 @@ tragen aber `meta["external"]`, damit „unaufgelöst“ nur echte Lücken meint
 
 from __future__ import annotations
 
+from cobol.kdcs import SYSTEM_COPY_ELEMENTS as UTM_COPY_ELEMENTS
+from utm.kdcdef import SYSTEM_PROGRAMS as UTM_PROGRAMS
+
 _COPY_PREFIXES = (("DFH", "cics"), ("CMQ", "mq"))
-_COPY_NAMES = {"SQLCA": "db2", "SQLDA": "db2"}
+_COPY_NAMES = {"SQLCA": "db2", "SQLDA": "db2", **dict.fromkeys(UTM_COPY_ELEMENTS, "openutm")}
 _CALL_PREFIXES = (
     ("CEE", "language_environment"),
     ("IGZ", "language_environment"),
@@ -35,6 +38,7 @@ _CALL_NAMES = {
         "mq",
     ),
     **dict.fromkeys(("DSNALI", "DSNRLI", "DSNCLI", "DSNTIAR"), "db2"),
+    "KDCS": "openutm",
 }
 _UTILITIES = frozenset(
     {
@@ -63,6 +67,33 @@ _UTILITIES = frozenset(
 )
 
 
+# BS2000-Dienstprogramme und Compiler, gestartet mit ``/START-<NAME>`` (jcl/bs2000.py).
+_BS2000_UTILITIES = frozenset(
+    {
+        "LMS",
+        "SORT",
+        "EDT",
+        "PERCON",
+        "BINDER",
+        "ARCHIVE",
+        "HSMS",
+        "FDDRL",
+        "ASSEMBH",
+        "COBOL2000",
+        "COBOL2000-COMPILER",
+        "COBOL85",
+        "COBOL85-COMPILER",
+        "ESQL-COBOL",
+        "SESDBA",
+        "SESUTI",
+        "UDS-SQL",
+        "IFG",
+        "FHS",
+        "KDCDEF",
+    }
+)
+
+
 def classify_external(
     edge_type: str, dst_name: str, language: str | None, *, dialect: str | None = None
 ) -> dict | None:
@@ -70,6 +101,8 @@ def classify_external(
     name = (dst_name or "").strip().upper()
     if language == "assembler":
         return _classify_assembler(edge_type, name, dialect)
+    if language == "kdcdef":
+        return {"category": "openutm", "kind": "system_program"} if name in UTM_PROGRAMS else None
     # CALL/COPY gibt es nur in COBOL und tragen kein `language`-Meta (Java nutzt CALLS).
     if not name or language not in {None, "cobol", "copybook", "jcl"}:
         return None
@@ -86,6 +119,8 @@ def classify_external(
     if edge_type == "EXECUTES" and language == "jcl":
         if name in _UTILITIES:
             return {"category": "ibm_utility", "kind": "utility_program"}
+        if name in _BS2000_UTILITIES:
+            return {"category": "bs2000_utility", "kind": "utility_program"}
         # `EXEC PGM=DFSRRC00` startet die IMS-Region, `DFHCSDUP`/`DFHECP1$` sind CICS-Werkzeuge.
         category = (
             _CALL_NAMES.get(name)

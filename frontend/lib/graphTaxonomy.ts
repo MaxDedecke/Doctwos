@@ -152,6 +152,10 @@ export const ENTITY_TYPE_LABELS: Record<string, { de: string; en: string }> = {
   jcl_file: { de: 'JCL-Datei', en: 'JCL file' },
   jcl_proc: { de: 'JCL-Prozedur', en: 'JCL procedure' },
   jcl_dataset: { de: 'JCL-Dataset', en: 'JCL dataset' },
+  kdcdef_file: { de: 'openUTM-Generierung', en: 'openUTM generation' },
+  utm_tac: { de: 'openUTM-Transaktionscode', en: 'openUTM transaction code' },
+  utm_exit: { de: 'openUTM-Exit', en: 'openUTM exit' },
+  utm_ltac: { de: 'openUTM-Partner-TAC', en: 'openUTM remote TAC' },
   cics_file: { de: 'CICS-Datei', en: 'CICS file' },
   csd_file: { de: 'CICS-Ressourcendefinition', en: 'CICS resource definition' },
   bms_mapset: { de: 'BMS-Mapset', en: 'BMS mapset' },
@@ -311,6 +315,7 @@ const EDGE_TYPE_LABEL_KEYS: Record<string, string> = {
   SETS_CONDITION: 'graphLabels.linkTypes.setsCondition',
   SUBMITS: 'graphLabels.linkTypes.submits',
   STARTS: 'graphLabels.linkTypes.starts',
+  STARTS_TAC: 'graphLabels.linkTypes.startsTac',
 };
 
 const CODE_ENTITY_TYPES = new Set([
@@ -325,6 +330,7 @@ const CODE_ENTITY_TYPES = new Set([
   'jsp_taglib', 'jsp_scriptlet', 'jsp_el_expression', 'html_document', 'html_form',
   'shell_script', 'shell_function',
   'sql_script', 'sql_statement', 'db_table', 'db_column', 'sched_export', 'sched_flow', 'sched_job',
+  'kdcdef_file', 'utm_tac', 'utm_exit', 'utm_ltac',
 ]);
 
 /** Dokumentations-Objekte (AsciiDoc): keine Code-Objekte, z. B. nicht im Code-Picker des Link Managers. */
@@ -374,7 +380,7 @@ export function getGraphNodeCategory(node: GraphTaxonomyNode | null | undefined)
     const path = String(node.file_path || node.label || '').toLowerCase();
     if (/\.(cbl|cob|cobol)$/.test(path)) return 'cobol';
     if (/\.(cpy|copy)$/.test(path)) return 'copybook';
-    if (/\.(jcl|proc|prc)$/.test(path)) return 'jcl';
+    if (/\.(jcl|proc|prc|sdf|sdfp|enter)$/.test(path)) return 'jcl';
     if (ASSEMBLER_PATH.test(path)) return 'assembler';
     return 'git';
   }
@@ -392,7 +398,7 @@ export function getGraphNodeCategory(node: GraphTaxonomyNode | null | undefined)
   const path = String(node.file_path || node.url || node.label || '').toLowerCase();
   if (/\.(cbl|cob|cobol)$/.test(path)) return 'cobol';
   if (/\.(cpy|copy)$/.test(path)) return 'copybook';
-  if (/\.(jcl|proc|prc)$/.test(path)) return 'jcl';
+  if (/\.(jcl|proc|prc|sdf|sdfp|enter)$/.test(path)) return 'jcl';
   if (ASSEMBLER_PATH.test(path)) return 'assembler';
   if (path.endsWith('.pdf') || path.endsWith('.txt') || path.endsWith('.md')) return 'file';
   // Non-web DocumentChunks are files from the user's indexed sources. Keep

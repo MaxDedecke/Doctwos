@@ -287,3 +287,5 @@ class ExecBlock:
     start_line: int
     end_line: int
     resources: list[ExecResource] = field(default_factory=list)
+    # Zusätzliche Angaben des Dialekts, z. B. Modifikation und Herkunft der Operation bei openUTM (kdcs.py).
+    meta: dict = field(default_factory=dict)

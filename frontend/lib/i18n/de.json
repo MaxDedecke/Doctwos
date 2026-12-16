@@ -1616,6 +1616,7 @@
       "setsCondition": "Setzt Bedingung",
       "submits": "Startet",
       "starts": "Plant ein",
+      "startsTac": "Startet Folge-TAC",
       "codeDependency": "Codeabhängigkeit",
       "semantic": "semantisch",
       "keyword": "Schlüsselwort",

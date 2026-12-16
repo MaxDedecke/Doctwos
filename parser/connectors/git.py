@@ -115,7 +115,7 @@ _DEFAULT_EXTENSIONS: dict[str, set[str]] = {
     **{language: set(suffixes) for language, suffixes in DEFAULT_LANGUAGE_EXTENSIONS.items()},
     "cobol": {".cbl", ".cob", ".cobol"},
     "copybook": {".cpy", ".copy", ".dcl"},
-    "jcl": {".jcl", ".proc", ".prc"},
+    "jcl": {".jcl", ".proc", ".prc", ".sdf", ".sdfp", ".enter"},
 }
 _JAVA_MODULE_METADATA_NAMES = {
     "pom.xml",
@@ -301,10 +301,71 @@ _GIT_FETCH_LOCK_SECONDS = 600
 
 
 # Sprachen, deren Quellen häufig als Windows-ANSI statt UTF-8 vorliegen.
-_LEGACY_ENCODING_LANGUAGES = frozenset({"cobol", "copybook", "jcl", "bms", "assembler"})
+_LEGACY_ENCODING_LANGUAGES = frozenset({"cobol", "copybook", "jcl", "bms", "assembler", "kdcdef"})
 
 
 _CLASSIFY_HEAD_BYTES = 8192
+# Unbekannte Endungen bekommen einen Inhaltsblick: BS2000-Elemente heißen `P.NACHTLAUF` (Endung `.nachtlauf`).
+# Ausgenommen sind Formate, die nie Quelltext sind.
+_NO_SNIFF_SUFFIXES = frozenset(
+    {
+        ".md",
+        ".pdf",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".svg",
+        ".ico",
+        ".webp",
+        ".bmp",
+        ".zip",
+        ".jar",
+        ".war",
+        ".ear",
+        ".gz",
+        ".tgz",
+        ".bz2",
+        ".xz",
+        ".7z",
+        ".tar",
+        ".class",
+        ".lock",
+        ".log",
+        ".csv",
+        ".doc",
+        ".docx",
+        ".xls",
+        ".xlsx",
+        ".ppt",
+        ".pptx",
+        ".odt",
+        ".ods",
+        ".odp",
+        ".woff",
+        ".woff2",
+        ".ttf",
+        ".otf",
+        ".eot",
+        ".bin",
+        ".exe",
+        ".dll",
+        ".so",
+        ".dylib",
+        ".o",
+        ".a",
+        ".pyc",
+        ".mp3",
+        ".mp4",
+        ".mov",
+        ".avi",
+        ".wav",
+        ".iso",
+        ".dat",
+        ".db",
+        ".sqlite",
+    }
+)
 
 
 def _resolve_language_paths(spaces: dict, extensions: dict[str, set[str]]) -> list[tuple[str, str]]:
@@ -348,7 +409,7 @@ def _classify_paths(
                     break
         suffix = os.path.splitext(path)[1].lower()
         if not ruled and (
-            (language == "text" and not suffix)
+            (language == "text" and suffix not in _NO_SNIFF_SUFFIXES)
             or (language in SCHEDULER_SNIFF_LANGUAGES and suffix in SCHEDULER_SUFFIXES)
         ):
             try:

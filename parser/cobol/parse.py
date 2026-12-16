@@ -43,6 +43,7 @@ from . import divisions as divisions_mod
 from . import embedded as embedded_mod
 from . import exec as exec_mod
 from . import io as io_mod
+from . import kdcs as kdcs_mod
 from . import lexer as lexer_mod
 from . import procedure as procedure_mod
 from . import replace as replace_mod
@@ -190,6 +191,12 @@ def parse_program(
         sql_include_edges = _sql_include_edges(program, sql_blocks)
         exec_blocks, exec_edges, exec_errors = exec_mod.scan(program, embedded_blocks, own_range)
         errors.extend(exec_errors)
+        kdcs_blocks, kdcs_edges, kdcs_calls = kdcs_mod.scan(program, tokens, own_range)
+        exec_blocks.extend(kdcs_blocks)
+        exec_edges.extend(kdcs_edges)
+        for edge in proc_edges:
+            if edge.type == "CALL" and edge.src_start_line in kdcs_calls:
+                edge.meta = {**(edge.meta or {}), **kdcs_calls[edge.src_start_line]}
 
         data_division_index = next(
             (index for index, division in enumerate(program.divisions) if division.name == "DATA"),
@@ -471,6 +478,7 @@ def _build_entities(
                 qualified_name=block_qname,
                 parent_qualified_name=program.name,
                 meta={
+                    **block.meta,
                     "dialect": block.dialect,
                     "operation": block.operation,
                     "resources": [resource.name for resource in block.resources],

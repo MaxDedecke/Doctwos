@@ -384,21 +384,10 @@ BS2000-COBOL (Fujitsu COBOL2000) ist zurückgestellt (06.11.2026): Es gibt keine
 als Messlatte. Wieder aufnehmen, sobald ein Pilotkunde anonymisierte Programme mit Copy-Elementen bereitstellt.
 
 Probe am 16.12.2026: Das openUTM-Handbuch „Anwendungen programmieren mit KDCS“ (V7.0, Kapitel 11.2.4, S. 603–614)
-druckt eine vollständige BS2000-Beispielanwendung ab: DISPLAY, UPDATE, FILES und BADTACS samt KDCDEF-Generierung.
-Ins feste Format übertragen, parsen alle vier Programme ohne Syntaxfehler. Erkannt werden Sections und Paragraphen,
-`ENTRY "WRITING"` und `COPY`. Ungelöst bleiben KCOPC, KCKBC und KCPAC, die aus der openUTM-Bibliothek kommen;
-FORMAO stammt aus der Adressierungshilfe des Formats. Ebenfalls erkannt werden `CALL "KDCS"`, `CALL "FILES"` und die
-indizierte Datei mit READ, WRITE, REWRITE und DELETE. Die einzige Diagnose betrifft `PROGRAM-ID. DISPLAY.`:
-DISPLAY ist ein reserviertes Wort, der Programmname wird trotzdem erkannt. Für die Dialektbreite von COBOL2000 sagt
-das Beispiel wenig, denn es ist fast reines COBOL 85. Was fehlt, ist openUTM-Semantik (O-144):
-
-- `CALL "KDCS"` erscheint als Aufruf eines externen Programms. Die Operation steht vorher in `MOVE MGET TO KCOP`
-  (INIT, MGET, MPUT, PEND mit `KCOM`).
-- Die Zuordnung TAC → Programm aus KDCDEF (`TAC 2,LOCK=2,PROGRAM=UPDATE`, `EXIT PROGRAM=…,USAGE=START`) wird nicht
-  gelesen. Damit fehlt der Einstieg „welches Programm bedient Transaktionscode X“, das Gegenstück zur CICS-CSD.
-
-Der Handbuchtext ist urheberrechtlich geschützt und liegt deshalb nicht im Korpus. Fixtures dafür werden selbst
-geschrieben.
+druckt eine vollständige BS2000-Beispielanwendung ab. Ihre vier Programme parsen ohne Syntaxfehler. Die einzige
+Diagnose betrifft `PROGRAM-ID. DISPLAY.`, weil DISPLAY ein reserviertes Wort ist. Für die Dialektbreite von COBOL2000
+sagt das Beispiel wenig, denn es ist fast reines COBOL 85. Was fehlte, war openUTM-Semantik. Sie ist seit dem
+16.12.2026 da: Abschnitt 7 und E-28.
 
 Reproduzierbare Minimalprobe für O-124 (als Test-Fixture zu übernehmen):
 
@@ -860,3 +849,88 @@ Grenzen: Formate ohne echten Kundenexport sind aus der Herstellerdoku gebaut und
 werden (O-402). Kalenderinhalte (welche Tage ein Kalender meint) werden nicht aufgelöst, nur benannt. Laufzeitdaten
 (Historie, tatsächliche Startzeiten) sind nicht Teil der Exporte. Abnahme: `parser/tests/test_scheduler.py`,
 `backend/tests/test_job_schedule.py`, Eval-Fälle E-C9 (CA-7) und E-C10 (Control-M).
+
+## 7. BS2000: openUTM, KDCDEF und Prozeduren (E-28)
+
+Was sich ohne Kundenbestand bauen ließ, gebaut aus den Herstellerhandbüchern und an selbst verfassten Fixtures
+geprüft (`parser/tests/fixtures/bs2000/`, `parser/tests/test_bs2000.py`). COBOL2000-Programme laufen durch den
+vorhandenen COBOL-Parser.
+
+### 7.1 openUTM-Aufrufe im COBOL-Programm (`parser/cobol/kdcs.py`)
+
+`CALL "KDCS" USING KCPAC [bereich]` wird zu denselben Bausteinen wie `EXEC CICS`: `exec_block` mit Dialekt `UTM`,
+`exec_operation`, `exec_resource`. Die Operation steht nicht im Aufruf, sondern in den `MOVE`-Anweisungen davor
+im selben Paragraphen (`MOVE MGET TO KCOP`, `MOVE "PR" TO KCOM`, `KCRN`, `KCMF`).
+
+| Operation | Ressource aus | Art |
+|---|---|---|
+| MGET, MPUT, FGET, FPUT, DPUT | `KCMF` | `FORMAT` |
+| PEND PR/PA/PS/SP/FC/KP/RE | `KCRN` | `TAC` (Folge-TAC), zusätzlich Kante `STARTS_TAC` |
+| FPUT, DPUT, MCOM | `KCRN` | `DESTINATION` (LTERM, asynchroner TAC, Queue) |
+| APRO | `KCRN` | `LTAC` |
+| GTDA, PTDA | `KCRN` | `TLS` |
+| SGET, SPUT, SREL mit GB/US/LB | `KCRN` | `GSSB`, `ULS`, `LSSB` |
+| DGET, QCRE, QREL | `KCRN` | `QUEUE` |
+
+Der zweite `USING`-Operand ist der Nachrichten- oder Datenbereich: `READS` bei MPUT, FPUT, DPUT, PTDA, SPUT, LPUT,
+`WRITES` bei MGET, FGET, DGET, GTDA, SGET, INFO. Die `CALL`-Kante auf `KDCS` trägt `invocation_kind: utm_kdcs`
+und die Operation. `KDCS` und die mitgelieferten Copy-Elemente (`KCOPC`, `KCKBC`, `KCPAC` …) gelten als Systemziel
+(`external.category = openutm`) und nicht als Lücke.
+
+Grenze: Wird die Operation in einem anderen Paragraphen gesetzt als der Aufruf (gemeinsamer `KDCS-AUFRUF`-Paragraph
+per `PERFORM`), bleibt sie `OTHER`. Dann nennt `operation_candidates` die Operationen, die das Programm überhaupt
+setzt. Eine Datenflussanalyse ist das nicht.
+
+### 7.2 KDCDEF-Generierung (`parser/utm/kdcdef.py`, Sprache `kdcdef`)
+
+| Entität | Rolle | Kante |
+|---|---|---|
+| `kdcdef_file` | Container | `meta.appliname` |
+| `utm_tac` | Routine | `CALL` → Programm aus `PROGRAM=`; `meta` mit `type`, `lock`, `admin`, `tacclass`, `compiler` |
+| `utm_exit` | Routine | `CALL` → Programm aus `EXIT PROGRAM=…,USAGE=START/SHUT/…` |
+| `utm_ltac` | Routine | `meta.lpap`, `meta.rtac` (TAC in der Partneranwendung) |
+
+`DEFAULT <anweisung>` gilt bis zum nächsten `DEFAULT`, `(STD)` setzt zurück. Fortsetzung: Komma am Zeilenende,
+`\` oder ein Zeichen in Spalte 72. Kennwörter und Schlüssel werden nicht übernommen. Der Folge-TAC aus 7.1
+(`STARTS_TAC`) löst sich über den globalen Resolver auf den `utm_tac` auf. Damit trägt der Index die Kette
+Programm → Folge-TAC → Programm. Das openUTM-Administrationsprogramm (`KDCADM`) gilt als Systemziel. Ablauf-View und
+Abhängigkeiten folgen `STARTS_TAC` wie einem Aufruf (`backend/api/process.py`, `backend/services/call_flow.py`).
+
+### 7.3 BS2000-Prozeduren und ENTER-Jobs (`parser/jcl/bs2000.py`)
+
+SDF-, SDF-P- und ISP-Kommandos landen in den JCL-Bausteinen (`jcl_job`, `jcl_proc`, `jcl_step`, `jcl_dataset`,
+`meta.dialect = "bs2000"`). Ablauf-View, Beweispaket und die Dateizuordnung brauchen dafür keinen eigenen Code. Eine
+Datei mit `/LOGON` ist ein Job, sonst eine Prozedur. Ihr Name ist der Dateiname, also z. B. `P.NACHTLAUF`.
+
+| Kommando | Ergebnis |
+|---|---|
+| `/START-EXECUTABLE-PROGRAM`, `/START-PROGRAM`, `/LOAD-…`, ISP `/EXEC` | Schritt, `EXECUTES` → Element aus `*LIB-ELEM(LIB=…,ELEM=…)`, `*MOD(…)` oder Dateiname; `meta.library` |
+| `/START-LMS`, `/START-SORT`, `/START-COBOL2000-COMPILER` … | Schritt mit `execution_kind: utility`; bekannte Werkzeuge als `bs2000_utility` |
+| `/CALL-PROCEDURE`, `/INCLUDE-PROCEDURE`, `/ENTER-PROCEDURE`, ISP `/DO` | Schritt, `EXECUTES` → `jcl_proc` |
+| `/ENTER-JOB` | Schritt, `EXECUTES` → `jcl_job` |
+| `/ADD-FILE-LINK`, `/SET-FILE-LINK`, ISP `/FILE …,LINK=` | Link gilt für die Task; jeder folgende Programmstart bekommt eine Datei-Kante mit `ddname` = Linkname |
+| `/REMOVE-FILE-LINK` | Link entfällt ab hier |
+| `/ASSIGN-SYSDTA`, `/ASSIGN-SYSLST`, `/ASSIGN-SYSOUT` auf eine Datei | wie ein Link `SYSDTA`, `SYSLST`, `SYSOUT` |
+| `/COPY-FILE`, `/CREATE-FILE`, `/DELETE-FILE` … | Datei-Kante am Job oder an der Prozedur |
+
+Über den Linknamen ordnet `core/dataset_assignment.py` die Datei dem `SELECT … ASSIGN TO "linkname"` des
+gestarteten Programms zu, wie bei einem DD-Namen. Kommandos und Operanden dürfen wie in SDF abgekürzt sein. Labels
+(`/.NAME`), Kommentare in `"…"` und Fortsetzungen mit `-` werden verstanden. `//`-Zeilen sind Anweisungen an das
+gestartete Programm und keine JCL. `/IF`, `/SKIP-COMMANDS` und Variablen werden nicht ausgewertet; ein Ziel aus
+`&(NAME)` bleibt `dynamic`.
+
+### 7.4 Erkennung der Dateien
+
+LMS-Exporte haben selten sprechende Endungen. KDCDEF (`.kdcdef`, `.kdc`) und Prozeduren (`.sdf`, `.sdfp`, `.enter`
+und die JCL-Endungen) werden deshalb auch am Inhalt erkannt, ohne Endung oder mit unbekannter Endung
+(`P.NACHTLAUF`, `.txt`). Der Git-Sync liest dafür den Anfang jeder Datei mit unbekannter Endung, außer bei
+Formaten, die nie Quelltext sind (`_NO_SNIFF_SUFFIXES` in `parser/connectors/git.py`). Sonst hilft die Zuordnung
+`language_paths` je Verzeichnis.
+
+### 7.5 Offen (O-414)
+
+Am ersten echten Bestand zu prüfen: COBOL2000-Eigenheiten über COBOL 85 hinaus, die Schreibweise der KDCDEF beim
+Kunden, SDF-P-Prozeduren mit Ablaufsteuerung, Format-Adressierungshilfen (FHS/IFG) als Gegenstück zu BMS,
+EBCDIC-Codetabellen EDF03IRV/EDF041 bei ungewandelten Exporten. Ob `ASSIGN TO "literal"` im Kundenbestand ein
+Linkname oder ein Dateiname ist, entscheidet, ob die Dateizuordnung greift. Datenbankzugriffe auf SESAM/SQL und UDS
+gehören zu O-144.

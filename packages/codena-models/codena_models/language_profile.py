@@ -36,10 +36,11 @@ COBOL = LanguageProfile(
     containers=frozenset({"program", "cobol_program"}),
     routines=frozenset({"paragraph", "section"}),
     data=frozenset({"data_item", "file_fd", "sql_table"}),
-    control_edges=frozenset({"PERFORM", "CALL", "GOTO"}),
+    # ``STARTS_TAC``: openUTM-Folge-TAC (``PEND PR``); das Teilprogramm dahinter nennt die KDCDEF-Generierung.
+    control_edges=frozenset({"PERFORM", "CALL", "GOTO", "STARTS_TAC"}),
     include_edges=frozenset({"COPY", "INCLUDES"}),
     callables=frozenset({"program"}),
-    name_targets=(("COPY", frozenset({"copybook"})),),
+    name_targets=(("COPY", frozenset({"copybook"})), ("STARTS_TAC", frozenset({"utm_tac"}))),
 )
 JAVA = LanguageProfile(
     name="java",
@@ -58,6 +59,16 @@ JCL = LanguageProfile(
     routines=frozenset({"jcl_step"}),
     data=frozenset({"jcl_dataset", "jcl_file"}),
     control_edges=frozenset({"EXECUTES"}),
+    include_edges=frozenset(),
+)
+# openUTM-Generierung (KDCDEF): ein Transaktionscode oder Exit startet ein Teilprogramm (``CALL`` auf das
+# Programm); ein LTAC nennt den TAC einer Partneranwendung.
+KDCDEF = LanguageProfile(
+    name="kdcdef",
+    containers=frozenset({"kdcdef_file"}),
+    routines=frozenset({"utm_tac", "utm_exit", "utm_ltac"}),
+    data=frozenset(),
+    control_edges=frozenset({"CALL"}),
     include_edges=frozenset(),
 )
 BMS = LanguageProfile(
@@ -134,7 +145,7 @@ DATA_EDGES = frozenset(
 # A unit only names another one (import statements); the weakest sign of a dependency between files.
 NAMING_EDGES = frozenset({"IMPORTS", "IMPORTS_MODULE"})
 
-PROFILES: tuple[LanguageProfile, ...] = (COBOL, JAVA, JCL, BMS, ASSEMBLER, SQL, SCHEDULER)
+PROFILES: tuple[LanguageProfile, ...] = (COBOL, JAVA, JCL, KDCDEF, BMS, ASSEMBLER, SQL, SCHEDULER)
 
 CONTROL_EDGES = frozenset().union(*(profile.control_edges for profile in PROFILES))
 INCLUDE_EDGES = frozenset().union(*(profile.include_edges for profile in PROFILES))

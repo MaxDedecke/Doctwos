@@ -1181,3 +1181,29 @@ Gebaut wird zuerst der Standardfall; was an einer Instanz darüber hinaus angepa
 
 **Folgen:** Ein Lauf kostet einen Abruf je Arbeitspaket für die Kommentare. Kundenspezifische Module sind nur lesbar,
 wenn sie ihre Daten über die API ausgeben; Erweiterungen dafür gehören nicht in den gemeinsamen Teil.
+
+## E-28 — BS2000 vorab: openUTM, KDCDEF und Prozeduren auf vorhandenen Bausteinen (16.12.2026)
+
+**Anlass:** Auftrag 16.12.2026. Ein BS2000-Betrieb will mit Codena Wissen über seinen Bestand zurückgewinnen. Bevor ein
+Bestand vorliegt, soll gebaut sein, was ohne ihn geht. Das ist die eigene Entscheidung, die
+`ARBEITSLEITLINIE.md` für BS2000/openUTM verlangt. Der Pilotbezug sind dieser Betrieb und die DRV (rvSystem).
+
+**Entscheidung:**
+
+1. **Keine neue Sprache für Bekanntes.** openUTM-Aufrufe werden zu `exec_block` mit Dialekt `UTM`, wie `EXEC CICS`.
+   BS2000-Prozeduren werden zu JCL-Bausteinen mit `meta.dialect = "bs2000"`. Ablauf-View, Beweispaket und die
+   Dateizuordnung über Link- und DD-Namen greifen so ohne Servercode (CLAUDE.md, MCP-Regel 1).
+2. **Eine neue Sprache nur für die Generierung (`kdcdef`).** Die Zuordnung TAC → Programm steht nirgends sonst. Sie
+   bekommt ein Sprachprofil: `utm_tac` und `utm_exit` sind Routinen, ihre `CALL`-Kante löst sich wie jeder
+   Programmaufruf auf. Ein Folge-TAC aus `PEND` ist die Namenskante `STARTS_TAC` → `utm_tac` (Profil COBOL).
+3. **Nur Belegtes.** Die KDCS-Operation kommt aus `MOVE … TO KCOP` im selben Paragraphen. Fehlt sie dort, heißt sie
+   `OTHER` und das Ergebnis nennt Kandidaten. Prozedur-Variablen bleiben `dynamic`, Ablaufsteuerung wird nicht
+   ausgewertet.
+4. **Keine Handbuchtexte im Repo.** Fujitsu-Beispiele dienen nur als Probe außerhalb des Repos. Fixtures sind selbst
+   verfasst.
+5. **Kennwörter aus der Generierung (`USER …,PASS=`) landen nicht in Metadaten.** Im Quelltext und in den Chunks
+   bleiben sie, wie jeder andere Dateiinhalt.
+
+**Folgen:** Alles ist aus Herstellerdoku gebaut und an keinem echten Bestand geprüft (O-414). SESAM/SQL, UDS,
+FHS-/IFG-Formate und BS2000-Assembler (O-396) sind nicht enthalten. Details: `docs/PARSER.md`, Abschnitt 7.
+

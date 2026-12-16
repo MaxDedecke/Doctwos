@@ -28,6 +28,7 @@ from resources.properties import parse_properties_file
 from resources.sqlscript import parse_sql_file
 from scheduler.parse import parse_scheduler_file
 from shell.parse import parse_shell_file
+from utm.kdcdef import parse_kdcdef_file
 from xslt.parse import parse_xslt_file
 
 
@@ -81,7 +82,7 @@ STRUCTURE_PARSERS: dict[str, ParserEntry] = {
     "jcl": ParserEntry(
         parse=parse_jcl_file,
         root_entity_types=("jcl_file",),
-        parser_version="jcl-structure-6",
+        parser_version="jcl-structure-7",
     ),
     "cobol": ParserEntry(
         parse=_parse_cobol,
@@ -133,6 +134,11 @@ STRUCTURE_PARSERS: dict[str, ParserEntry] = {
         parse=parse_csd_file,
         root_entity_types=("csd_file",),
         parser_version="csd-structure-1",
+    ),
+    "kdcdef": ParserEntry(
+        parse=parse_kdcdef_file,
+        root_entity_types=("kdcdef_file",),
+        parser_version="kdcdef-structure-1",
     ),
     "bms": ParserEntry(
         parse=parse_bms_file,

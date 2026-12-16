@@ -1616,6 +1616,7 @@
       "setsCondition": "Sets condition",
       "submits": "Submits",
       "starts": "Schedules",
+      "startsTac": "Starts follow-up TAC",
       "codeDependency": "Code dependency",
       "semantic": "semantic",
       "keyword": "keyword",
