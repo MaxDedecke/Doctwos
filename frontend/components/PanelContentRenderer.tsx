@@ -75,6 +75,7 @@ type PanelContentRendererProps = {
   chatEndRef: React.RefObject<HTMLDivElement>;
   currentUser: User | null;
   onOpenCallFlow?: (flow: CallFlowData) => boolean;
+  onAskGapQuestion?: (projectId: number | null, question: string, gapId: number) => Promise<boolean>;
   onApplyAgentViewAction?: (action: AgentViewAction, flow?: CallFlowData) => Exclude<AgentViewActionStatus, 'requested'>;
   onAgentViewActionOutcome?: (actionId: string, status: Exclude<AgentViewActionStatus, 'requested'>) => void;
 };
@@ -135,6 +136,7 @@ export function PanelContentRenderer({
   chatEndRef,
   currentUser,
   onOpenCallFlow,
+  onAskGapQuestion,
   onApplyAgentViewAction,
   onAgentViewActionOutcome,
 }: PanelContentRendererProps) {
@@ -241,7 +243,7 @@ export function PanelContentRenderer({
   }
 
   if (contentType === 'analytics') {
-    return <AnswerAnalyticsView selectedProject={selectedProject} currentUser={currentUser} theme={theme} showToast={showToast} />;
+    return <AnswerAnalyticsView selectedProject={selectedProject} currentUser={currentUser} theme={theme} showToast={showToast} onAskGapQuestion={onAskGapQuestion} />;
   }
 
   if (contentType === 'insights') {

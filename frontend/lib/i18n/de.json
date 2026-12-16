@@ -54,7 +54,7 @@
     "hiddenGroups": "Weitere (zu kleine Gruppen)",
     "none": "ohne",
     "definition": "Selbst gelöst heißt: mit Abruf beantwortet, mindestens ein Beleg, keine benannte Lücke, keine verworfenen Zitate, kein 👎 und nicht wiederholt. Gruppen erscheinen erst ab {min} verschiedenen Fragenden; Fragetexte und Pseudonyme werden nach {days} Tagen gelöscht.",
-    "gapsIntro": "Fragen, die Codena nicht belegt beantworten konnte, gruppiert nach Ähnlichkeit und sortiert nach Häufigkeit. Eine Gruppe erscheint ab {min} verschiedenen Fragenden. Trifft eine neue Frage eine erledigte Lücke, öffnet sie wieder.",
+    "gapsIntro": "Fragen, die Codena nicht belegt beantworten konnte, gruppiert nach Ähnlichkeit und sortiert nach Häufigkeit. Eine Gruppe erscheint ab {min} verschiedenen Fragenden. Erledigt ist eine Lücke erst nach bestandener Nachprüfung; trifft danach eine neue Frage sie, öffnet sie wieder.",
     "gapFilter": "Status",
     "gapFilters": {
       "active": "Offen",
@@ -70,7 +70,6 @@
     "copied": "Frage kopiert",
     "gapNote": "Notiz, z. B. welche Quelle fehlt",
     "gapStart": "In Arbeit",
-    "gapDone": "Erledigt",
     "gapDismiss": "Verwerfen",
     "gapReopen": "Wieder öffnen",
     "gapSaveFailed": "Lücke konnte nicht gespeichert werden.",
@@ -78,7 +77,8 @@
       "open": "Offen",
       "in_progress": "In Arbeit",
       "done": "Erledigt",
-      "dismissed": "Verworfen"
+      "dismissed": "Verworfen",
+      "checking": "In Prüfung"
     },
     "kind": {
       "no_sources": "Ohne Beleg",
@@ -107,7 +107,26 @@
     "deleteFailed": "Löschen fehlgeschlagen.",
     "viewerGrant": "Recht „Auswertung“ geben",
     "viewerRevoke": "Recht „Auswertung“ entziehen",
-    "viewerFailed": "Recht „Auswertung“ konnte nicht geändert werden."
+    "viewerFailed": "Recht „Auswertung“ konnte nicht geändert werden.",
+    "gapCheck": "Nachprüfen",
+    "gapCheckStart": "Bis zu drei Beispielfragen im Chat erneut stellen; sind alle belegt beantwortet, gilt die Lücke als erledigt.",
+    "gapCheckTitle": "Nachprüfung",
+    "gapCheckHint": "Jede Frage startet einen neuen Chat im Projekt der Lücke (Evidenzmodus). Belegt heißt: mit Recherche, ohne Lücke im Belegpaket und nicht negativ bewertet. Sind alle belegt, ist die Lücke erledigt; eine nicht belegte Antwort setzt sie zurück auf „In Arbeit“.",
+    "gapCheckCancel": "Prüfung abbrechen",
+    "gapCheckRefresh": "Stand aktualisieren",
+    "checkState": {
+      "pending": "Noch nicht gefragt",
+      "passed": "Belegt beantwortet",
+      "failed": "Nicht belegt beantwortet"
+    },
+    "askInChat": "Im Chat fragen",
+    "askInChatFailed": "Das Projekt der Lücke ist nicht verfügbar.",
+    "insightLink": "Erkenntnis verknüpfen",
+    "insightLinked": "Erkenntnis",
+    "insightSearch": "Erkenntnis im Projekt suchen",
+    "insightUnlink": "Verknüpfung lösen",
+    "insightNone": "Keine Erkenntnis gefunden",
+    "gapCheckLast": "Letzte Nachprüfung"
   },
   "common": {
     "save": "Speichern",
@@ -418,7 +437,11 @@
         "pathLabel": "Pfad auf dem Server",
         "verified": "Repository gefunden ({{count}} Branches)",
         "emptyFolder": "Leerer Ordner",
-        "kind": {"repository": "Klon", "bare": "Mirror", "bundle": "Bundle"}
+        "kind": {
+          "repository": "Klon",
+          "bare": "Mirror",
+          "bundle": "Bundle"
+        }
       },
       "steps": {
         "source": "Quelle",

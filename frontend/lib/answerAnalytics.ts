@@ -50,7 +50,8 @@ export interface AnalyticsSummary {
   by_topic?: AnalyticsGroup[];
 }
 
-export type GapStatus = 'open' | 'in_progress' | 'done' | 'dismissed';
+export type GapStatus = 'open' | 'in_progress' | 'checking' | 'done' | 'dismissed';
+export type GapCheckState = 'pending' | 'passed' | 'failed';
 
 export interface AnswerGapItem {
   id: number;
@@ -66,6 +67,9 @@ export interface AnswerGapItem {
   topics: Array<{ id: number; name: string | null; questions: number }>;
   note: string | null;
   insight_id: number | null;
+  insight?: { id: number; title: string; status: string } | null;
+  /** Nachprüfung: eingefrorene Beispielfragen und der Stand ihrer jüngsten Prüfantwort. */
+  check?: { started_at: string; questions: Array<{ question: string; state: GapCheckState }> } | null;
   first_seen_at: string | null;
   last_seen_at: string | null;
   status_changed_at: string | null;

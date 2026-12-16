@@ -1572,6 +1572,11 @@ Nach Fristablauf leert der Parser-Worker Fragetext, Embedding und Pseudonym; üb
 weniger verschiedenen Fragenden als der Mindestgruppe zeigt Codena nicht. Löscht ein Nutzer ein Gespräch, gehen dessen
 Signale mit.
 
+Erledigt wird eine Lücke nur über „Nachprüfen“: Bis zu drei Beispielfragen werden eingefroren und im Chat erneut gestellt
+(„Im Chat fragen“ öffnet einen neuen Evidenz-Chat im Projekt der Lücke). Diese Prüfantworten zählen nicht in den
+Kennzahlen. Sind alle belegt beantwortet, ist die Lücke erledigt; eine unbelegte oder negativ bewertete Antwort setzt sie
+auf „In Arbeit“ zurück.
+
 ### 22.3 Textbaustein für Betriebsvereinbarung und Datenschutz
 
 > Codena erfasst nach Freischaltung je Antwort ein Signal ohne Nutzerbezug (Kanal, Projekt, Thema, Belegzahl,

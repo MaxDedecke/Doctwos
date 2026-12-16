@@ -30,7 +30,9 @@ from .model_base import Base
 
 # Untergrenze der Mindestgruppengröße; darunter ließen sich Einzelne wiedererkennen.
 MIN_GROUP_SIZE_FLOOR = 5
-GAP_STATUSES = ("open", "in_progress", "done", "dismissed")
+GAP_STATUSES = ("open", "in_progress", "checking", "done", "dismissed")
+# So viele Beispielfragen muss eine Nachprüfung belegt beantworten, damit die Lücke als erledigt gilt.
+CHECK_QUESTIONS = 3
 
 
 class AnswerAnalyticsSettings(Base):
@@ -74,6 +76,9 @@ class AnswerGap(Base):
     status_changed_at = Column(DateTime(timezone=True), nullable=True)
     first_seen_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     last_seen_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    # Nachprüfung: eingefrorene Beispielfragen (JSON-Liste, verschlüsselt) und ihr Beginn.
+    check_started_at = Column(DateTime(timezone=True), nullable=True)
+    check_questions = Column(EncryptedString, nullable=True)
 
 
 class AnswerSignal(Base):
@@ -105,6 +110,10 @@ class AnswerSignal(Base):
     embedding = Column(Vector(1024), nullable=True)
     profile_key = Column(String(64), nullable=True)
     gap_id = Column(Integer, ForeignKey("answer_gaps.id", ondelete="SET NULL"), nullable=True)
+    # Prüfantwort einer Nachprüfung: zählt weder in Kennzahlen noch in Lückengruppen.
+    check_gap_id = Column(
+        Integer, ForeignKey("answer_gaps.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     anonymized_at = Column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
@@ -156,5 +165,8 @@ def anonymize_expired(db: Session, now: Optional[datetime] = None) -> int:
             synchronize_session=False,
         )
     )
+    db.query(AnswerGap).filter(
+        AnswerGap.check_started_at < cutoff, AnswerGap.check_questions.isnot(None)
+    ).update({AnswerGap.check_questions: None}, synchronize_session=False)
     db.commit()
     return count

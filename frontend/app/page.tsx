@@ -53,6 +53,7 @@ import { Suspense } from 'react';
 import { api } from './services/api';
 import { useRequestGate } from '@/lib/requestGate';
 import { useProjectTransition } from '@/hooks/useProjectTransition';
+import { useAskGapQuestion } from '@/hooks/useAskGapQuestion';
 
 const MemoSettingsModal = React.memo(SettingsModal);
 const MemoGlobalSearch = React.memo(GlobalSearch);
@@ -500,6 +501,8 @@ function AppContent() {
   // Divider interaction lives in useWorkspaceLayout.
 
   const handleOpenCallFlow = useOpenCallFlow({ t, showToast, panelConfigs, panelFrozen, setPanelSelections, addPanel, setActiveMobileTab });
+  const openChat = useCallback(() => { if (!ensurePanelType('chat')) showToast(t('page.toast.noPanelSpace'), 'error'); setActiveMobileTab('chat'); }, [ensurePanelType, setActiveMobileTab, showToast, t]);
+  const askGapQuestion = useAskGapQuestion({ projects, selectedProject, chatMessages, isLoading, changeProject, resetChatSession, setChatMode: changeChatMode, handleSendChat, openChat });
 
   const renderPanelContent = (index: number, contentType: string, selection: PanelSelection) => {
     const panelId = panelIds[index] ?? `panel-${index}`;
@@ -562,6 +565,7 @@ function AppContent() {
       chatEndRef={chatEndRef}
       currentUser={currentUser}
       onOpenCallFlow={handleOpenCallFlow}
+      onAskGapQuestion={askGapQuestion}
       onApplyAgentViewAction={handleOpenAgentViewAction}
       onAgentViewActionOutcome={recordAgentViewActionOutcome}
     />

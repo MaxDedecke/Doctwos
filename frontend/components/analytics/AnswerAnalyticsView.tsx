@@ -10,13 +10,14 @@ import { cn } from '@/lib/utils';
 import type { Project, User } from '@/types/domain';
 import { AnalyticsOverview } from './AnalyticsOverview';
 import { AnswerGapList } from './AnswerGapList';
+import type { AskGapQuestion } from './GapCheckSection';
 
 const PERIODS = [30, 90, 365];
 const CHANNELS = ['web', 'teams'];
 
 /** Auswertung der Antworten (E-30): Kennzahlen und Lücken-Arbeitsliste, zusammengefasst und ohne Personenbezug. */
-export function AnswerAnalyticsView({ selectedProject, currentUser, theme, showToast }: {
-  selectedProject: Project | null; currentUser: User | null; theme: string; showToast: ShowToast;
+export function AnswerAnalyticsView({ selectedProject, currentUser, theme, showToast, onAskGapQuestion }: {
+  selectedProject: Project | null; currentUser: User | null; theme: string; showToast: ShowToast; onAskGapQuestion?: AskGapQuestion;
 }) {
   const { t } = useLanguage();
   const isDark = theme === 'dark';
@@ -109,7 +110,7 @@ export function AnswerAnalyticsView({ selectedProject, currentUser, theme, showT
           : data ? <AnalyticsOverview data={data} isDark={isDark} />
             : <p className="py-6 text-center text-xs text-ds-zinc-500">{t('answerAnalytics.loading')}</p>
       ) : (
-        <AnswerGapList projectId={projectId} isDark={isDark} theme={theme} showToast={showToast} />
+        <AnswerGapList projectId={projectId} isDark={isDark} theme={theme} showToast={showToast} onAsk={onAskGapQuestion} />
       )}
     </div>
   );

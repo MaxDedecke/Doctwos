@@ -218,6 +218,8 @@ export interface ChatMetadata {
     qualified_name?: string | null;
   }) | null;
   refs?: ChatReference[];
+  /** Prüffrage einer Lücke der Auswertung (O-417); der Server ordnet die Antwort der Nachprüfung zu. */
+  gap_check?: number;
   /** Namen und Größen der Anhänge einer Frage (der Inhalt liegt verschlüsselt auf dem Server). */
   attachments?: Array<{ name: string; chars: number }>;
   agent_steps?: AgentStep[];

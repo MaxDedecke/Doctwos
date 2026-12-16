@@ -1,31 +1,34 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Copy, Loader2 } from 'lucide-react';
+import { ClipboardCheck, Copy, Loader2 } from 'lucide-react';
 import { api } from '@/app/services/api';
 import { ListPager } from '@/components/settings/ListPager';
 import type { ShowToast } from '@/components/Toast';
 import { sortedKinds, type AnswerGapItem, type AnswerGapPage, type GapStatus } from '@/lib/answerAnalytics';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
+import { GapCheckList, GapInsightLink, type AskGapQuestion } from './GapCheckSection';
 import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 10;
 const FILTERS: Record<string, GapStatus[]> = {
-  active: ['open', 'in_progress'],
+  active: ['open', 'in_progress', 'checking'],
   done: ['done'],
   dismissed: ['dismissed'],
 };
 
-function GapCard({ gap, isDark, onChange, showToast }: {
-  gap: AnswerGapItem; isDark: boolean; onChange: (gap: AnswerGapItem) => void; showToast: ShowToast;
+type ManualStatus = 'open' | 'in_progress' | 'dismissed';
+
+function GapCard({ gap, isDark, onChange, onAsk, onReload, showToast }: {
+  gap: AnswerGapItem; isDark: boolean; onChange: (gap: AnswerGapItem) => void; onAsk?: AskGapQuestion; onReload: () => void; showToast: ShowToast;
 }) {
   const { t } = useLanguage();
   const [note, setNote] = useState(gap.note || '');
   const [saving, setSaving] = useState(false);
-  const save = async (data: { status?: GapStatus; note?: string | null }) => {
+  const save = async (data: { status?: ManualStatus; note?: string | null; insight_id?: number | null } | 'check') => {
     setSaving(true);
     try {
-      const response = await api.updateAnswerGap(gap.id, data);
+      const response = data === 'check' ? await api.startAnswerGapCheck(gap.id) : await api.updateAnswerGap(gap.id, data);
       onChange(response.data);
     } catch (err) {
       showToast(t('answerAnalytics.gapSaveFailed'), 'error', err);
@@ -39,11 +42,15 @@ function GapCard({ gap, isDark, onChange, showToast }: {
       showToast(t('answerAnalytics.copied'), 'success');
     } catch { /* Zwischenablage ohne Berechtigung: still */ }
   };
-  const actions: Array<[GapStatus, string]> = gap.status === 'open'
-    ? [['in_progress', 'gapStart'], ['done', 'gapDone'], ['dismissed', 'gapDismiss']]
+  // Erledigt wird eine Lücke nur über die Nachprüfung; sie startet, sobald jemand eine Quelle ergänzt hat.
+  const actions: Array<[ManualStatus, string]> = gap.status === 'open'
+    ? [['in_progress', 'gapStart'], ['dismissed', 'gapDismiss']]
     : gap.status === 'in_progress'
-      ? [['done', 'gapDone'], ['dismissed', 'gapDismiss'], ['open', 'gapReopen']]
-      : [['open', 'gapReopen']];
+      ? [['dismissed', 'gapDismiss'], ['open', 'gapReopen']]
+      : gap.status === 'checking'
+        ? [['in_progress', 'gapCheckCancel'], ['dismissed', 'gapDismiss']]
+        : [['open', 'gapReopen']];
+  const canCheck = (gap.status === 'open' || gap.status === 'in_progress') && gap.examples.length > 0;
   return (
     <article className={cn('rounded-lg border p-3', isDark ? 'border-ds-zinc-800 bg-ds-zinc-950/40' : 'border-ds-zinc-200 bg-ds-white')}>
       <header className="flex flex-wrap items-start justify-between gap-2">
@@ -56,7 +63,7 @@ function GapCard({ gap, isDark, onChange, showToast }: {
           </p>
         </div>
         <span className={cn('rounded-full px-2 py-0.5 text-[0.625rem] font-semibold',
-          gap.status === 'open' ? 'bg-ds-amber-500/15 text-ds-amber-600' : gap.status === 'in_progress' ? 'bg-ds-indigo-500/15 text-ds-indigo-500' : 'bg-ds-zinc-500/15 text-ds-zinc-500')}>
+          gap.status === 'open' ? 'bg-ds-amber-500/15 text-ds-amber-600' : gap.status === 'in_progress' || gap.status === 'checking' ? 'bg-ds-indigo-500/15 text-ds-indigo-500' : 'bg-ds-zinc-500/15 text-ds-zinc-500')}>
           {t(`answerAnalytics.status.${gap.status}`)}
         </span>
       </header>
@@ -84,11 +91,19 @@ function GapCard({ gap, isDark, onChange, showToast }: {
           </ul>
         </details>
       )}
+      <GapCheckList gap={gap} onAsk={onAsk} onReload={onReload} showToast={showToast} />
+      <GapInsightLink gap={gap} isDark={isDark} disabled={saving} onSave={insightId => void save({ insight_id: insightId })} />
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <input value={note} onChange={event => setNote(event.target.value)} maxLength={2000}
           onBlur={() => { if ((gap.note || '') !== note.trim()) void save({ note }); }}
           placeholder={t('answerAnalytics.gapNote')} aria-label={t('answerAnalytics.gapNote')}
           className={cn('h-7 min-w-0 flex-1 rounded border px-2 text-xs', isDark ? 'border-ds-zinc-700 bg-ds-zinc-900' : 'border-ds-zinc-300 bg-ds-white')} />
+        {canCheck && (
+          <button type="button" disabled={saving} onClick={() => void save('check')} title={t('answerAnalytics.gapCheckStart')}
+            className="inline-flex h-7 items-center gap-1 rounded bg-ds-indigo-500 px-2 text-[0.625rem] font-medium text-ds-white hover:bg-ds-indigo-600 disabled:opacity-50">
+            <ClipboardCheck className="h-3 w-3" />{t('answerAnalytics.gapCheck')}
+          </button>
+        )}
         {actions.map(([status, label]) => (
           <button key={status} type="button" disabled={saving} onClick={() => void save({ status })}
             className={cn('h-7 rounded border px-2 text-[0.625rem] font-medium disabled:opacity-50', isDark ? 'border-ds-zinc-700 hover:bg-ds-zinc-800' : 'border-ds-zinc-300 hover:bg-ds-zinc-100')}>
@@ -101,8 +116,8 @@ function GapCard({ gap, isDark, onChange, showToast }: {
   );
 }
 
-export function AnswerGapList({ projectId, isDark, theme, showToast }: {
-  projectId?: number; isDark: boolean; theme: string; showToast: ShowToast;
+export function AnswerGapList({ projectId, isDark, theme, showToast, onAsk }: {
+  projectId?: number; isDark: boolean; theme: string; showToast: ShowToast; onAsk?: AskGapQuestion;
 }) {
   const { t } = useLanguage();
   const [filter, setFilter] = useState<keyof typeof FILTERS>('active');
@@ -152,7 +167,7 @@ export function AnswerGapList({ projectId, isDark, theme, showToast }: {
       ) : !data || data.items.length === 0 ? (
         <p className="rounded-lg border border-dashed p-4 text-xs text-ds-zinc-500">{t('answerAnalytics.gapsEmpty')}</p>
       ) : (
-        data.items.map(gap => <GapCard key={gap.id} gap={gap} isDark={isDark} onChange={replace} showToast={showToast} />)
+        data.items.map(gap => <GapCard key={gap.id} gap={gap} isDark={isDark} onChange={replace} onAsk={onAsk} onReload={() => void load()} showToast={showToast} />)
       )}
       {data && <ListPager page={page} pageSize={PAGE_SIZE} shown={data.items.length} total={data.total} loading={loading} theme={theme} onPageChange={setPage} />}
     </div>

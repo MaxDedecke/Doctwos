@@ -6,15 +6,15 @@ import { LanguageProvider } from '@/lib/i18n/LanguageContext';
 import { AnswerAnalyticsView } from './AnswerAnalyticsView';
 
 vi.mock('@/app/services/api', () => ({
-  api: { getAnalyticsSummary: vi.fn(), analyticsCsvUrl: vi.fn(() => '/analytics/summary.csv'), getAnswerGaps: vi.fn(), updateAnswerGap: vi.fn() },
+  api: { getAnalyticsSummary: vi.fn(), analyticsCsvUrl: vi.fn(() => '/analytics/summary.csv'), getAnswerGaps: vi.fn(), updateAnswerGap: vi.fn(), startAnswerGapCheck: vi.fn(), getInsightWorklist: vi.fn() },
 }));
 
 const viewer = { id: 1, username: 'pflege', can_view_analytics: true };
 const base = { enabled: true, min_group_size: 5, minutes_per_answer: 6, retention_days: 90, start: '2026-09-17', end: '2026-12-17' };
 const rates = { questions: 40, answered: 36, self_served: 27, self_served_rate: 0.75, cited_rate: 0.9, downvote_rate: 0.05, gap_rate: 0.25, upvoted: 8, downvoted: 2 };
 
-function renderView() {
-  return render(<LanguageProvider><AnswerAnalyticsView selectedProject={null} currentUser={viewer} theme="light" showToast={vi.fn()} /></LanguageProvider>);
+function renderView(onAskGapQuestion?: (projectId: number | null, question: string, gapId: number) => Promise<boolean>) {
+  return render(<LanguageProvider><AnswerAnalyticsView selectedProject={null} currentUser={viewer} theme="light" showToast={vi.fn()} onAskGapQuestion={onAskGapQuestion} /></LanguageProvider>);
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -41,21 +41,46 @@ it('says why nothing is shown below the minimum group', async () => {
   expect(await screen.findByText(/Zu wenige verschiedene Fragende \(unter 5\)/)).toBeTruthy();
 });
 
-it('moves a gap out of the open list when it is resolved', async () => {
+const gap = {
+  id: 4, status: 'open' as const, project_id: 2, project_name: 'Beitrag', title: 'Wo ist die KDCDEF-Doku?',
+  examples: ['Wo ist die KDCDEF-Doku?', 'Wer erzeugt KDCDEF?'], questions: 7, askers: 5, kinds: { no_sources: 6, downvoted: 1 },
+  feedback_reasons: {}, topics: [], note: null, insight_id: null, first_seen_at: null, last_seen_at: null, status_changed_at: null,
+};
+
+it('offers no manual done: a gap is closed by a re-check asked in the chat', async () => {
   vi.mocked(api.getAnalyticsSummary).mockResolvedValue(axiosResponse({ ...base, suppressed: false, totals: { ...rates, questions: 0 } }));
-  const gap = {
-    id: 4, status: 'open' as const, project_id: 2, project_name: 'Beitrag', title: 'Wo ist die KDCDEF-Doku?',
-    examples: ['Wo ist die KDCDEF-Doku?'], questions: 7, askers: 5, kinds: { no_sources: 6, downvoted: 1 },
-    feedback_reasons: {}, topics: [], note: null, insight_id: null, first_seen_at: null, last_seen_at: null, status_changed_at: null,
-  };
   vi.mocked(api.getAnswerGaps).mockResolvedValue(axiosResponse({ total: 1, min_group_size: 5, items: [gap] }));
-  vi.mocked(api.updateAnswerGap).mockResolvedValue(axiosResponse({ ...gap, status: 'done' }));
-  renderView();
+  vi.mocked(api.startAnswerGapCheck).mockResolvedValue(axiosResponse({
+    ...gap, status: 'checking',
+    check: { started_at: '2026-12-16T10:00:00Z', questions: [
+      { question: 'Wo ist die KDCDEF-Doku?', state: 'passed' },
+      { question: 'Wer erzeugt KDCDEF?', state: 'pending' },
+    ] },
+  }));
+  const ask = vi.fn().mockResolvedValue(true);
+  renderView(ask);
   fireEvent.click(screen.getByRole('tab', { name: 'Lücken' }));
   expect(await screen.findByText('7 Fragen von 5 Fragenden · Beitrag')).toBeTruthy();
   expect(screen.getByText('Ohne Beleg · 6')).toBeTruthy();
-  fireEvent.click(within(screen.getByRole('article')).getByRole('button', { name: 'Erledigt' }));
-  await waitFor(() => expect(api.updateAnswerGap).toHaveBeenCalledWith(4, { status: 'done' }));
+  const card = within(screen.getByRole('article'));
+  expect(card.queryByRole('button', { name: 'Erledigt' })).toBeNull();
+  fireEvent.click(card.getByRole('button', { name: 'Nachprüfen' }));
+  await waitFor(() => expect(api.startAnswerGapCheck).toHaveBeenCalledWith(4));
+  const askButtons = await card.findAllByRole('button', { name: 'Im Chat fragen' });
+  expect(askButtons).toHaveLength(1);
+  fireEvent.click(askButtons[0]);
+  await waitFor(() => expect(ask).toHaveBeenCalledWith(2, 'Wer erzeugt KDCDEF?', 4));
+});
+
+it('moves a gap out of the active list when it is dismissed', async () => {
+  vi.mocked(api.getAnalyticsSummary).mockResolvedValue(axiosResponse({ ...base, suppressed: false, totals: { ...rates, questions: 0 } }));
+  vi.mocked(api.getAnswerGaps).mockResolvedValue(axiosResponse({ total: 1, min_group_size: 5, items: [gap] }));
+  vi.mocked(api.updateAnswerGap).mockResolvedValue(axiosResponse({ ...gap, status: 'dismissed' }));
+  renderView();
+  fireEvent.click(screen.getByRole('tab', { name: 'Lücken' }));
+  await screen.findByText('7 Fragen von 5 Fragenden · Beitrag');
+  fireEvent.click(within(screen.getByRole('article')).getByRole('button', { name: 'Verwerfen' }));
+  await waitFor(() => expect(api.updateAnswerGap).toHaveBeenCalledWith(4, { status: 'dismissed' }));
   await waitFor(() => expect(screen.getByText('Keine Lücken in dieser Auswahl.')).toBeTruthy());
 });
 

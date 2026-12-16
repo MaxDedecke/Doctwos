@@ -475,6 +475,7 @@ class ChatTurnRun:
             citations_rejected=not outcome.source_consistent,
             index_stale=bool(stale),
             agent_steps=outcome.agent_steps,
+            gap_check=(self.turn.user_message.metadata_json or {}).get("gap_check"),
         )
         self.db.commit()
         yield saved

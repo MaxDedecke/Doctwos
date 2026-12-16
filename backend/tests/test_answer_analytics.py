@@ -17,6 +17,7 @@ from services.answer_signals import (
     classify_intent,
     evidence_gap_kinds,
     record_answer_signal,
+    record_feedback,
 )
 
 VECTOR = [1.0] + [0.0] * 1023
@@ -248,6 +249,69 @@ def test_gap_list_shows_examples_only_from_the_minimum_on(client, db_session, an
     assert updated.status_code == 200 and updated.json()["status"] == "in_progress"
     assert client.patch(f"/analytics/gaps/{gap.id}", json={"insight_id": 999999}).status_code == 404
     assert client.get("/analytics/gaps", params={"status": ["done"]}).json()["items"] == []
+
+
+def test_gap_is_done_only_after_its_examples_are_answered_with_evidence(
+    client, db_session, analytics_state
+):
+    analytics_state.enabled = True
+    db_session.commit()
+    user = _user(db_session)
+    gap = AnswerGap(status="in_progress", profile_key="k", centroid=VECTOR)
+    db_session.add(gap)
+    db_session.commit()
+    for index in range(5):
+        _signal(
+            db_session,
+            user,
+            actor=f"c{index}",
+            cited=0,
+            gaps=["no_sources"],
+            gap_id=gap.id,
+            question=f"Wie wird KDCDEF {index} erzeugt?",
+        )
+    assert client.patch(f"/analytics/gaps/{gap.id}", json={"status": "done"}).status_code == 422
+
+    started = client.post(f"/analytics/gaps/{gap.id}/check").json()
+    assert started["status"] == "checking"
+    questions = [item["question"] for item in started["check"]["questions"]]
+    assert len(questions) == 3 and {i["state"] for i in started["check"]["questions"]} == {
+        "pending"
+    }
+
+    def ask(question, cited=1, gap_check=gap.id):
+        signal = _record(
+            db_session,
+            user,
+            _answer(db_session, user, question),
+            question=question,
+            cited_count=cited,
+            gap_check=gap_check,
+        )
+        db_session.commit()
+        return signal
+
+    unrelated = ask("Was macht PGM01?")
+    assert unrelated.check_gap_id is None
+    ask(questions[0])
+    ask(questions[1])
+    db_session.refresh(gap)
+    assert gap.status == "checking"
+    ask(questions[2], cited=0)
+    db_session.refresh(gap)
+    assert gap.status == "in_progress"
+
+    client.post(f"/analytics/gaps/{gap.id}/check")
+    answers = [ask(question) for question in questions]
+    db_session.refresh(gap)
+    assert gap.status == "done"
+    summary = client.get("/analytics/summary").json()
+    assert summary["totals"]["questions"] == 6  # fünf Lückenfragen und die eine gewöhnliche Frage
+
+    record_feedback(db_session, answers[1].chat_message_id, "down", "wrong")
+    db_session.commit()
+    db_session.refresh(gap)
+    assert gap.status == "in_progress"
 
 
 def test_settings_keep_the_group_size_floor(client, db_session, analytics_state):

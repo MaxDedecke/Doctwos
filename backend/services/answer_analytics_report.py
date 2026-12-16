@@ -28,8 +28,10 @@ from codena_models.answer_analytics import (
 from codena_models.database import Insight, Project, Topic, User
 from core.projects import get_visible_project_ids
 from core.teams import is_admin
+from services import answer_gap_checks
 
 MAX_EXAMPLES = 5
+MANUAL_STATUSES = ("open", "in_progress", "dismissed")
 
 
 class AnalyticsForbidden(Exception):
@@ -56,7 +58,12 @@ class Scope:
 
 
 def _scope_filters(db: Session, user: User, scope: Scope) -> list:
-    filters = [AnswerSignal.created_at >= scope.start, AnswerSignal.created_at < scope.end]
+    filters = [
+        AnswerSignal.created_at >= scope.start,
+        AnswerSignal.created_at < scope.end,
+        # Prüfantworten einer Nachprüfung sind keine Nutzung.
+        AnswerSignal.check_gap_id.is_(None),
+    ]
     visible = get_visible_project_ids(user, db)
     if visible is not None:
         filters.append(AnswerSignal.project_id.in_(visible or [-1]))
@@ -285,6 +292,13 @@ def _gap_detail(db: Session, gap: AnswerGap, questions: int, askers: int, min_gr
         if gap.project_id
         else None
     )
+    insight = (
+        db.query(Insight.id, Insight.title, Insight.status)
+        .filter(Insight.id == gap.insight_id)
+        .first()
+        if gap.insight_id
+        else None
+    )
     return {
         "id": gap.id,
         "status": gap.status,
@@ -302,6 +316,12 @@ def _gap_detail(db: Session, gap: AnswerGap, questions: int, askers: int, min_gr
         ],
         "note": gap.note,
         "insight_id": gap.insight_id,
+        "insight": (
+            {"id": insight.id, "title": insight.title, "status": insight.status}
+            if insight
+            else None
+        ),
+        "check": answer_gap_checks.check_state(db, gap),
         "first_seen_at": gap.first_seen_at.isoformat() if gap.first_seen_at else None,
         "last_seen_at": gap.last_seen_at.isoformat() if gap.last_seen_at else None,
         "status_changed_at": gap.status_changed_at.isoformat() if gap.status_changed_at else None,
@@ -353,7 +373,8 @@ def update_gap(
         raise AnalyticsNotFound("Lücke nicht gefunden")
     gap = row.AnswerGap
     if "status" in fields:
-        if status not in GAP_STATUSES:
+        # Erledigt wird eine Lücke nur über die Nachprüfung (start_gap_check), nicht per Zuruf.
+        if status not in MANUAL_STATUSES:
             raise ValueError("Unbekannter Status")
         if status != gap.status:
             gap.status = status
@@ -370,6 +391,16 @@ def update_gap(
     db.commit()
     min_group = max(analytics_settings(db).min_group_size, 5)
     return _gap_detail(db, gap, row.questions, row.askers, min_group)
+
+
+def start_gap_check(db: Session, user: User, gap_id: int) -> dict:
+    row = _gap_rows(db, user, list(GAP_STATUSES), None).filter(AnswerGap.id == gap_id).first()
+    if row is None:
+        raise AnalyticsNotFound("Lücke nicht gefunden")
+    min_group = max(analytics_settings(db).min_group_size, 5)
+    detail = _gap_detail(db, row.AnswerGap, row.questions, row.askers, min_group)
+    answer_gap_checks.start_check(db, row.AnswerGap, detail["examples"], user)
+    return _gap_detail(db, row.AnswerGap, row.questions, row.askers, min_group)
 
 
 def default_scope(days: int, now: Optional[datetime] = None) -> tuple[datetime, datetime]:

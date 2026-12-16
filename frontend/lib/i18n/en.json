@@ -54,7 +54,7 @@
     "hiddenGroups": "Other (groups too small)",
     "none": "none",
     "definition": "Self-served means: answered with retrieval, at least one citation, no named gap, no rejected citations, no 👎 and not retried. Groups appear from {min} distinct askers; question texts and pseudonyms are deleted after {days} days.",
-    "gapsIntro": "Questions Codena could not answer with evidence, grouped by similarity and sorted by frequency. A group appears from {min} distinct askers. If a new question hits a resolved gap, it reopens.",
+    "gapsIntro": "Questions Codena could not answer with evidence, grouped by similarity and sorted by frequency. A group appears from {min} distinct askers on. A gap is done only after a passed re-check; if a new question matches it afterwards, it reopens.",
     "gapFilter": "Status",
     "gapFilters": {
       "active": "Open",
@@ -70,7 +70,6 @@
     "copied": "Question copied",
     "gapNote": "Note, e.g. which source is missing",
     "gapStart": "In progress",
-    "gapDone": "Resolved",
     "gapDismiss": "Dismiss",
     "gapReopen": "Reopen",
     "gapSaveFailed": "Gap could not be saved.",
@@ -78,7 +77,8 @@
       "open": "Open",
       "in_progress": "In progress",
       "done": "Resolved",
-      "dismissed": "Dismissed"
+      "dismissed": "Dismissed",
+      "checking": "Checking"
     },
     "kind": {
       "no_sources": "No evidence",
@@ -107,7 +107,26 @@
     "deleteFailed": "Delete failed.",
     "viewerGrant": "Grant “Analytics” right",
     "viewerRevoke": "Revoke “Analytics” right",
-    "viewerFailed": "“Analytics” right could not be changed."
+    "viewerFailed": "“Analytics” right could not be changed.",
+    "gapCheck": "Re-check",
+    "gapCheckStart": "Ask up to three example questions again in the chat; once all are answered with evidence, the gap counts as done.",
+    "gapCheckTitle": "Re-check",
+    "gapCheckHint": "Each question starts a new chat in the gap’s project (evidence mode). With evidence means: with retrieval, no gap in the evidence package and not downvoted. Once all pass the gap is done; an answer without evidence sets it back to “In progress”.",
+    "gapCheckCancel": "Cancel check",
+    "gapCheckRefresh": "Refresh status",
+    "checkState": {
+      "pending": "Not asked yet",
+      "passed": "Answered with evidence",
+      "failed": "Not answered with evidence"
+    },
+    "askInChat": "Ask in chat",
+    "askInChatFailed": "The gap’s project is not available.",
+    "insightLink": "Link insight",
+    "insightLinked": "Insight",
+    "insightSearch": "Search insights in the project",
+    "insightUnlink": "Unlink",
+    "insightNone": "No insight found",
+    "gapCheckLast": "Last re-check"
   },
   "common": {
     "save": "Save",
@@ -418,7 +437,11 @@
         "pathLabel": "Path on the server",
         "verified": "Repository found ({{count}} branches)",
         "emptyFolder": "Empty folder",
-        "kind": {"repository": "Clone", "bare": "Mirror", "bundle": "Bundle"}
+        "kind": {
+          "repository": "Clone",
+          "bare": "Mirror",
+          "bundle": "Bundle"
+        }
       },
       "steps": {
         "source": "Source",

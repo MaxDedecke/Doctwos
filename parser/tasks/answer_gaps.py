@@ -84,6 +84,7 @@ async def refresh_answer_gaps(limit: int = BATCH) -> dict:
             .filter(
                 gap_candidate(),
                 AnswerSignal.gap_id.is_(None),
+                AnswerSignal.check_gap_id.is_(None),
                 AnswerSignal.question.isnot(None),
                 AnswerSignal.anonymized_at.is_(None),
             )

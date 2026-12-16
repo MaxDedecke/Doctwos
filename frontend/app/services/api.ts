@@ -320,8 +320,10 @@ export const api = {
     },
     getAnswerGaps: (params: { status?: GapStatus[]; project_id?: number; limit?: number; offset?: number } = {}) =>
         axios.get<AnswerGapPage>(`${API_URL}/analytics/gaps`, { params, paramsSerializer: { indexes: null } }),
-    updateAnswerGap: (gapId: number, data: { status?: GapStatus; note?: string | null }) =>
+    updateAnswerGap: (gapId: number, data: { status?: Exclude<GapStatus, 'checking' | 'done'>; note?: string | null; insight_id?: number | null }) =>
         axios.patch<AnswerGapItem>(`${API_URL}/analytics/gaps/${gapId}`, data),
+    startAnswerGapCheck: (gapId: number) =>
+        axios.post<AnswerGapItem>(`${API_URL}/analytics/gaps/${gapId}/check`),
     getAnalyticsSettings: () => axios.get<AnswerAnalyticsSettings>(`${API_URL}/analytics/settings`),
     updateAnalyticsSettings: (data: Omit<AnswerAnalyticsSettings, 'updated_at'>) =>
         axios.put<AnswerAnalyticsSettings>(`${API_URL}/analytics/settings`, data),

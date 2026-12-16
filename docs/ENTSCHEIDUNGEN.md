@@ -1261,6 +1261,12 @@ Verhaltenskontrolle (§87 BetrVG) und scheiterte beim Kunden an der DSGVO. Löst
 7. **Lücken auf dem vorhandenen Worker:** Nicht gelöste Fragen werden eingebettet und je Projekt gruppiert
    (Kosinusabstand ≤ 0,25, `parser/tasks/answer_gaps.py`). Trifft eine neue Frage eine erledigte Lücke, öffnet sie
    wieder. Kein neuer Dienst.
+8. **Erledigt nur nach Nachprüfung (O-417):** Eine Lücke lässt sich nicht per Zuruf schließen. „Nachprüfen“ friert bis
+   zu drei Beispielfragen ein; wer prüft, stellt sie über „Im Chat fragen“ in einem neuen Evidenz-Chat im Projekt der
+   Lücke, also mit dem echten Agenten statt einer Ersatzprüfung. Diese Prüfantworten tragen `check_gap_id`, zählen nicht
+   in Kennzahlen und Lückengruppen und entscheiden den Status (`services/answer_gap_checks.py`): alle belegt → erledigt,
+   eine unbelegt oder später mit 👎 → wieder „In Arbeit“. Die eingefrorenen Fragen verfallen mit derselben Frist.
+   Eine Erkenntnis lässt sich an die Lücke knüpfen, aber nur aus demselben Projekt.
 
 **Folgen:** Der Kunde braucht für den Betrieb eine Betriebsvereinbarung bzw. Zustimmung des Datenschutzes; Textbaustein
 in `docs/DEPLOYMENT.md`, Abschnitt 22. MCP-Aufrufe zählen noch nicht mit (O-420).

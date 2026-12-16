@@ -24,6 +24,7 @@ from codena_models.answer_analytics import (
     anonymize_expired as anonymize_expired,
 )
 from codena_models.database import ChatMessage, User
+from services import answer_gap_checks
 
 CHANNELS = ("web", "teams")
 INTENTS = ("troubleshoot", "howto", "code", "lookup", "other")
@@ -141,6 +142,7 @@ def record_answer_signal(
     citations_rejected: bool,
     index_stale: bool,
     agent_steps: Iterable,
+    gap_check: Optional[int] = None,
 ) -> Optional[AnswerSignal]:
     """Legt das Signal einer Antwort an oder aktualisiert es, wenn die Antwort wiederholt wurde. Committet nicht."""
     if not get_settings(db).enabled:
@@ -176,6 +178,18 @@ def record_answer_signal(
     signal.feedback_reason = None
     signal.actor_key = actor_key(user.id)
     signal.question = (question or "")[:4000] or None
+    if gap_check is not None or signal.check_gap_id is not None:
+        from services.answer_analytics_report import can_view_analytics
+
+        answer_gap_checks.attach_check(
+            db,
+            signal,
+            gap_id=gap_check,
+            user=user,
+            project_id=project_id,
+            question=question,
+            can_view=can_view_analytics(db, user),
+        )
     return signal
 
 
@@ -188,6 +202,7 @@ def record_feedback(
         return
     signal.feedback = feedback
     signal.feedback_reason = reason if feedback == "down" else None
+    answer_gap_checks.reevaluate_for_signal(db, signal)
 
 
 def delete_all_signals(db: Session) -> int:

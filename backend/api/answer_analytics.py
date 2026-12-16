@@ -33,7 +33,7 @@ class SettingsUpdate(BaseModel):
 
 
 class GapUpdate(BaseModel):
-    status: Optional[Literal["open", "in_progress", "done", "dismissed"]] = None
+    status: Optional[Literal["open", "in_progress", "dismissed"]] = None
     note: Optional[str] = Field(default=None, max_length=2000)
     insight_id: Optional[int] = None
 
@@ -139,6 +139,21 @@ def patch_gap(
             insight_id=body.insight_id,
             fields=set(body.model_fields_set),
         )
+    except report.AnalyticsNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/gaps/{gap_id}/check")
+def start_gap_check(
+    gap_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_viewer),
+):
+    """Friert bis zu drei Beispielfragen ein; im Chat gestellt und belegt beantwortet, gilt die Lücke als erledigt."""
+    try:
+        return report.start_gap_check(db, user, gap_id)
     except report.AnalyticsNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except ValueError as exc:
