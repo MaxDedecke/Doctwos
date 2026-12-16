@@ -245,9 +245,8 @@ export function Sidebar({
                     theme={theme}
                     onSelect={(session) => {
                       handleSessionSelect(session);
-                      if (typeof window !== 'undefined' && window.innerWidth < 768) {
-                        setIsSidebarOpen(false);
-                      }
+                      // Nach der Wahl gehört der Platz dem Gespräch, auch auf breiten Bildschirmen.
+                      setIsSidebarOpen(false);
                     }}
                     onRemove={handleRemoveSession}
                   />

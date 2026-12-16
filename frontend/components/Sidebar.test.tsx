@@ -167,12 +167,14 @@ describe('Sidebar', () => {
       expect(screen.getByText('Globale Sitzung')).toBeTruthy();
     });
 
-    it('reicht die Auswahl einer Sitzung nach oben durch', () => {
+    it.each([DESKTOP_WIDTH, MOBILE_WIDTH])('reicht die Auswahl einer Sitzung nach oben durch und klappt bei %ipx Breite ein', (width) => {
+      setWindowWidth(width);
       const { props } = renderSidebar({ sessions });
 
       fireEvent.click(document.getElementById('sidebar-session-item-1')!);
 
       expect(props.handleSessionSelect).toHaveBeenCalledWith(sessions[0]);
+      expect(props.setIsSidebarOpen).toHaveBeenCalledWith(false);
     });
   });
 

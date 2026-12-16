@@ -297,6 +297,32 @@ html {
   background-color: rgb(var(--ds-neutral-500) / 0.75);
 }
 
+/* Scrollbalken erst beim Überfahren (oder Tastaturfokus) zeigen, z. B. im Verlauf der Sidebar; der Platz bleibt
+   reserviert, damit nichts springt. */
+.codena-scroll-on-hover {
+  scrollbar-color: transparent transparent;
+}
+.codena-scroll-on-hover:hover,
+.codena-scroll-on-hover:focus-within {
+  scrollbar-color: rgb(var(--ds-neutral-300) / 0.4) transparent;
+}
+.dark .codena-scroll-on-hover:hover,
+.dark .codena-scroll-on-hover:focus-within {
+  scrollbar-color: rgb(var(--ds-neutral-500) / 0.5) transparent;
+}
+.codena-scroll-on-hover::-webkit-scrollbar-thumb,
+.dark .codena-scroll-on-hover::-webkit-scrollbar-thumb {
+  background-color: transparent;
+}
+.codena-scroll-on-hover:hover::-webkit-scrollbar-thumb,
+.codena-scroll-on-hover:focus-within::-webkit-scrollbar-thumb {
+  background-color: rgb(var(--ds-neutral-300) / 0.4);
+}
+.dark .codena-scroll-on-hover:hover::-webkit-scrollbar-thumb,
+.dark .codena-scroll-on-hover:focus-within::-webkit-scrollbar-thumb {
+  background-color: rgb(var(--ds-neutral-500) / 0.5);
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

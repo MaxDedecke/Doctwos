@@ -96,7 +96,7 @@ export function VirtualizedSessionList({
   }, [hasMore, isLoadingMore, onLoadMore, lastVisibleIndex, sessions.length]);
 
   return (
-    <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-3 py-1.5">
+    <div ref={scrollRef} className="codena-scroll-on-hover flex-1 min-h-0 overflow-y-auto px-3 py-1.5">
       <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
         {virtualizer.getVirtualItems().map((virtualRow) => {
           const session = sessions[virtualRow.index];

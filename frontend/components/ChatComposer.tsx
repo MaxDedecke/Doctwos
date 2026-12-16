@@ -13,7 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { cn } from "@/lib/utils";
-import { AtSign, BookOpen, Code, Cpu, FileText, Send, Square, X } from 'lucide-react';
+import { AtSign, Cpu, FileText, Send, Square, X } from 'lucide-react';
+import { KnowledgeNodeIcon } from './KnowledgeNodeIcon';
+import { SourceIcon, sourceToneClasses } from './SourceIcon';
 import { applyMention, useEntityMentions } from '@/hooks/useEntityMentions';
 import { useRef, useState } from 'react';
 import { ChatModeSwitch } from './ChatModeSwitch';
@@ -137,15 +139,15 @@ export function ChatComposer({
             </div>
           ))}
               {selectedSource && (
-                <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-ds-blue-500/10 border border-ds-blue-500/20 text-ds-blue-500 text-[0.625rem] font-semibold tracking-wide shadow-sm max-w-full">
-                  <BookOpen className="w-3 h-3 text-ds-blue-400 shrink-0" />
+                <div className={cn("flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm border text-[0.625rem] font-semibold tracking-wide shadow-sm max-w-full", sourceToneClasses(selectedSource.type).badge)}>
+                  <SourceIcon type={selectedSource.type} iconUrl={selectedSource.instance_icon} className="w-3 h-3" />
                   <span className="truncate max-w-[140px] @sm/chat:max-w-[220px]">{t('chatView.sourceLabel', { name: selectedSource.name })}</span>
                   <ChatSourceFilterChips source={selectedSource} onChange={setSourceFilters} />
                   <button
                     type="button"
                     onClick={() => setSelectedSource(null)}
                     id="clear-chat-source-focus-btn"
-                    className="hover:text-ds-blue-850 transition-colors ml-1 p-0.5 rounded"
+                    className="hover:opacity-70 transition-opacity ml-1 p-0.5 rounded"
                     title={t('chatView.clearSourceFocusTitle')}
                   >
                     <X className="w-2.5 h-2.5" />
@@ -155,7 +157,10 @@ export function ChatComposer({
 
               {pinnedCode && (
                 <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-ds-emerald-500/10 border border-ds-emerald-500/20 text-ds-emerald-500 text-[0.625rem] font-semibold tracking-wide shadow-sm max-w-full">
-                  <Code className="w-3 h-3 text-ds-emerald-400 shrink-0" />
+                  <KnowledgeNodeIcon
+                    node={pinnedCode.entityType === 'copybook' ? { type: 'copybook' } : { type: 'code_file', file_path: pinnedCode.filepath }}
+                    className="w-3 h-3 text-ds-emerald-400 shrink-0"
+                  />
                   <span className="truncate max-w-[140px] @sm/chat:max-w-[220px]" title={pinnedCode.context || `${pinnedCode.filepath}:${pinnedCode.line}`}>
                     {t('chatView.pinLabel', { path: pinnedCode.breadcrumb || pinnedCode.label || `${pinnedCode.filepath.split('/').pop()}:${pinnedCode.line}` })}
                   </span>
