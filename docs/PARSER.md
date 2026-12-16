@@ -380,9 +380,25 @@ dessen Wert gelesen (`01 X BASED.`).
 
 Ergebnis: Alle Programme unter `src/` von CobolCraft parsen ohne Syntaxfehler (vorher rund 100 betroffene Programme); vollständig erkannte Dateien 67 → 164, Syntaxfehler 1.234 → 70 (Rest in den Codegen-Vorlagen, keine vollständigen Programme). CardDemo unverändert, nichts verloren.
 
-BS2000-COBOL (Fujitsu COBOL2000) ist zurückgestellt (06.11.2026): Es gibt keinen öffentlichen Bestand als
-Messlatte (GitHub, Fujitsu-Beispiele, openUTM geprüft; Beispielprogramme liegen nur auf BS2000-Systemen). Wieder
-aufnehmen, sobald ein Pilotkunde anonymisierte Programme mit Copy-Elementen bereitstellt.
+BS2000-COBOL (Fujitsu COBOL2000) ist zurückgestellt (06.11.2026): Es gibt keinen öffentlichen Produktionsbestand
+als Messlatte. Wieder aufnehmen, sobald ein Pilotkunde anonymisierte Programme mit Copy-Elementen bereitstellt.
+
+Probe am 16.12.2026: Das openUTM-Handbuch „Anwendungen programmieren mit KDCS“ (V7.0, Kapitel 11.2.4, S. 603–614)
+druckt eine vollständige BS2000-Beispielanwendung ab: DISPLAY, UPDATE, FILES und BADTACS samt KDCDEF-Generierung.
+Ins feste Format übertragen, parsen alle vier Programme ohne Syntaxfehler. Erkannt werden Sections und Paragraphen,
+`ENTRY "WRITING"` und `COPY`. Ungelöst bleiben KCOPC, KCKBC und KCPAC, die aus der openUTM-Bibliothek kommen;
+FORMAO stammt aus der Adressierungshilfe des Formats. Ebenfalls erkannt werden `CALL "KDCS"`, `CALL "FILES"` und die
+indizierte Datei mit READ, WRITE, REWRITE und DELETE. Die einzige Diagnose betrifft `PROGRAM-ID. DISPLAY.`:
+DISPLAY ist ein reserviertes Wort, der Programmname wird trotzdem erkannt. Für die Dialektbreite von COBOL2000 sagt
+das Beispiel wenig, denn es ist fast reines COBOL 85. Was fehlt, ist openUTM-Semantik (O-144):
+
+- `CALL "KDCS"` erscheint als Aufruf eines externen Programms. Die Operation steht vorher in `MOVE MGET TO KCOP`
+  (INIT, MGET, MPUT, PEND mit `KCOM`).
+- Die Zuordnung TAC → Programm aus KDCDEF (`TAC 2,LOCK=2,PROGRAM=UPDATE`, `EXIT PROGRAM=…,USAGE=START`) wird nicht
+  gelesen. Damit fehlt der Einstieg „welches Programm bedient Transaktionscode X“, das Gegenstück zur CICS-CSD.
+
+Der Handbuchtext ist urheberrechtlich geschützt und liegt deshalb nicht im Korpus. Fixtures dafür werden selbst
+geschrieben.
 
 Reproduzierbare Minimalprobe für O-124 (als Test-Fixture zu übernehmen):
 
