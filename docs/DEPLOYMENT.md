@@ -1577,6 +1577,10 @@ Erledigt wird eine Lücke nur über „Nachprüfen“: Bis zu drei Beispielfrage
 Kennzahlen. Sind alle belegt beantwortet, ist die Lücke erledigt; eine unbelegte oder negativ bewertete Antwort setzt sie
 auf „In Arbeit“ zurück.
 
+Themen bündeln alle Fragen eines Projekts nach Ähnlichkeit. Sobald ein Thema die Mindestgruppe erreicht, benennt das
+konfigurierte Chatmodell es stündlich über die Batch-Slots. Es bekommt dafür nur bis zu zwölf Beispielfragen und die
+Topic-Namen des Projekts. Ohne erreichbares Chatmodell bleiben Themen unbenannt, alles andere läuft weiter.
+
 ### 22.3 Textbaustein für Betriebsvereinbarung und Datenschutz
 
 > Codena erfasst nach Freischaltung je Antwort ein Signal ohne Nutzerbezug (Kanal, Projekt, Thema, Belegzahl,

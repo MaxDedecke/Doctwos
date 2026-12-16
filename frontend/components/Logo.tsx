@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils";
 
 interface LogoProps extends React.SVGProps<SVGSVGElement> {
   className?: string;
+  /** Ganzes Zeichen im Verlauf (--ds-mark-1…4, Kundenbranding) statt Schriftfarbe mit blauem Kern. */
+  gradient?: boolean;
 }
 
 type Ring = { x: number; y: number; r: number; w: number };
@@ -53,8 +55,10 @@ const PETAL_GAPS: Gap[][] = (() => {
  * Die Spalte an den Kreuzungen sind Masken statt Flächen in Hintergrundfarbe,
  * damit die Marke auf jeder Fläche (Karten, getönte Badges) stimmt.
  */
-export const CodenaMark: React.FC<LogoProps> = ({ className, ...props }) => {
+export const CodenaMark: React.FC<LogoProps> = ({ className, gradient = false, ...props }) => {
   const id = `codena-mark-${useId().replace(/:/g, '')}`;
+  const petalStroke = gradient ? `url(#${id}-fade)` : 'rgb(var(--ds-foreground))';
+  const coreStroke = gradient ? `url(#${id}-fade)` : 'rgb(var(--ds-brand-core))';
   return (
     <svg
       viewBox="0 0 100 100"
@@ -65,6 +69,15 @@ export const CodenaMark: React.FC<LogoProps> = ({ className, ...props }) => {
       {...props}
     >
       <defs>
+        {gradient && (
+          // Gleiche Richtung wie .codena-brand-gradient (112°): unten links Rot, oben rechts Blau.
+          <linearGradient id={`${id}-fade`} gradientUnits="userSpaceOnUse" x1="8" y1="78" x2="92" y2="22">
+            <stop offset="0" stopColor="rgb(var(--ds-mark-1))" />
+            <stop offset="0.38" stopColor="rgb(var(--ds-mark-2))" />
+            <stop offset="0.68" stopColor="rgb(var(--ds-mark-3))" />
+            <stop offset="1" stopColor="rgb(var(--ds-mark-4))" />
+          </linearGradient>
+        )}
         {PETAL_GAPS.map((gaps, i) => (
           <mask key={i} id={`${id}-${i}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
             <rect width="100" height="100" fill="white" />
@@ -78,31 +91,32 @@ export const CodenaMark: React.FC<LogoProps> = ({ className, ...props }) => {
           cx={p.x.toFixed(2)}
           cy={p.y.toFixed(2)}
           r={p.r}
-          stroke="rgb(var(--ds-foreground))"
+          stroke={petalStroke}
           strokeWidth={p.w}
           mask={`url(#${id}-${i})`}
         />
       ))}
-      <circle cx={CORE.x} cy={CORE.y} r={CORE.r} stroke="rgb(var(--ds-brand-core))" strokeWidth={CORE.w} />
+      <circle cx={CORE.x} cy={CORE.y} r={CORE.r} stroke={coreStroke} strokeWidth={CORE.w} />
     </svg>
   );
 };
 
 interface CodenaLogoProps {
   className?: string;
+  gradient?: boolean;
 }
 
 /**
  * CodenaLogo – Marke + Schriftzug „Codena“. Die Größe kommt aus der Schriftgröße
  * (z. B. `text-5xl`), Marke und Abstand skalieren mit.
  */
-export const CodenaLogo: React.FC<CodenaLogoProps> = ({ className }) => (
+export const CodenaLogo: React.FC<CodenaLogoProps> = ({ className, gradient }) => (
   <span
     className={cn("inline-flex items-center gap-[0.22em] leading-none whitespace-nowrap text-foreground", className)}
     role="img"
     aria-label="Codena"
   >
-    <CodenaMark className="h-[1.45em] w-[1.45em] shrink-0" />
+    <CodenaMark gradient={gradient} className="h-[1.45em] w-[1.45em] shrink-0" />
     <span
       aria-hidden="true"
       className="font-extrabold tracking-[-0.035em]"

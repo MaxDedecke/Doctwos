@@ -81,6 +81,30 @@ class AnswerGap(Base):
     check_questions = Column(EncryptedString, nullable=True)
 
 
+class AnswerTheme(Base):
+    """Thema der Fragen (O-415): alle Fragen eines Projekts nach Ähnlichkeit gebündelt, vom Chatmodell benannt.
+
+    Weiter gefasst als eine Lücke; ein Thema zählt gelöste wie ungelöste Fragen. ``topic_id`` ist das passende
+    vorhandene Topic, ``suggested_topic`` der Namensvorschlag, wenn keines passt.
+    """
+
+    __tablename__ = "answer_themes"
+    id = Column(Integer, primary_key=True)
+    project_id = Column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    profile_key = Column(String(64), nullable=False)
+    centroid = Column(Vector(1024), nullable=False)
+    label = Column(EncryptedString, nullable=True)
+    suggested_topic = Column(EncryptedString, nullable=True)
+    topic_id = Column(Integer, ForeignKey("topics.id", ondelete="SET NULL"), nullable=True)
+    # Fragen beim letzten Benennen; wächst das Thema deutlich, wird es neu benannt.
+    labeled_questions = Column(Integer, nullable=False, default=0, server_default="0")
+    labeled_at = Column(DateTime(timezone=True), nullable=True)
+    first_seen_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    last_seen_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
 class AnswerSignal(Base):
     __tablename__ = "answer_signals"
     id = Column(Integer, primary_key=True)
@@ -110,6 +134,9 @@ class AnswerSignal(Base):
     embedding = Column(Vector(1024), nullable=True)
     profile_key = Column(String(64), nullable=True)
     gap_id = Column(Integer, ForeignKey("answer_gaps.id", ondelete="SET NULL"), nullable=True)
+    theme_id = Column(
+        Integer, ForeignKey("answer_themes.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     # Prüfantwort einer Nachprüfung: zählt weder in Kennzahlen noch in Lückengruppen.
     check_gap_id = Column(
         Integer, ForeignKey("answer_gaps.id", ondelete="SET NULL"), nullable=True, index=True

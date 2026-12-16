@@ -80,6 +80,16 @@ def test_admin_saves_settings_and_public_read_sees_them(client, unauthenticated_
     assert public["privacy_url"] is None
     assert public["support_url"] == "mailto:it@example.org"
     assert public["revision"] >= 2
+    assert public["mark_color_start"] is None and public["mark_color_end"] is None
+
+
+def test_mark_gradient_is_set_as_a_pair(client, unauthenticated_client):
+    res = client.put(
+        "/config/branding", json={"mark_color_start": "#7A2E8C", "mark_color_end": "#00A3E0"}
+    )
+    assert res.status_code == 200, res.text
+    public = unauthenticated_client.get("/config/branding").json()
+    assert (public["mark_color_start"], public["mark_color_end"]) == ("#7a2e8c", "#00a3e0")
 
 
 @pytest.mark.parametrize(
@@ -93,6 +103,8 @@ def test_admin_saves_settings_and_public_read_sees_them(client, unauthenticated_
         {"customer_name": "x" * 61},
         {"login_notice": "x" * 281},
         {"customer_name": "a\x07b"},
+        {"mark_color_start": "#e4002b"},
+        {"mark_color_start": "#e4002b", "mark_color_end": "blau"},
     ],
 )
 def test_invalid_values_are_rejected(client, payload):

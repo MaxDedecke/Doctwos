@@ -158,6 +158,13 @@ def refresh_answer_gaps_task():
     return asyncio.run(refresh_answer_gaps())
 
 
+@app.task(name="label_answer_themes", time_limit=900)
+def label_answer_themes_task():
+    from tasks.answer_themes import label_answer_themes
+
+    return asyncio.run(label_answer_themes())
+
+
 @app.task(name="trim_logs", time_limit=300)
 def trim_logs_task():
     from tasks.log_retention import trim_logs
@@ -168,6 +175,8 @@ def trim_logs_task():
 app.conf.beat_schedule = {
     "insight-embeddings": {"task": "refresh_insight_embeddings", "schedule": crontab(minute="*/2")},
     "answer-gaps": {"task": "refresh_answer_gaps", "schedule": crontab(minute="*/5")},
+    # Benennung über die Batch-Slots des Chatmodells; stündlich genügt, Themen wachsen langsam.
+    "answer-themes": {"task": "label_answer_themes", "schedule": crontab(minute=23)},
     "trim-logs": {"task": "trim_logs", "schedule": crontab(minute=17)},
     "sweep-git-checkouts": {"task": "sweep_git_checkouts", "schedule": crontab(hour=3, minute=41)},
     # Ein einziger Pull-Scan für ALLE synchronisierbaren Quelltypen statt eines

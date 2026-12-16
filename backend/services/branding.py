@@ -56,13 +56,24 @@ def _clean_text(
     return text
 
 
-def clean_color(value: Optional[str]) -> Optional[str]:
+def clean_color(value: Optional[str], field: str = "Akzentfarbe") -> Optional[str]:
     if value is None or not value.strip():
         return None
     color = value.strip()
     if not _HEX_COLOR.match(color):
-        raise BrandingError("Akzentfarbe: bitte als Hexwert #RRGGBB angeben.")
+        raise BrandingError(f"{field}: bitte als Hexwert #RRGGBB angeben.")
     return color.lower()
+
+
+def clean_mark_colors(
+    start: Optional[str], end: Optional[str]
+) -> tuple[Optional[str], Optional[str]]:
+    """Verlauf des Menüzeichens: beide Farben oder keine (dann der Codena-Markenverlauf)."""
+    start = clean_color(start, "Verlauf Menüzeichen")
+    end = clean_color(end, "Verlauf Menüzeichen")
+    if (start is None) != (end is None):
+        raise BrandingError("Verlauf Menüzeichen: bitte Anfangs- und Endfarbe angeben.")
+    return start, end
 
 
 def clean_url(value: Optional[str], field: str, allow_mailto: bool = False) -> Optional[str]:
@@ -92,8 +103,13 @@ def validate_png(data: bytes) -> None:
 
 
 def update_settings(db: Session, payload: dict, user_id: Optional[int]) -> CorporateBranding:
+    mark_start, mark_end = clean_mark_colors(
+        payload.get("mark_color_start"), payload.get("mark_color_end")
+    )
     values = {
         "customer_name": _clean_text(payload.get("customer_name"), 60, "Name"),
+        "mark_color_start": mark_start,
+        "mark_color_end": mark_end,
         "accent_color": clean_color(payload.get("accent_color")),
         "login_notice": _clean_text(
             payload.get("login_notice"), 280, "Hinweistext", multiline=True
@@ -140,6 +156,8 @@ def to_public(row: Optional[CorporateBranding]) -> dict:
         return {
             "customer_name": None,
             "accent_color": None,
+            "mark_color_start": None,
+            "mark_color_end": None,
             "login_notice": None,
             "imprint_url": None,
             "privacy_url": None,
@@ -157,6 +175,8 @@ def to_public(row: Optional[CorporateBranding]) -> dict:
     return {
         "customer_name": row.customer_name,
         "accent_color": row.accent_color,
+        "mark_color_start": row.mark_color_start,
+        "mark_color_end": row.mark_color_end,
         "login_notice": row.login_notice,
         "imprint_url": row.imprint_url,
         "privacy_url": row.privacy_url,

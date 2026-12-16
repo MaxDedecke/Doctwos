@@ -10,7 +10,7 @@ import logging
 from datetime import datetime, timezone
 from time import monotonic
 
-from sqlalchemy import func
+from sqlalchemy import and_, func, or_
 
 from db import SessionLocal
 from codena_models.answer_analytics import (
@@ -22,6 +22,7 @@ from codena_models.answer_analytics import (
 )
 from codena_models.insight_workflow import embedding_profile_key
 from ollama_client import _effective_embedding_settings, _get_embeddings_sub_batch
+from tasks.answer_themes import assign_theme
 
 logger = logging.getLogger(__name__)
 
@@ -70,28 +71,50 @@ def _assign(db, signal: AnswerSignal, vector: list[float], key: str, now: dateti
         db.add(gap)
         db.flush()
     signal.gap_id = gap.id
-    signal.embedding = vector
-    signal.profile_key = key
+
+
+def _pending(db, limit: int) -> list:
+    """Fragen ohne Thema oder ungelöste Fragen ohne Lücke; Prüfantworten und Anonymisiertes bleiben außen vor."""
+    return (
+        db.query(AnswerSignal.id, AnswerSignal.question)
+        .filter(
+            or_(
+                AnswerSignal.theme_id.is_(None),
+                and_(gap_candidate(), AnswerSignal.gap_id.is_(None)),
+            ),
+            AnswerSignal.check_gap_id.is_(None),
+            AnswerSignal.question.isnot(None),
+            AnswerSignal.anonymized_at.is_(None),
+        )
+        .order_by(AnswerSignal.id)
+        .limit(limit)
+        .all()
+    )
+
+
+async def _embed(texts: list[str], settings: dict) -> list[list[float]] | None:
+    if settings["model"].startswith("nomic-embed-text"):
+        texts = ["search_query: " + text for text in texts]
+    try:
+        vectors = await asyncio.wait_for(
+            _get_embeddings_sub_batch(texts, settings["model"], 1, settings), timeout=60
+        )
+    except Exception as exc:
+        logger.info("Auswertung: Embeddings nicht verfügbar (%s)", type(exc).__name__)
+        return None
+    if any(len(vector) != VECTOR_DIMENSION for vector in vectors):
+        logger.info("Auswertung: Embedding-Dimension passt nicht zu %s", VECTOR_DIMENSION)
+        return None
+    return vectors
 
 
 async def refresh_answer_gaps(limit: int = BATCH) -> dict:
+    """Bettet neue Fragen ein und ordnet sie einem Thema und, wenn ungelöst, einer Lücke zu."""
     with SessionLocal() as db:
         anonymized = anonymize_expired(db)
         if not analytics_settings(db).enabled:
             return {"anonymized": anonymized, "assigned": 0, "disabled": True}
-        rows = (
-            db.query(AnswerSignal.id, AnswerSignal.question)
-            .filter(
-                gap_candidate(),
-                AnswerSignal.gap_id.is_(None),
-                AnswerSignal.check_gap_id.is_(None),
-                AnswerSignal.question.isnot(None),
-                AnswerSignal.anonymized_at.is_(None),
-            )
-            .order_by(AnswerSignal.id)
-            .limit(limit)
-            .all()
-        )
+        rows = _pending(db, limit)
     batch = [(row.id, row.question) for row in rows if row.question]
     if not batch:
         return {"anonymized": anonymized, "assigned": 0}
@@ -101,34 +124,37 @@ async def refresh_answer_gaps(limit: int = BATCH) -> dict:
         return {"anonymized": anonymized, "assigned": 0, "unavailable": True}
     settings = {**settings, "base_url": settings["base_url"].rstrip("/")}
     key = embedding_profile_key(settings)
-    texts = [text for _, text in batch]
-    if settings["model"].startswith("nomic-embed-text"):
-        texts = ["search_query: " + text for text in texts]
     started = monotonic()
-    try:
-        vectors = await asyncio.wait_for(
-            _get_embeddings_sub_batch(texts, settings["model"], 1, settings), timeout=60
-        )
-    except Exception as exc:
-        logger.info("Lückengruppen: Embeddings nicht verfügbar (%s)", type(exc).__name__)
+    vectors = await _embed([text for _, text in batch], settings)
+    if vectors is None:
         return {"anonymized": anonymized, "assigned": 0, "unavailable": True}
-    if any(len(vector) != VECTOR_DIMENSION for vector in vectors):
-        logger.info("Lückengruppen: Embedding-Dimension passt nicht zu %s", VECTOR_DIMENSION)
-        return {"anonymized": anonymized, "assigned": 0, "unavailable": True}
-    assigned, now = 0, datetime.now(timezone.utc)
+    assigned, themed, now = 0, 0, datetime.now(timezone.utc)
     with SessionLocal() as db:
+        candidate = gap_candidate()
         for (signal_id, _), vector in zip(batch, vectors):
-            signal = (
-                db.query(AnswerSignal)
+            row = (
+                db.query(AnswerSignal, candidate.label("candidate"))
                 .filter(AnswerSignal.id == signal_id)
-                .with_for_update()
+                .with_for_update(of=AnswerSignal)
                 .first()
             )
             # Zwischen Lesen und Einbetten kann die Antwort wiederholt oder bewertet worden sein.
-            if signal is None or signal.gap_id is not None or signal.question is None:
+            if row is None or row.AnswerSignal.question is None:
                 continue
-            _assign(db, signal, vector, key, now)
-            assigned += 1
+            signal = row.AnswerSignal
+            signal.embedding = vector
+            signal.profile_key = key
+            if signal.theme_id is None:
+                assign_theme(db, signal, vector, key, now)
+                themed += 1
+            if row.candidate and signal.gap_id is None:
+                _assign(db, signal, vector, key, now)
+                assigned += 1
         db.commit()
-    logger.info("Lückengruppen: %s Fragen zugeordnet in %.1fs", assigned, monotonic() - started)
-    return {"anonymized": anonymized, "assigned": assigned}
+    logger.info(
+        "Auswertung: %s Fragen Themen und %s Lücken zugeordnet in %.1fs",
+        themed,
+        assigned,
+        monotonic() - started,
+    )
+    return {"anonymized": anonymized, "assigned": assigned, "themed": themed}

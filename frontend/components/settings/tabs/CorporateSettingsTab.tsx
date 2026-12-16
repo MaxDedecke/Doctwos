@@ -7,6 +7,7 @@ import { api, type BrandingSettings } from '@/app/services/api';
 import { CustomerLogo, hasCustomerIdentity } from '@/components/CustomerLogo';
 import { CodenaLogo } from '@/components/Logo';
 import { useSettings } from '@/components/settings/SettingsContext';
+import { MarkGradientSection } from '@/components/settings/MarkGradientSection';
 import {
   cardClass,
   helpTextClass,
@@ -25,6 +26,8 @@ import { cn } from '@/lib/utils';
 const EMPTY_FORM: Required<{ [K in keyof BrandingSettings]: string }> = {
   customer_name: '',
   accent_color: '',
+  mark_color_start: '',
+  mark_color_end: '',
   login_notice: '',
   imprint_url: '',
   privacy_url: '',
@@ -34,6 +37,8 @@ const EMPTY_FORM: Required<{ [K in keyof BrandingSettings]: string }> = {
 const toForm = (b: Branding) => ({
   customer_name: b.customer_name ?? '',
   accent_color: b.accent_color ?? '',
+  mark_color_start: b.mark_color_start ?? '',
+  mark_color_end: b.mark_color_end ?? '',
   login_notice: b.login_notice ?? '',
   imprint_url: b.imprint_url ?? '',
   privacy_url: b.privacy_url ?? '',
@@ -289,6 +294,9 @@ export const CorporateSettingsTab: React.FC = () => {
             )}
           </section>
 
+          <MarkGradientSection theme={theme} start={form.mark_color_start} end={form.mark_color_end}
+            onChange={(start, end) => setForm((f) => ({ ...f, mark_color_start: start, mark_color_end: end }))} />
+
           <section className={card}>
             <h4 className={sectionTitleClass(theme)}>{t('settings.corporateTab.loginPage')}</h4>
             <label className="block space-y-1.5">
@@ -316,7 +324,7 @@ export const CorporateSettingsTab: React.FC = () => {
         <aside className="space-y-3 min-w-0">
           <span className={sectionTitleClass(theme)}>{t('settings.corporateTab.preview.title')}</span>
           <div className="codena-brand-panel rounded-lg px-5 py-6 flex items-center gap-4 overflow-hidden">
-            <CodenaLogo className="text-[1.4rem]" />
+            <CodenaLogo gradient className="text-[1.4rem]" />
             {hasCustomerIdentity(draft) && (
               <>
                 <span className="h-6 w-px bg-[rgb(236_238_232/0.2)]" />

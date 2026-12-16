@@ -10,9 +10,10 @@ from codena_models.answer_analytics import (
     AnswerAnalyticsSettings,
     AnswerGap,
     AnswerSignal,
+    AnswerTheme,
     anonymize_expired,
 )
-from codena_models.database import ChatMessage, ChatSession, User
+from codena_models.database import ChatMessage, ChatSession, Topic, User
 from services.answer_signals import (
     classify_intent,
     evidence_gap_kinds,
@@ -27,6 +28,7 @@ VECTOR = [1.0] + [0.0] * 1023
 def analytics_state(db_session):
     db_session.query(AnswerSignal).delete()
     db_session.query(AnswerGap).delete()
+    db_session.query(AnswerTheme).delete()
     db_session.query(AnalyticsViewer).delete()
     settings = db_session.query(AnswerAnalyticsSettings).first()
     if settings is None:
@@ -42,6 +44,7 @@ def analytics_state(db_session):
     yield settings
     db_session.query(AnswerSignal).delete()
     db_session.query(AnswerGap).delete()
+    db_session.query(AnswerTheme).delete()
     db_session.query(AnalyticsViewer).delete()
     settings.enabled = False
     db_session.commit()
@@ -319,3 +322,45 @@ def test_settings_keep_the_group_size_floor(client, db_session, analytics_state)
     assert client.put("/analytics/settings", json=body).status_code == 422
     body["min_group_size"] = 5
     assert client.put("/analytics/settings", json=body).json()["enabled"] is True
+
+
+def test_themes_show_what_is_asked_from_the_minimum_on(client, db_session, analytics_state):
+    user = _user(db_session)
+    theme = AnswerTheme(profile_key="k", centroid=VECTOR, label="KDCDEF erzeugen")
+    small = AnswerTheme(profile_key="k", centroid=VECTOR, label="Einzelfrage")
+    db_session.add_all([theme, small])
+    db_session.commit()
+    for index in range(6):
+        signal = _signal(
+            db_session,
+            user,
+            actor=f"t{index % 5}",
+            cited=0 if index == 0 else 2,
+            gaps=["no_sources"] if index == 0 else [],
+            question=f"Wie erzeuge ich KDCDEF {index}?",
+            created=datetime.now(timezone.utc) - timedelta(days=10 if index < 2 else 1),
+        )
+        signal.theme_id, signal.embedding = theme.id, VECTOR
+    lonely = _signal(db_session, user, actor="z", question="Was ist SDF?")
+    lonely.theme_id = small.id
+    _signal(db_session, user, actor="n", question="Noch ohne Thema")
+    db_session.commit()
+
+    data = client.get("/analytics/themes").json()
+    assert [item["label"] for item in data["items"]] == ["KDCDEF erzeugen"]
+    item = data["items"][0]
+    assert item["questions"] == 6 and item["askers"] == 5
+    assert item["self_served"] == 5 and (item["recent"], item["previous"]) == (4, 2)
+    assert len(item["examples"]) == 3
+    assert data["hidden_questions"] == 1 and data["pending_questions"] == 1
+
+    own = Topic(name="Generierung", project_id=None)
+    db_session.add(own)
+    db_session.commit()
+    linked = client.patch(f"/analytics/themes/{theme.id}", json={"topic_id": own.id}).json()
+    assert linked["topic"] == {"id": own.id, "name": "Generierung"}
+    assert (
+        client.patch(f"/analytics/themes/{theme.id}", json={"topic_id": 999999}).status_code == 404
+    )
+    db_session.delete(own)
+    db_session.commit()

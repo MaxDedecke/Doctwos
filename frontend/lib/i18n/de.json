@@ -4,7 +4,8 @@
     "privacy": "Zusammengefasst, ohne Personenbezug; Gruppen unter der Mindestgröße bleiben verborgen.",
     "tabs": {
       "overview": "Überblick",
-      "gaps": "Lücken"
+      "gaps": "Lücken",
+      "themes": "Themen"
     },
     "period": "Zeitraum",
     "lastDays": "Letzte {days} Tage",
@@ -126,7 +127,17 @@
     "insightSearch": "Erkenntnis im Projekt suchen",
     "insightUnlink": "Verknüpfung lösen",
     "insightNone": "Keine Erkenntnis gefunden",
-    "gapCheckLast": "Letzte Nachprüfung"
+    "gapCheckLast": "Letzte Nachprüfung",
+    "themesIntro": "Wonach gefragt wird: alle Fragen nach Ähnlichkeit gebündelt und vom Chatmodell benannt, ob gelöst oder nicht. Ein Thema erscheint ab {min} verschiedenen Fragenden; der Name kommt mit dem nächsten stündlichen Lauf. Passt ein vorhandenes Topic, ist es zugeordnet, sonst schlägt Codena eines vor.",
+    "themesEmpty": "Noch keine Themen in dieser Auswahl.",
+    "themeUnnamed": "Wird benannt …",
+    "themeMeta": "{askers} Fragende · {selfServed} selbst gelöst · {cited} mit Beleg",
+    "themeTrend": "{recent} Fragen in den letzten {days} Tagen, {previous} in den {days} Tagen davor",
+    "themeTopicCreate": "Topic „{name}“ anlegen",
+    "themeTopicCreated": "Topic „{name}“ angelegt und zugeordnet",
+    "themeTopicUnlink": "Topic-Zuordnung lösen",
+    "themeTopicFailed": "Topic konnte nicht zugeordnet werden.",
+    "themesRest": "Nicht gezeigt: {hidden} Fragen in kleinen Themen, {pending} Fragen noch nicht eingeordnet."
   },
   "common": {
     "save": "Speichern",
@@ -1177,7 +1188,14 @@
       "loadError": "Branding konnte nicht geladen werden.",
       "resetAll": "Auf Codena-Standard zurücksetzen",
       "resetConfirm": "Alle Branding-Angaben und beide Logos entfernen?",
-      "resetDone": "Codena-Standard wiederhergestellt."
+      "resetDone": "Codena-Standard wiederhergestellt.",
+      "mark": {
+        "title": "Verlauf des Codena-Zeichens",
+        "start": "Anfangsfarbe (unten links)",
+        "end": "Endfarbe (oben rechts)",
+        "reset": "Markenverlauf",
+        "help": "Färbt das Codena-Zeichen im Menü und auf der Anmeldeseite. Ohne Angabe zeigt Codena den Markenverlauf von Rot nach Blau. Zu helle oder zu dunkle Farben werden je Theme so weit angepasst, dass das Zeichen erkennbar bleibt."
+      }
     }
   },
   "sidebar": {

@@ -165,7 +165,6 @@ Suite und Ebenen: [TESTS.md](TESTS.md). Stand 09.12.2026: Zeilenabdeckung Backen
 | O-042 | Endevor-/Git-Bridge-Importweg. | Kundenumgebung. |
 | O-045 bis O-048 | SharePoint, S3, ServiceNow, GitHub-Issues einzeln nach Bedarf. | Zielkundenbedarf. |
 | O-049 | Teams-Bot Stufe 1 ist umgesetzt (E-24, [DEPLOYMENT.md](DEPLOYMENT.md), Abschnitt 21); zurückgestellt: Live-Abnahme gegen einen Microsoft-365-Tenant (Registrierung, Tokenprüfung, Kartenupdate, Zuordnung per E-Mail). | M365-Testtenant (Backlog). |
-| O-415 | Auswertung Etappe 2 (E-30): Themen der Fragen gruppieren und benennen (Batch-Slots), Zuordnung zu Topics bzw. Vorschlag für neue Topics. | – |
 | O-416 | Auswertung: Berichte wöchentlich/monatlich im Posteingang; Mail oder Teams nur nach Entscheidung über externe Benachrichtigungskanäle. | Entscheidung Kanäle. |
 | O-417 | Nachprüfung einer Lücke ohne Menschen: die eingefrorenen Prüffragen nachts über die Batch-Slots stellen und nur bei belegter Antwort schließen (Nachprüfung im Chat, Erkenntnis verknüpfen und „erledigt nur nach Prüfung“ sind seit 16.12. da, E-30 Punkt 8). | – |
 | O-418 | Quelle in Minuten: Vorschau vor dem ersten Einlesen (übernommen/ausgelassen mit Grund), Testfrage im Assistenten, Schutz bei Massenänderung; mit Crawler aus O-045. | – |

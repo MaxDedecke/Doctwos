@@ -6,7 +6,7 @@ import { LanguageProvider } from '@/lib/i18n/LanguageContext';
 import { AnswerAnalyticsView } from './AnswerAnalyticsView';
 
 vi.mock('@/app/services/api', () => ({
-  api: { getAnalyticsSummary: vi.fn(), analyticsCsvUrl: vi.fn(() => '/analytics/summary.csv'), getAnswerGaps: vi.fn(), updateAnswerGap: vi.fn(), startAnswerGapCheck: vi.fn(), getInsightWorklist: vi.fn() },
+  api: { getAnalyticsSummary: vi.fn(), analyticsCsvUrl: vi.fn(() => '/analytics/summary.csv'), getAnswerGaps: vi.fn(), updateAnswerGap: vi.fn(), startAnswerGapCheck: vi.fn(), getInsightWorklist: vi.fn(), getAnswerThemes: vi.fn(), setAnswerThemeTopic: vi.fn(), createTopic: vi.fn() },
 }));
 
 const viewer = { id: 1, username: 'pflege', can_view_analytics: true };
@@ -87,4 +87,24 @@ it('moves a gap out of the active list when it is dismissed', async () => {
 it('renders nothing without the analytics right', () => {
   const { container } = render(<LanguageProvider><AnswerAnalyticsView selectedProject={null} currentUser={{ id: 2, username: 'x' }} theme="light" showToast={vi.fn()} /></LanguageProvider>);
   expect(container.textContent).toBe('');
+});
+
+it('lists the themes people ask about and turns a suggestion into a topic', async () => {
+  vi.mocked(api.getAnalyticsSummary).mockResolvedValue(axiosResponse({ ...base, suppressed: false, totals: { ...rates, questions: 0 } }));
+  const themeItem = {
+    id: 7, label: 'KDCDEF erzeugen', project_id: 2, project_name: 'Beitrag', topic: null, suggested_topic: 'openUTM-Generierung',
+    askers: 6, recent: 5, previous: 1, examples: ['Wie erzeuge ich KDCDEF?'], ...rates, questions: 12,
+  };
+  vi.mocked(api.getAnswerThemes).mockResolvedValue(axiosResponse({ min_group_size: 5, trend_days: 7, items: [themeItem], hidden_questions: 3, pending_questions: 0 }));
+  vi.mocked(api.createTopic).mockResolvedValue(axiosResponse({ id: 40, name: 'openUTM-Generierung' }));
+  vi.mocked(api.setAnswerThemeTopic).mockResolvedValue(axiosResponse({ id: 7, topic: { id: 40, name: 'openUTM-Generierung' }, suggested_topic: null }));
+  renderView();
+  fireEvent.click(screen.getByRole('tab', { name: 'Themen' }));
+  expect(await screen.findByText('KDCDEF erzeugen')).toBeTruthy();
+  expect(screen.getByText('6 Fragende · 75 % selbst gelöst · 90 % mit Beleg · Beitrag')).toBeTruthy();
+  expect(screen.getByText(/3 Fragen in kleinen Themen/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Topic „openUTM-Generierung“ anlegen' }));
+  await waitFor(() => expect(api.createTopic).toHaveBeenCalledWith(2, 'openUTM-Generierung'));
+  await waitFor(() => expect(api.setAnswerThemeTopic).toHaveBeenCalledWith(7, 40));
+  expect(await screen.findByRole('button', { name: 'Topic-Zuordnung lösen' })).toBeTruthy();
 });

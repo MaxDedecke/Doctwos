@@ -366,14 +366,14 @@ export function GlobalSearch({
         aria-label={t('page.toggleSidebarLabel')}
         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
         className={cn(
-          "h-9 w-9 rounded-md border transition-all duration-150 shrink-0 group",
+          "codena-mark-button relative h-9 w-9 rounded-md border transition-all duration-150 shrink-0",
           theme === 'dark'
             ? "bg-ds-zinc-950 border-ds-zinc-700 text-ds-zinc-300 hover:text-ds-indigo-400 hover:border-ds-indigo-500"
             : "bg-ds-zinc-50 border-ds-zinc-300 text-ds-zinc-700 hover:text-ds-indigo-700 hover:border-ds-indigo-500"
         )}
       >
-        <CodenaMark className="h-5 w-5 block group-hover:hidden" />
-        <Menu className="w-4 h-4 hidden group-hover:block" />
+        <CodenaMark gradient className="codena-mark-icon h-5 w-5 block" />
+        <Menu className="codena-menu-icon absolute inset-0 m-auto w-4 h-4" />
       </Button>
 
       {/* Project Selector */}

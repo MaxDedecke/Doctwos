@@ -141,7 +141,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated, theme = '
       <div className="relative z-10 w-full max-w-[420px] space-y-10">
 
         <div className="flex lg:hidden flex-col items-center justify-center gap-4 select-none">
-          <CodenaLogo className="text-[3.75rem]" />
+          <CodenaLogo gradient className="text-[3.75rem]" />
           {hasCustomerIdentity(branding) && <CustomerLogo surface={isDark ? 'dark' : 'light'} boxClassName="h-8 max-w-[180px]" />}
         </div>
 

@@ -125,7 +125,9 @@ Regeln dafür:
 - **Expliziter Auftrag 26.11.2026 (Corporate Branding):** Admins pflegen im Konfigurationsdialog (Tab „Corporate“)
   Kundenbranding an festen Plätzen: Name, Logo hell/dunkel (nur PNG), eine Akzentfarbe mit automatischer
   Kontrastanpassung, Hinweis und Links (Impressum, Datenschutz, Support) auf der Anmeldeseite. Codena-Zeichen,
-  Markenverlauf, Schrift und Layout bleiben fest (`services/branding.py`, `frontend/lib/branding*.ts`).
+  Markenverlauf, Schrift und Layout bleiben fest (`services/branding.py`, `frontend/lib/branding*.ts`). Nachtrag 16.12.2026:
+  Das Codena-Zeichen im Menü und auf der Anmeldeseite zeigt den Markenverlauf (leicht animiert) und ist per Branding mit
+  Anfangs- und Endfarbe änderbar; die Anmeldeseite ist im Dark Mode nachtblau statt petrolgrün.
 
 - **Expliziter Auftrag 03.12.2026 (DRV-Abgleich):** Alle Lücken aus dem Evaluationsabgleich gegen den DRV-BB-WDS-PoC
   schließen und offene Punkte adressieren (offene Abnahmeschritte in `docs/TODO.md`). Topics sind hierarchisch und zugleich
@@ -175,7 +177,7 @@ Regeln dafür:
 - **Expliziter Auftrag 16.12.2026 (Auswertung):** Aus der Analyse von kapa.ai Etappe 1 des Konzepts „Codena gegen kapa.ai“:
   Signale je Antwort, Dashboard für Betreiber und Lücken-Arbeitsliste, zusammengefasst und ohne Personenbezug, erst nach
   Opt-in, Recht „Auswertung“ für Nicht-Admins (E-30, `codena_models/answer_analytics.py`). Etappen 2–4 in `docs/TODO.md`
-  (O-415 bis O-420).
+  (O-416 bis O-420); Nachtrag 16.12.: Lücke schließen per Nachprüfung (O-417 Teil 1) und Themen der Fragen (O-415) gebaut.
 
 - **Branch:** `develop`. `main` bleibt stabilen Releases vorbehalten.
 - **Lange Läufe** (Klonen, Parsen, Einbetten) gehören in Celery-Tasks im

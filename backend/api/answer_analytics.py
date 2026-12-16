@@ -14,6 +14,7 @@ from core.auth_dependency import get_current_user
 from core.db_setup import get_db
 from core.teams import require_admin
 from services import answer_analytics_report as report
+from services import answer_analytics_themes as themes
 from services.answer_signals import delete_all_signals, get_settings
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
@@ -87,6 +88,42 @@ def read_summary(
     user: User = Depends(require_viewer),
 ):
     return _summary(db, user, _scope(days, start, end, project_id, channel, topic_id))
+
+
+@router.get("/themes")
+def read_themes(
+    days: int = Query(default=90, ge=7, le=730),
+    start: Optional[str] = None,
+    end: Optional[str] = None,
+    project_id: Optional[int] = None,
+    channel: Optional[str] = None,
+    limit: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_viewer),
+):
+    try:
+        return themes.list_themes(
+            db, user, _scope(days, start, end, project_id, channel, None), limit=limit
+        )
+    except report.AnalyticsNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+class ThemeUpdate(BaseModel):
+    topic_id: Optional[int] = None
+
+
+@router.patch("/themes/{theme_id}")
+def patch_theme(
+    theme_id: int,
+    body: ThemeUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_viewer),
+):
+    try:
+        return themes.set_theme_topic(db, user, theme_id, body.topic_id)
+    except report.AnalyticsNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
 
 
 @router.get("/summary.csv")

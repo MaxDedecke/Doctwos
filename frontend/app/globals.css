@@ -36,6 +36,11 @@
     --ds-on-accent: 245 255 251;
     /* Kernring der Codena-Marke: bleibt Codena-Blau, auch wenn Kundenbranding den Akzent ändert. */
     --ds-brand-core: 0 100 210;
+    /* Verlauf des Codena-Zeichens (Menü, Login): Markenverlauf, per Kundenbranding änderbar. */
+    --ds-mark-1: 228 0 43;
+    --ds-mark-2: 214 0 85;
+    --ds-mark-3: 112 71 235;
+    --ds-mark-4: 0 100 210;
     --ds-focus: 0 100 210;
     --ds-danger: 190 18 60;
     --ds-on-danger: 255 255 255;
@@ -103,6 +108,10 @@
     --ds-accent: 96 165 250;
     --ds-on-accent: 8 18 33;
     --ds-brand-core: 96 165 250;
+    --ds-mark-1: 255 61 98;
+    --ds-mark-2: 240 40 120;
+    --ds-mark-3: 140 108 246;
+    --ds-mark-4: 60 145 240;
     --ds-focus: 96 165 250;
     --ds-danger: 248 113 113;
 
@@ -190,17 +199,56 @@ html {
   background-color: #0b1210;
 }
 
-/* Markenfläche (Login): in beiden Themes Petrolschwarz. --ds-foreground wird
-   umgestellt, damit CodenaMark und text-foreground darin hell zeichnen. */
+/* Markenfläche (Login): in beiden Themes tiefes Nachtblau mit gedämpftem Schein im Markenverlauf.
+   --ds-foreground wird umgestellt, damit CodenaMark und text-foreground darin hell zeichnen. */
 .codena-brand-panel {
-  --ds-foreground: 236 238 232;
-  --bp-trace: 92 162 255;
-  background-color: #0b1210;
-  color: rgb(236 238 232);
+  --ds-foreground: 238 240 248;
+  --ds-mark-1: 255 61 98;
+  --ds-mark-2: 240 40 120;
+  --ds-mark-3: 140 108 246;
+  --ds-mark-4: 60 145 240;
+  --bp-trace: 120 150 255;
+  background-color: #090c17;
+  color: rgb(238 240 248);
   background-image:
-    linear-gradient(rgb(236 238 232 / 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(236 238 232 / 0.045) 1px, transparent 1px);
-  background-size: 40px 40px;
+    radial-gradient(60% 55% at 8% 100%, rgb(228 0 43 / 0.20), transparent 70%),
+    radial-gradient(55% 50% at 55% 85%, rgb(112 71 235 / 0.16), transparent 70%),
+    radial-gradient(60% 55% at 100% 0%, rgb(0 100 210 / 0.22), transparent 70%),
+    linear-gradient(rgb(238 240 248 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(238 240 248 / 0.035) 1px, transparent 1px);
+  background-size: auto, auto, auto, 40px 40px, 40px 40px;
+}
+
+/* Codena-Zeichen im Menüknopf: blüht beim Laden auf, dreht beim Überfahren eine Blattbreite weiter
+   und macht dabei dem Menüsymbol Platz. */
+@keyframes codena-mark-bloom {
+  0% { transform: rotate(-60deg) scale(0.55); opacity: 0; }
+  70% { transform: rotate(6deg) scale(1.06); opacity: 1; }
+  100% { transform: rotate(0deg) scale(1); opacity: 1; }
+}
+.codena-mark-button .codena-mark-icon {
+  animation: codena-mark-bloom 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+.codena-mark-button:hover .codena-mark-icon,
+.codena-mark-button:focus-visible .codena-mark-icon {
+  transform: rotate(60deg) scale(0.6);
+  opacity: 0;
+}
+.codena-mark-button .codena-menu-icon {
+  transform: scale(0.6) rotate(-45deg);
+  opacity: 0;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+.codena-mark-button:hover .codena-menu-icon,
+.codena-mark-button:focus-visible .codena-menu-icon {
+  transform: none;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .codena-mark-button .codena-mark-icon { animation: none; }
+  .codena-mark-button .codena-mark-icon,
+  .codena-mark-button .codena-menu-icon { transition: opacity 0.15s ease; transform: none !important; }
 }
 
 /* Slim, theme-aware scrollbars. */

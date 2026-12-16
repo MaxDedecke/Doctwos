@@ -32,11 +32,15 @@ describe('CorporateSettingsTab', () => {
 
     const name = await screen.findByText('settings.corporateTab.customerName');
     fireEvent.change(name.parentElement!.querySelector('input')!, { target: { value: 'Beispielkunde' } });
-    fireEvent.change(screen.getByPlaceholderText('#0064d2'), { target: { value: '#7a2e8c' } });
+    // Akzent zuerst, danach der Verlauf des Zeichens; beide zeigen das Codena-Blau als Platzhalter.
+    fireEvent.change(screen.getAllByPlaceholderText('#0064d2')[0], { target: { value: '#7a2e8c' } });
+    fireEvent.change(screen.getByPlaceholderText('#e4002b'), { target: { value: '#00a3e0' } });
     fireEvent.click(screen.getByText('settings.corporateTab.save'));
 
     await waitFor(() => expect(apiMocks.saveBranding).toHaveBeenCalled());
-    expect(apiMocks.saveBranding.mock.calls[0][0]).toMatchObject({ customer_name: 'Beispielkunde', accent_color: '#7a2e8c' });
+    expect(apiMocks.saveBranding.mock.calls[0][0]).toMatchObject({
+      customer_name: 'Beispielkunde', accent_color: '#7a2e8c', mark_color_start: '#00a3e0', mark_color_end: '#0064d2',
+    });
     await waitFor(() => expect(getBranding().customer_name).toBe('Beispielkunde'));
     expect(settingsValue.showToast).toHaveBeenCalledWith('settings.corporateTab.saved', 'success');
   });

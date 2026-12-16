@@ -75,6 +75,28 @@ export interface AnswerGapItem {
   status_changed_at: string | null;
 }
 
+/** Thema der Fragen (O-415): weiter gefasst als eine Lücke, vom Chatmodell benannt. */
+export interface AnswerTheme extends AnalyticsRates {
+  id: number;
+  label: string | null;
+  project_id: number | null;
+  project_name: string | null;
+  topic: { id: number; name: string | null } | null;
+  suggested_topic: string | null;
+  askers: number;
+  recent: number;
+  previous: number;
+  examples: string[];
+}
+
+export interface AnswerThemePage {
+  min_group_size: number;
+  trend_days: number;
+  items: AnswerTheme[];
+  hidden_questions: number;
+  pending_questions: number;
+}
+
 export interface AnswerGapPage {
   total: number;
   min_group_size: number;

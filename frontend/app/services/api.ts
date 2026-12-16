@@ -10,12 +10,12 @@ import { rememberTraceIdFromHeaders } from '@/lib/traceId';
 import type { ProjectPulse } from '@/lib/chatStarters';
 import type { Branding } from '@/lib/brandingTheme';
 import type { DropDirection, DropKind, DropResult } from '@/lib/dropView';
-import type { AnalyticsQuery, AnalyticsSummary, AnswerAnalyticsSettings, AnswerGapItem, AnswerGapPage, GapStatus } from '@/lib/answerAnalytics';
+import type { AnalyticsQuery, AnalyticsSummary, AnswerAnalyticsSettings, AnswerGapItem, AnswerGapPage, AnswerThemePage, GapStatus } from '@/lib/answerAnalytics';
 import type { WebDocumentData } from '@/lib/webDocumentHtml';
 import type { WebLocator } from '@/lib/webDocumentLocate';
 import { LICENSE_LOCKED_CODE, LICENSE_LOCKED_EVENT, type LicenseDetails, type LicenseStatus } from '@/lib/license';
 
-export type BrandingSettings = Pick<Branding, 'customer_name' | 'accent_color' | 'login_notice' | 'imprint_url' | 'privacy_url' | 'support_url'>;
+export type BrandingSettings = Pick<Branding, 'customer_name' | 'accent_color' | 'mark_color_start' | 'mark_color_end' | 'login_notice' | 'imprint_url' | 'privacy_url' | 'support_url'>;
 
 declare global {
     interface Window {
@@ -322,6 +322,12 @@ export const api = {
         axios.get<AnswerGapPage>(`${API_URL}/analytics/gaps`, { params, paramsSerializer: { indexes: null } }),
     updateAnswerGap: (gapId: number, data: { status?: Exclude<GapStatus, 'checking' | 'done'>; note?: string | null; insight_id?: number | null }) =>
         axios.patch<AnswerGapItem>(`${API_URL}/analytics/gaps/${gapId}`, data),
+    getAnswerThemes: (params: AnalyticsQuery & { limit?: number } = {}) =>
+        axios.get<AnswerThemePage>(`${API_URL}/analytics/themes`, { params }),
+    setAnswerThemeTopic: (themeId: number, topicId: number | null) =>
+        axios.patch<{ id: number; topic: { id: number; name: string | null } | null; suggested_topic: string | null }>(`${API_URL}/analytics/themes/${themeId}`, { topic_id: topicId }),
+    createTopic: (projectId: number | null, name: string) =>
+        axios.post<{ id: number; name: string }>(`${API_URL}/topics`, { name }, { params: projectId ? { project_id: projectId } : {} }),
     startAnswerGapCheck: (gapId: number) =>
         axios.post<AnswerGapItem>(`${API_URL}/analytics/gaps/${gapId}/check`),
     getAnalyticsSettings: () => axios.get<AnswerAnalyticsSettings>(`${API_URL}/analytics/settings`),

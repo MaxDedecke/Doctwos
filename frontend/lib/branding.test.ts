@@ -6,6 +6,7 @@ import {
   brandingTitle,
   contrast,
   deriveAccentTokens,
+  deriveMarkTokens,
   getBranding,
   hexToRgb,
   setBranding,
@@ -59,6 +60,17 @@ describe('brandingCss and title', () => {
     const css = brandingCss({ accent_color: '#7a2e8c' });
     expect(css).toContain(':root{--ds-accent:');
     expect(css).toContain(':root.dark{--ds-accent:');
+  });
+
+  it('colours the Codena mark only with a full pair and keeps it visible on both surfaces', () => {
+    expect(brandingCss({ accent_color: null, mark_color_start: '#7a2e8c', mark_color_end: null })).toBe('');
+    const css = brandingCss({ accent_color: null, mark_color_start: '#ffffff', mark_color_end: '#000000' });
+    expect(css).toContain(':root{--ds-mark-1:');
+    expect(css).toContain('.codena-brand-panel{--ds-mark-1:');
+    const tokens = deriveMarkTokens('#ffffff', '#000000')!;
+    const rgb = (value: string) => value.split(' ').map(Number) as [number, number, number];
+    expect(contrast(rgb(tokens.light['--ds-mark-1']), [250, 251, 247])).toBeGreaterThanOrEqual(3);
+    expect(contrast(rgb(tokens.dark['--ds-mark-4']), [14, 30, 30])).toBeGreaterThanOrEqual(3);
   });
 
   it('adds the customer name to the title', () => {

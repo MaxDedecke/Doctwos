@@ -22,6 +22,8 @@ router = APIRouter(prefix="/config/branding", tags=["config"])
 class BrandingSettings(BaseModel):
     customer_name: Optional[str] = None
     accent_color: Optional[str] = None
+    mark_color_start: Optional[str] = None
+    mark_color_end: Optional[str] = None
     login_notice: Optional[str] = None
     imprint_url: Optional[str] = None
     privacy_url: Optional[str] = None

@@ -1030,7 +1030,9 @@ Das Produkt heißt **Codena** (Kunstwort aus „Code“ und lateinisch *catena*,
 Herkunftsketten von Daten und die Kette von der Antwort bis zur Originalzeile). Das Logo ist eine Blüte
 (`frontend/components/Logo.tsx`): sechs Ringe für die angebundenen Systeme, je Nachbarpaar verhakt, und ein kräftiger
 Kernring in Akzentfarbe, der mit jedem von ihnen eine Schnittmenge bildet – Codena in der Mitte. Schriftzug „Codena“ in Manrope ExtraBold. Farben, Schriften und
-Markenverlauf der Oberfläche bleiben; die Marke nimmt Vordergrund- und Akzentfarbe aus den Theme-Tokens.
+Markenverlauf der Oberfläche bleiben; die Marke nimmt Vordergrund- und Akzentfarbe aus den Theme-Tokens. Seit 16.12.2026
+zeichnet sie sich im Menü und auf der Anmeldeseite im Markenverlauf (`--ds-mark-1…4`), den Kundenbranding mit zwei
+Farben ersetzen kann.
 
 Der Name gilt durchgängig: sichtbare Texte, Doku, Modellpaket `codena_models`, Compose-Projekt, Container und Images
 `codena-*`, Umgebungsvariablen `CODENA_*`, Cookies, Browser-Speicher, Token-Präfixe (`codena_mcp_`, `codena_ci_`),
@@ -1267,6 +1269,12 @@ Verhaltenskontrolle (§87 BetrVG) und scheiterte beim Kunden an der DSGVO. Löst
    in Kennzahlen und Lückengruppen und entscheiden den Status (`services/answer_gap_checks.py`): alle belegt → erledigt,
    eine unbelegt oder später mit 👎 → wieder „In Arbeit“. Die eingefrorenen Fragen verfallen mit derselben Frist.
    Eine Erkenntnis lässt sich an die Lücke knüpfen, aber nur aus demselben Projekt.
+9. **Themen der Fragen (O-415):** Jede Frage kommt in das nächste Thema ihres Projekts (Kosinusabstand ≤ 0,35, weiter
+   als Lücken), gelöst oder nicht (`parser/tasks/answer_themes.py`). Benannt wird ein Thema erst ab der Mindestgruppe,
+   stündlich über die Batch-Slots des konfigurierten Chatmodells; es bekommt dafür nur bis zu zwölf Beispielfragen und
+   die Topic-Namen des Projekts, also nichts, was der Chat nicht ohnehin schon gesehen hat. Das Modell ordnet ein
+   vorhandenes Topic zu oder schlägt ein neues vor; angelegt wird es nur auf Klick. Name und Vorschlag liegen
+   verschlüsselt; wächst ein Thema um die Hälfte, wird es neu benannt.
 
 **Folgen:** Der Kunde braucht für den Betrieb eine Betriebsvereinbarung bzw. Zustimmung des Datenschutzes; Textbaustein
 in `docs/DEPLOYMENT.md`, Abschnitt 22. MCP-Aufrufe zählen noch nicht mit (O-420).

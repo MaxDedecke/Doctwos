@@ -4,7 +4,8 @@
     "privacy": "Aggregated, without personal reference; groups below the minimum size stay hidden.",
     "tabs": {
       "overview": "Overview",
-      "gaps": "Gaps"
+      "gaps": "Gaps",
+      "themes": "Themes"
     },
     "period": "Period",
     "lastDays": "Last {days} days",
@@ -126,7 +127,17 @@
     "insightSearch": "Search insights in the project",
     "insightUnlink": "Unlink",
     "insightNone": "No insight found",
-    "gapCheckLast": "Last re-check"
+    "gapCheckLast": "Last re-check",
+    "themesIntro": "What people ask about: all questions grouped by similarity and named by the chat model, solved or not. A theme appears from {min} distinct askers on; its name arrives with the next hourly run. A matching existing topic is assigned, otherwise Codena suggests one.",
+    "themesEmpty": "No themes in this selection yet.",
+    "themeUnnamed": "Being named …",
+    "themeMeta": "{askers} askers · {selfServed} self-served · {cited} with evidence",
+    "themeTrend": "{recent} questions in the last {days} days, {previous} in the {days} days before",
+    "themeTopicCreate": "Create topic “{name}”",
+    "themeTopicCreated": "Topic “{name}” created and assigned",
+    "themeTopicUnlink": "Unlink topic",
+    "themeTopicFailed": "Could not assign the topic.",
+    "themesRest": "Not shown: {hidden} questions in small themes, {pending} questions not yet grouped."
   },
   "common": {
     "save": "Save",
@@ -1177,7 +1188,14 @@
       "loadError": "Branding could not be loaded.",
       "resetAll": "Reset to Codena default",
       "resetConfirm": "Remove all branding settings and both logos?",
-      "resetDone": "Codena default restored."
+      "resetDone": "Codena default restored.",
+      "mark": {
+        "title": "Codena mark gradient",
+        "start": "Start colour (bottom left)",
+        "end": "End colour (top right)",
+        "reset": "Brand gradient",
+        "help": "Colours the Codena mark in the menu and on the sign-in page. Without a value Codena shows the brand gradient from red to blue. Colours that are too light or too dark are adjusted per theme so the mark stays visible."
+      }
     }
   },
   "sidebar": {

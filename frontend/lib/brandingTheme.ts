@@ -2,6 +2,9 @@
 export interface Branding {
   customer_name: string | null;
   accent_color: string | null;
+  /** Verlauf des Codena-Zeichens (beide oder keine); ohne Angabe der Codena-Markenverlauf. */
+  mark_color_start: string | null;
+  mark_color_end: string | null;
   login_notice: string | null;
   imprint_url: string | null;
   privacy_url: string | null;
@@ -14,6 +17,8 @@ export interface Branding {
 export const DEFAULT_BRANDING: Branding = {
   customer_name: null,
   accent_color: null,
+  mark_color_start: null,
+  mark_color_end: null,
   login_notice: null,
   imprint_url: null,
   privacy_url: null,
@@ -26,6 +31,15 @@ export const DEFAULT_BRANDING: Branding = {
 export const BRANDING_STYLE_ID = 'codena-branding';
 /** Codena-Akzent ohne Kundenbranding (Vorgabe im Farbwähler). */
 export const CODENA_ACCENT = '#0064d2';
+/** Codena-Markenverlauf: Vorgabe der Farbwähler und Stufen je Theme wie in globals.css (Vorschau unabhängig vom Theme). */
+export const CODENA_MARK = {
+  start: '#e4002b',
+  end: '#0064d2',
+  tokens: {
+    light: { '--ds-mark-1': '228 0 43', '--ds-mark-2': '214 0 85', '--ds-mark-3': '112 71 235', '--ds-mark-4': '0 100 210' },
+    dark: { '--ds-mark-1': '255 61 98', '--ds-mark-2': '240 40 120', '--ds-mark-3': '140 108 246', '--ds-mark-4': '60 145 240' },
+  },
+} as const;
 /** Hintergrund und Schrift der beiden Themes für die Vorschau der Akzentfarbe, unabhängig vom gerade aktiven Theme. */
 export const PREVIEW_SURFACES = {
   light: { bg: '#fafbf7', text: '#102220' },
@@ -72,10 +86,10 @@ function mix(a: Rgb, b: Rgb, t: number): Rgb {
 }
 
 /** Schiebt die Farbe in kleinen Schritten zu `toward`, bis sie gegen `against` genug Kontrast hat. */
-function ensureContrast(color: Rgb, against: Rgb, toward: Rgb): Rgb {
+function ensureContrast(color: Rgb, against: Rgb, toward: Rgb, min = MIN_CONTRAST): Rgb {
   for (let t = 0; t <= 1; t += 0.04) {
     const candidate = mix(color, toward, t);
-    if (contrast(candidate, against) >= MIN_CONTRAST) return candidate;
+    if (contrast(candidate, against) >= min) return candidate;
   }
   return toward;
 }
@@ -144,13 +158,35 @@ export function statusColorConflict(hex: string): 'danger' | 'warning' | 'succes
   return null;
 }
 
-/** CSS, das die Akzent-Tokens überschreibt; leer, wenn keine Kundenfarbe gesetzt ist. */
-export function brandingCss(branding: Pick<Branding, 'accent_color'>): string {
+// Kontrast für Grafik (WCAG 1.4.11), nicht für Text: das Zeichen soll auf beiden Flächen erkennbar bleiben.
+const MARK_CONTRAST = 3;
+const LIGHT_SURFACE: Rgb = [250, 251, 247];
+
+/** Vier Verlaufsstufen des Codena-Zeichens aus Anfangs- und Endfarbe, je Theme kontrastgeprüft. */
+export function deriveMarkTokens(start: string, end: string): { light: Record<string, string>; dark: Record<string, string> } | null {
+  const from = hexToRgb(start);
+  const to = hexToRgb(end);
+  if (!from || !to) return null;
+  const stops = [0, 0.38, 0.68, 1].map((t) => mix(from, to, t));
+  const tokens = (surface: Rgb, toward: Rgb) => Object.fromEntries(
+    stops.map((stop, i) => [`--ds-mark-${i + 1}`, channels(ensureContrast(stop, surface, toward, MARK_CONTRAST))]),
+  );
+  return { light: tokens(LIGHT_SURFACE, BLACK), dark: tokens(DARK_BACKGROUND, WHITE) };
+}
+
+/** CSS, das Akzent- und Zeichen-Tokens überschreibt; leer, wenn nichts davon gesetzt ist. */
+export function brandingCss(branding: Pick<Branding, 'accent_color'> & Partial<Pick<Branding, 'mark_color_start' | 'mark_color_end'>>): string {
   const tokens = branding.accent_color ? deriveAccentTokens(branding.accent_color) : null;
-  if (!tokens) return '';
+  const mark = branding.mark_color_start && branding.mark_color_end
+    ? deriveMarkTokens(branding.mark_color_start, branding.mark_color_end)
+    : null;
+  if (!tokens && !mark) return '';
   const block = (selector: string, vars: Record<string, string>) =>
     `${selector}{${Object.entries(vars).map(([k, v]) => `${k}:${v};`).join('')}}`;
-  return block(':root', tokens.light) + block(':root.dark', tokens.dark);
+  // Die Markenfläche des Logins ist immer dunkel und bekommt deshalb die dunklen Stufen.
+  return block(':root', { ...tokens?.light, ...mark?.light })
+    + block(':root.dark', { ...tokens?.dark, ...mark?.dark })
+    + (mark ? block('.codena-brand-panel', mark.dark) : '');
 }
 
 export function brandingTitle(branding: Pick<Branding, 'customer_name'>): string {

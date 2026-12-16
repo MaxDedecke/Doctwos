@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import type { Project, User } from '@/types/domain';
 import { AnalyticsOverview } from './AnalyticsOverview';
 import { AnswerGapList } from './AnswerGapList';
+import { AnswerThemeList } from './AnswerThemeList';
 import type { AskGapQuestion } from './GapCheckSection';
 
 const PERIODS = [30, 90, 365];
@@ -21,7 +22,7 @@ export function AnswerAnalyticsView({ selectedProject, currentUser, theme, showT
 }) {
   const { t } = useLanguage();
   const isDark = theme === 'dark';
-  const [tab, setTab] = useState<'overview' | 'gaps'>('overview');
+  const [tab, setTab] = useState<'overview' | 'themes' | 'gaps'>('overview');
   const [days, setDays] = useState(90);
   const [onlyProject, setOnlyProject] = useState(false);
   const [channel, setChannel] = useState('');
@@ -64,7 +65,7 @@ export function AnswerAnalyticsView({ selectedProject, currentUser, theme, showT
           </p>
         </div>
         <div role="tablist" className="flex gap-1">
-          {(['overview', 'gaps'] as const).map(key => (
+          {(['overview', 'themes', 'gaps'] as const).map(key => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
               className={cn('h-7 rounded px-3 text-xs font-medium', tab === key ? 'bg-ds-indigo-500 text-ds-white' : isDark ? 'hover:bg-ds-zinc-800' : 'hover:bg-ds-zinc-100')}>
               {t(`answerAnalytics.tabs.${key}`)}
@@ -74,7 +75,7 @@ export function AnswerAnalyticsView({ selectedProject, currentUser, theme, showT
       </header>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        {tab === 'overview' && (
+        {tab !== 'gaps' && (
           <>
             <select value={days} onChange={event => setDays(Number(event.target.value))} aria-label={t('answerAnalytics.period')} className={control}>
               {PERIODS.map(value => <option key={value} value={value}>{t('answerAnalytics.lastDays', { days: value })}</option>)}
@@ -105,7 +106,9 @@ export function AnswerAnalyticsView({ selectedProject, currentUser, theme, showT
       {data && !data.enabled && (
         <p className="mb-3 rounded-lg border border-ds-amber-500/40 bg-ds-amber-500/10 p-3 text-xs">{t('answerAnalytics.disabled')}</p>
       )}
-      {tab === 'overview' ? (
+      {tab === 'themes' ? (
+        <AnswerThemeList query={query} isDark={isDark} showToast={showToast} />
+      ) : tab === 'overview' ? (
         error ? <p className="text-xs text-ds-red-500">{t('answerAnalytics.loadFailed')}</p>
           : data ? <AnalyticsOverview data={data} isDark={isDark} />
             : <p className="py-6 text-center text-xs text-ds-zinc-500">{t('answerAnalytics.loading')}</p>

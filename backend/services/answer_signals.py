@@ -20,6 +20,7 @@ from codena_models.answer_analytics import (
     AnswerAnalyticsSettings,
     AnswerGap,
     AnswerSignal,
+    AnswerTheme,
     analytics_settings,
     anonymize_expired as anonymize_expired,
 )
@@ -164,6 +165,7 @@ def record_answer_signal(
         signal.embedding = None
         signal.profile_key = None
         signal.gap_id = None
+        signal.theme_id = None
     signal.channel = channel if channel in CHANNELS else "web"
     signal.project_id = project_id
     signal.topic_id = topic_id
@@ -208,5 +210,6 @@ def record_feedback(
 def delete_all_signals(db: Session) -> int:
     count = db.query(AnswerSignal).delete(synchronize_session=False)
     db.query(AnswerGap).delete(synchronize_session=False)
+    db.query(AnswerTheme).delete(synchronize_session=False)
     db.commit()
     return count
