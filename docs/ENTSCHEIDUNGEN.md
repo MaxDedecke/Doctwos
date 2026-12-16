@@ -1224,7 +1224,8 @@ ausdrücklicher Genehmigung. Simple Icons steht unter CC0 und gibt keine Markenr
    Web-Systeme teilen sich `web`.
 2. **Favicon der Kundeninstanz.** Der Sync lädt das Favicon des Systems, mit dem der Connector ohnehin spricht, und
    speichert es an der Quelle (`KnowledgeSource.instance_icon`, `parser/connectors/instance_icon.py`). Es zeigt das
-   Branding, das der Kunde selbst betreibt; Codena liefert es nicht aus. Anfrage ohne Zugangsdaten, nur derselbe Host,
+   Branding, das der Kunde selbst betreibt; Codena liefert es nicht aus. Angefragt wird nur die vom Admin eingetragene
+   Adresse der Quelle, nie eine fest eingebaute Domain (Asana bleibt ohne Favicon). Anfrage ohne Zugangsdaten, nur derselbe Host,
    Inhalt am Bildformat geprüft, SVG ohne Skript; das Frontend zeigt nur `data:image/…` als `<img>`.
 3. **Mitgelieferte Logos nur mit freier Lizenz.** Einzig das Git-Logo (Jason Long, CC BY 3.0) liegt unter
    `frontend/public/source-icons/` und ist in `docs/OSS-CLEARING.md` genannt. Weitere Herstellerlogos erst nach

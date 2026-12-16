@@ -6,6 +6,7 @@ Frontend zeigt es als ``<img>``; fehlt es, zeigt es sein eigenes Symbol der Quel
 
 Grenzen mit Absicht:
 
+- nur an die Adresse, die der Admin für die Quelle eingetragen hat, nie an eine fest eingebaute Domain;
 - ohne Zugangsdaten und Cookies (Favicons sind öffentlich; ein Token gehört nicht in diese Anfrage);
 - nur derselbe Host wie die Quelle, Weiterleitungen nur dorthin (eine SSO-Anmeldeseite hätte ein fremdes Symbol);
 - höchstens 64 KB, nur Bildformate, die am Inhalt erkannt werden; SVG ohne Skript und Ereignisattribute;
@@ -35,9 +36,8 @@ _MAX_REDIRECTS = 3
 _TIMEOUT = httpx.Timeout(5.0, connect=3.0)
 _REFRESH_AFTER = timedelta(days=7)
 _RETRY_AFTER = timedelta(days=1)
-# Quellarten mit einem HTTP-System dahinter; Asana ist ein Clouddienst ohne eigene URL an der Quelle.
+# Nur Quellarten, deren URL der Admin selbst einträgt; nie eine fest eingebaute Adresse (Asana bleibt ohne Favicon).
 _URL_TYPES = frozenset({"jira", "confluence", "gitlabissues", "openproject", "webdav"})
-_FIXED_ORIGINS = {"asana": "https://app.asana.com"}
 _UNSAFE_SVG = re.compile(r"<script|<foreignobject|javascript:|\son[a-z]+\s*=", re.IGNORECASE)
 
 
@@ -48,8 +48,6 @@ def enabled() -> bool:
 def icon_base(source_type: str | None, url: str | None) -> str | None:
     """Seite, auf der das Favicon gesucht wird: die URL der Quelle ohne Zugangsdaten, Query und Fragment."""
     kind = (source_type or "").strip().lower()
-    if kind in _FIXED_ORIGINS:
-        return _FIXED_ORIGINS[kind]
     if kind not in _URL_TYPES and kind != "git":
         return None
     parts = urlsplit((url or "").strip())

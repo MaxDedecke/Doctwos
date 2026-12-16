@@ -54,7 +54,9 @@ def test_icon_base_per_source_type():
     assert icon_base("git", "file:///watched/app.git") is None
     assert icon_base("local", "https://example.org") is None
     assert icon_base("folderwatch", None) is None
-    assert icon_base("asana", None) == "https://app.asana.com"
+    # Keine fest eingebaute Adresse: Asana fragt nie ungefragt bei app.asana.com an.
+    assert icon_base("asana", None) is None
+    assert icon_base("asana", "https://app.asana.com") is None
     assert icon_base("openproject", "https://op.example.org:8443/") == "https://op.example.org:8443"
 
 

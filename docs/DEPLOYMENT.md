@@ -628,9 +628,10 @@ Benutzerhandbuch. Für die Einrichtung beim Kunden wichtig:
 - **CI-Ergebnisse (Maven):** Abschnitt 17; der CI-Runner liegt im Offline-Paket.
 - **Ordner und Netzlaufwerke:** Abschnitt 18.
 - **Symbol der Quelle:** Zu Beginn jedes Syncs holt der Parser-Worker höchstens einmal in sieben Tagen das Favicon des
-  angebundenen Systems (Jira, Confluence, GitLab, OpenProject, WebDAV, Git über HTTP(S); Asana von `app.asana.com`).
-  Die Anfrage geht ohne Zugangsdaten an den Host der Quelle, Weiterleitungen nur dorthin, mit derselben CA wie der
-  Sync; höchstens 64 KB, nur Bilder. Schlägt sie fehl, zeigt Codena sein eigenes Symbol und versucht es nach einem Tag
+  angebundenen Systems (Jira, Confluence, GitLab, OpenProject, WebDAV, Git über HTTP(S)), und zwar nur von der
+  eingetragenen Adresse der Quelle, nie von einer fest eingebauten Domain; Asana bekommt deshalb kein Favicon. Die
+  Anfrage geht ohne Zugangsdaten an den Host der Quelle, Weiterleitungen nur dorthin, mit derselben CA wie der Sync;
+  höchstens 64 KB, nur Bilder. Schlägt sie fehl, zeigt Codena sein eigenes Symbol und versucht es nach einem Tag
   erneut; der Sync läuft immer weiter. `CODENA_SOURCE_ICONS=0` am Parser-Worker schaltet das Laden ab (E-29).
 
 Keine Befehls- oder Diagnoseausgaben mit Zugangsdaten weitergeben. Nach der Einrichtung je eine Seite, ein Issue mit
