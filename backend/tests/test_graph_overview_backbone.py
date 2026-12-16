@@ -214,7 +214,7 @@ def test_deleting_a_source_requests_a_rebuild(client, db_session, test_project, 
     db_session.commit()
     with patch("api.knowledge_sources.celery_app.send_task") as send_task:
         assert client.delete(f"/knowledge-sources/{source.id}").status_code == 200
-    send_task.assert_called_once_with("rebuild_code_file_edges", args=[test_project])
+    send_task.assert_any_call("rebuild_code_file_edges", args=[test_project])
     remaining = db_session.execute(
         text("SELECT count(*) FROM code_file_edges WHERE project_id = :p"), {"p": test_project}
     ).scalar_one()

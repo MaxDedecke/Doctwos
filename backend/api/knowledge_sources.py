@@ -46,6 +46,7 @@ from core.config import UPLOADS_DIR, REPOS_ROOT
 import core.config as cfg
 from core.config import celery_app
 from core.db_setup import get_db
+from services.source_storage import git_checkouts, remove_uploaded_file, schedule_checkout_cleanup
 from services.source_tree import scan_summary
 from codena_models.local_git import (
     git_remote_arg,
@@ -240,20 +241,13 @@ def delete_knowledge_source(
     assert_knowledge_source_visible(db_source, user, db)
 
     db.query(DocumentChunk).filter(DocumentChunk.source_id == source_id).delete()
-
-    if db_source.type == "Local" and isinstance(db_source.spaces, dict):
-        file_path = db_source.spaces.get("path")
-        if file_path:
-            full_path = os.path.join(UPLOADS_DIR, file_path)
-            if os.path.exists(full_path):
-                try:
-                    os.remove(full_path)
-                except Exception as e:
-                    logger.error(f"Fehler beim Löschen von {full_path}: {e}")
+    remove_uploaded_file(db_source)
+    checkouts = git_checkouts([db_source])
 
     project_id = db_source.project_id
     db.delete(db_source)
     db.commit()
+    schedule_checkout_cleanup(checkouts)
     # Die Dateikanten zur Quelle sind per Fremdschlüssel weg; Grad und Grundgerüst der übrigen
     # berechnet der Parser neu, außerhalb des Requests.
     try:

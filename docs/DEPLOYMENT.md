@@ -1278,7 +1278,8 @@ erreichten Zeitpunkt).
 - Erreichbar bleiben Anmeldung (`/auth/*`), Lizenz (`/license*`), Branding, Healthchecks und
   `DELETE`, damit der Kunde seine Daten entfernen kann.
 - Der Parser-Worker startet keine Importe, Syncs oder Verknüpfungen mehr. Ein schon wartender Sync
-  endet mit einer lesbaren Meldung an der Quelle. Log-Pflege und Diagnosepaket laufen weiter.
+  endet mit einer lesbaren Meldung an der Quelle. Log-Pflege, Diagnosepaket und das Aufräumen
+  gelöschter Git-Quellen (Abschnitt 20.2) laufen weiter.
 - Das Frontend zeigt statt der Anwendung die Sperrseite. Admins spielen dort eine neue Lizenz ein.
 - Daten werden nie gelöscht. Nach dem Einspielen einer gültigen Lizenz ist alles wieder da.
 
@@ -1435,6 +1436,19 @@ keine Kundenquoten. Für ein produktives Deployment müssen daher insbesondere
 Docker-Volumes, PostgreSQL, `/repos` und die Ollama-Modellablage überwacht und
 mit der Kundengröße dimensioniert werden. T5.2 ergänzt die noch offene Messung
 für Referenzkorpus, Durchsatz, Peak-RAM, Graphgröße und Resolverzeit.
+
+**Platz gelöschter Git-Quellen.** Jede Git-Quelle hat einen Worktree unter `repos/wt/ks_<id>`; Quellen mit
+derselben Repository-URL teilen sich einen Spiegel unter `repos/bare/<fingerprint>.git`. Wird eine Quelle oder ein
+ganzes Projekt gelöscht, entfernt der Parser-Worker danach den Worktree und den Spiegel, sobald keine Quelle ihn mehr
+nutzt (Task `cleanup_git_source`). Er wartet dafür auf einen laufenden Sync desselben Spiegels; synchronisiert die
+gelöschte Quelle selbst noch, versucht er es bis zu vier Stunden lang erneut. Die Verzeichnisse wandern zuerst nach
+`repos/trash` und werden von dort gelöscht, ein abgebrochener Lauf wird beim nächsten geleert. Nachts um 3:41 Uhr
+entfernt `sweep_git_checkouts` alles, was keiner Quelle mehr gehört, auch Reste aus der Zeit vor dieser Bereinigung.
+Wer den Platz sofort braucht, stößt den Durchlauf von Hand an:
+
+```sh
+docker compose exec parser-worker celery -A worker call sweep_git_checkouts
+```
 
 Die Konstante `MAX_KNOWLEDGE_SOURCES_PER_REPO = 2` existiert in
 `backend/api/knowledge_sources.py`, die aktuell aufgerufene Funktion

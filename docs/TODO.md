@@ -1,6 +1,6 @@
 # Codena – offene Arbeit
 
-Stand: 13.12.2026
+Stand: 16.12.2026
 
 Je Punkt steht nur, was noch offen ist. Erledigtes wird gelöscht; der Verlauf liegt in der Git-Historie,
 dauerhafte Entscheidungen stehen in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md). Neue Punkte bekommen die nächste

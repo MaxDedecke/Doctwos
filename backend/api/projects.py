@@ -6,7 +6,6 @@ Verwaltet Projekte, Git-Verbindungen, Projekt-Mitglieder und Zugriffsanfragen.
 """
 
 import os
-import shutil
 import logging
 import random
 from typing import List, Optional
@@ -45,6 +44,7 @@ from api.serializers import serialize_project, serialize_source
 from codena_models.repo_stats import compute_worktree_stats
 from core.tracing import get_trace_id
 from services.job_control import send_tracked_task
+from services.source_storage import git_checkouts, remove_uploaded_file, schedule_checkout_cleanup
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -246,29 +246,15 @@ def delete_project(id: int, db: Session = Depends(get_db), user: User = Depends(
     if not _is_project_admin(id, user, db):
         raise HTTPException(status_code=403, detail="Nur Projekt-Admins dürfen Projekte löschen")
 
-    # Worktree-Verzeichnisse der Git-Quellen dieses Projekts merken, bevor die
-    # KnowledgeSource-Zeilen per ON DELETE CASCADE mitgelöscht werden (AP-3:
-    # Bare-Mirror + Worktree unter wt/ks_<source_id>, siehe list_project_files()/
-    # get_project_repository_stats() oben — `Project.repository` existiert nicht,
-    # ein Projekt kann mehrere Git-Quellen haben).
-    git_source_ids = [
-        s.id
-        for s in db.query(KnowledgeSource)
-        .filter(KnowledgeSource.project_id == id, KnowledgeSource.type == "Git")
-        .all()
-    ]
+    # Die Quellen gehen per ON DELETE CASCADE mit; ihre Dateien vorher erfassen.
+    sources = db.query(KnowledgeSource).filter(KnowledgeSource.project_id == id).all()
+    for source in sources:
+        remove_uploaded_file(source)
+    checkouts = git_checkouts(sources)
 
-    # Alle Bezüge löschen
     db.delete(proj)
     db.commit()
-
-    for source_id in git_source_ids:
-        repo_path = os.path.join(REPOS_ROOT, "wt", f"ks_{source_id}")
-        if os.path.exists(repo_path):
-            try:
-                shutil.rmtree(repo_path)
-            except Exception as e:
-                logger.error(f"Fehler beim Löschen des Worktree-Pfads {repo_path}: {e}")
+    schedule_checkout_cleanup(checkouts)
 
     return {"message": "Projekt erfolgreich gelöscht"}
 

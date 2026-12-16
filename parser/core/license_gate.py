@@ -14,7 +14,12 @@ from db import SessionLocal
 
 logger = logging.getLogger(__name__)
 
-ALWAYS_ALLOWED = {"trim_logs", "generate_diagnostics_bundle"}
+ALWAYS_ALLOWED = {
+    "trim_logs",
+    "generate_diagnostics_bundle",
+    "cleanup_git_source",
+    "sweep_git_checkouts",
+}
 SOURCE_TASKS = {
     "process_local_document",
     "process_knowledge_source",

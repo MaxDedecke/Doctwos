@@ -10,6 +10,8 @@ Aufgaben (Tasks):
     generate_diagnostics_bundle — Diagnose-Bundle erzeugen (Settings > Logs Button)
     rebuild_code_file_edges   — Grundgerüst und Gruppen der Graph-Übersicht eines Projekts neu berechnen
     rebuild_code_file_groups  — nur die Gruppen-Knoten neu berechnen (nach Topic-Änderungen)
+    cleanup_git_source        — Worktree und nicht mehr geteilten Bare-Mirror einer gelöschten Git-Quelle entfernen
+    sweep_git_checkouts       — nachts verwaiste Worktrees und Spiegel entfernen
 
 Connector-Architektur:
     Alle Wissensquellen (Git, Confluence, Jira, ...) werden über die ConnectorRegistry
@@ -159,6 +161,7 @@ def trim_logs_task():
 app.conf.beat_schedule = {
     "insight-embeddings": {"task": "refresh_insight_embeddings", "schedule": crontab(minute="*/2")},
     "trim-logs": {"task": "trim_logs", "schedule": crontab(minute=17)},
+    "sweep-git-checkouts": {"task": "sweep_git_checkouts", "schedule": crontab(hour=3, minute=41)},
     # Ein einziger Pull-Scan für ALLE synchronisierbaren Quelltypen statt eines
     # Copy-Paste-Blocks pro Typ. Deckt automatisch jeden in der ConnectorRegistry
     # registrierten Connector ab (Git/FolderWatch/Confluence/Jira/WebDAV) — ein
@@ -356,6 +359,34 @@ def rebuild_code_file_groups_task(project_id: int | None):
     finally:
         db.close()
     return {"status": "finished", "project_id": project_id, "groups": built}
+
+
+# Läuft die gelöschte Quelle noch im Sync, legte der den Worktree wieder an: bis zu vier Stunden nachfragen, danach
+# übernimmt der nächtliche Durchlauf.
+@app.task(name="cleanup_git_source", bind=True, max_retries=48, default_retry_delay=300)
+def cleanup_git_source_task(task, source_id: int, repo_fingerprint: str | None = None):
+    """Celery-Task: Plattenplatz einer gelöschten Git-Quelle freigeben (tasks/git_cleanup.py)."""
+    from tasks.git_cleanup import SourceStillSyncing, remove_git_checkout
+
+    db = SessionLocal()
+    try:
+        return asyncio.run(remove_git_checkout(db, source_id, repo_fingerprint))
+    except SourceStillSyncing as exc:
+        raise task.retry(exc=exc)
+    finally:
+        db.close()
+
+
+@app.task(name="sweep_git_checkouts")
+def sweep_git_checkouts_task():
+    """Celery-Beat-Task: Worktrees ohne Quelle und Spiegel ohne nutzende Quelle entfernen."""
+    from tasks.git_cleanup import sweep_orphaned_git_checkouts
+
+    db = SessionLocal()
+    try:
+        return asyncio.run(sweep_orphaned_git_checkouts(db))
+    finally:
+        db.close()
 
 
 @app.task(name="generate_diagnostics_bundle", bind=True)

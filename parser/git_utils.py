@@ -217,7 +217,7 @@ def ensure_worktree(
     if os.path.isdir(wt):
         return
     os.makedirs(os.path.dirname(wt), exist_ok=True)
-    _run(["git", "-C", bare, "worktree", "prune"])
+    prune_worktrees(bare)
     if log:
         log(f"Worktree für Branch '{branch}' wird angelegt…")
     _run(["git", "-C", bare, "worktree", "add", "--detach", wt, branch])
@@ -225,6 +225,11 @@ def ensure_worktree(
     if sparse_paths:
         _run(["git", "-C", wt, "sparse-checkout", "init", "--cone"])
         _run(["git", "-C", wt, "sparse-checkout", "set", *sparse_paths])
+
+
+def prune_worktrees(bare: str) -> None:
+    """Vergisst Worktrees, deren Verzeichnis nicht mehr existiert."""
+    _run(["git", "-C", bare, "worktree", "prune"])
 
 
 def reset_worktree_to_branch(wt: str, branch: str) -> None:
