@@ -144,14 +144,14 @@ def _resolve_name_edges(db: Session, source_id: int) -> int:
         ).append(row)
 
     resolved = 0
-    assembler_fields: dict[tuple[str, str], list[CodeEntity]] | None = None
+    assembler_fields: tuple[dict, dict] | None = None
     for edge in candidates:
         if edge.type in _DATA_REFERENCE_EDGE_TYPES:
             meta = edge.meta_json or {}
             if meta.get("language") == "assembler":
                 if assembler_fields is None:
                     assembler_fields = _assembler_fields(db, source_id)
-                target = _assembler_field(edge, meta, assembler_fields)
+                target = _assembler_field(edge, meta, *assembler_fields)
                 if target is not None:
                     edge.dst_entity_id = target.id
                     edge.resolution = "resolved"
@@ -197,29 +197,56 @@ def _resolve_name_edges(db: Session, source_id: int) -> int:
     return resolved
 
 
-def _assembler_fields(db: Session, source_id: int) -> dict[tuple[str, str], list[CodeEntity]]:
+def _assembler_fields(db: Session, source_id: int) -> tuple[dict, dict]:
+    """Felder nach (Variante, Name) und welche Makros eine Makrodefinition aufruft (für Satzaufbauten in Makros,
+    die ein anderes Makro holt: ``IECDSECS`` ruft ``IECSDSL1``)."""
     rows = (
         db.query(CodeEntity)
         .filter(CodeEntity.source_id == source_id, CodeEntity.type == "asm_field")
         .all()
     )
-    out: dict[tuple[str, str], list[CodeEntity]] = {}
+    fields: dict[tuple[str, str], list[CodeEntity]] = {}
     for row in rows:
-        out.setdefault((row.variant_key, row.name.upper()), []).append(row)
-    return out
+        fields.setdefault((row.variant_key, row.name.upper()), []).append(row)
+    macro_calls: dict[tuple[str, str], set[str]] = {}
+    pairs = (
+        db.query(CodeEntity.variant_key, CodeEntity.name, CodeEdge.dst_name)
+        .join(CodeEdge, CodeEdge.src_entity_id == CodeEntity.id)
+        .filter(
+            CodeEntity.source_id == source_id,
+            CodeEntity.type == "asm_macro",
+            CodeEdge.type == "USES_MACRO",
+        )
+        .all()
+    )
+    for variant, name, called in pairs:
+        macro_calls.setdefault((variant, name.upper()), set()).add(called.upper())
+    return fields, macro_calls
 
 
 def _assembler_field(
-    edge: CodeEdge, meta: dict, fields: dict[tuple[str, str], list[CodeEntity]]
+    edge: CodeEdge,
+    meta: dict,
+    fields: dict[tuple[str, str], list[CodeEntity]],
+    macro_calls: dict[tuple[str, str], set[str]],
 ) -> CodeEntity | None:
-    """Feld eines ``COPY``-Members für einen Assembler-Datenzugriff (``parser/assembler/access.py``).
+    """Feld eines ``COPY``-Members oder Makro-Satzaufbaus für einen Assembler-Datenzugriff (``assembler/access.py``).
 
-    Nur Member, die die Datei per ``COPY`` holt; bei mehreren Treffern entscheidet der Dummy-Abschnitt eines aktiven
-    ``USING``. Genau ein Treffer oder keiner (E-1, kein Raten).
+    Nur Member, die die Datei per ``COPY`` holt, und Makros, die sie direkt oder über andere Makros aufruft; bei
+    mehreren Treffern entscheidet der Dummy-Abschnitt eines aktiven ``USING``. Genau ein Treffer oder keiner (E-1).
     """
-    members = {str(name).upper() for name in meta.get("copy_members") or []}
+    members = {
+        str(name).upper()
+        for name in [*(meta.get("copy_members") or []), *(meta.get("macro_members") or [])]
+    }
     if not members:
         return None
+    pending = list(members)
+    while pending:  # Makros, die ein aufgerufenes Makro seinerseits aufruft
+        for called in macro_calls.get((edge.variant_key, pending.pop()), ()):
+            if called not in members:
+                members.add(called)
+                pending.append(called)
     matches = [
         row
         for row in fields.get((edge.variant_key, edge.dst_name.upper()), [])

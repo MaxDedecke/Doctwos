@@ -815,10 +815,26 @@ entscheidet das aktive `USING`, sonst bleibt die Kante offen (`ambiguous`). Ein 
 diesen Membern steht (`parser/tasks/edge_resolver.py::_assembler_field`). An CardDemo (`COBDATFT` mit `USING COREC,R2`
 auf `COCDATFT`) sind alle 24 Zugriffe aufgelöst.
 
+**Satzaufbauten in Makros.** Systemcode holt seine Datenstrukturen meist über Makros (`IECSDSL1 (1)` für den
+Format-1-DSCB, `DCBD`, `IEFUCBOB`), nicht über `COPY`. Eine Makrodefinition wird dafür nicht expandiert: Felder mit festem
+Namen in ihr werden Felder des Makros bzw. seines `DSECT` (`asm_dsect` mit `meta.macro`) und behalten ihre Zeilen in der
+Makrodatei; Namen mit `&` entstehen erst beim Aufruf und bleiben draußen, bedingte Assemblierung macht die Lage
+unbestimmbar. Der Zugriff trägt die Makros der Datei (`macro_members`); der Auflöser folgt auch Makros, die ein Makro
+aufruft (`IECDSECS` → `IECSDSL1`). Gleichsetzungen auf Speicherstellen (`DS1EXPDT EQU DSCB+53`, PL/S-Stil) zählen als
+Felder, selbstdefinierende Werte (`EQU X'80'`) nicht.
+
+**Messbestand MVS 3.8j DADSM** (17.12.2026, lokal, nicht im Repository): 52 Module DADSM aus der MVS/380-Rekonstruktion
+(sourceforge.net/p/mvs380/mvssrc), 151 Makros aus SYS1.MACLIB/AMODGEN (github.com/mvslovers/maclib370), dazu das
+IBM-Logikhandbuch *OS/VS2 MVS DADSM Logic* (SY26-3828-2, bitsavers) als Ordnerquelle; gemeinfrei. Von 6.297
+Datenzugriffen sind 5.858 (93 %) belegt aufgelöst: nur `COPY`/lokal 8 %, mit Makro-Satzaufbauten 58 %, mit
+geschachtelten Makros 78 %, mit Gleichsetzungen 93 %. Beispiel: „Woher kommt DS1EXPDT?“ → `IGG0325I.asm:1601`,
+`MVC DS1EXPDT(3,@06),JFCBXPDT(JFCBPTR)` (Verfallsdatum aus dem JFCB).
+
 **Grenzen (O-395):** Explizite Adressen (`0(R1)`, `12(R13)`) nennen kein Feld; sie stehen nur gezählt an der Routine
-(`meta.explicit_addresses`). Felder, die ein Makro erzeugt (`DCBD`, openUTM `KCPAA`/`KCOPA`), gibt es im Index nicht,
-weil Makros nie expandiert werden; Zugriffe darauf bleiben offen. Makros, die selbst Felder schreiben, erzeugen keine
-Kante. Geschachtelte `COPY` und Registerinhalte über Marken hinweg werden nicht verfolgt.
+(`meta.explicit_addresses`). Felder mit `&`-Namen und Makros, die selbst Felder schreiben, bleiben offen; Felder aus
+Makros, die die Datei nicht (auch nicht mittelbar) aufruft, werden nicht verknüpft. Geschachtelte `COPY` und
+Registerinhalte über Marken hinweg werden nicht verfolgt. Gleichnamige Felder in mehreren Modulen machen die Suche nach
+dem Namen allein mehrdeutig (Symbol dann voll qualifiziert angeben).
 
 ## 5. Datenbankschema und Spaltenzugriffe (O-043)
 

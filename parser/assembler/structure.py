@@ -98,6 +98,7 @@ def build_structure(
     current: Unit | None = None
     current_routine: dict[str, Routine] = {}
     macro: Unit | None = None
+    macro_dsect: Unit | None = None  # Dummy-Abschnitt, den die Makrodefinition beschreibt
     macro_depth = 0
     expect_prototype = False
     macro_start = 0
@@ -133,13 +134,19 @@ def build_structure(
                 macro = unit("asm_macro", operation, statement)
                 macro.start_line = min(macro.start_line, macro_start)
                 macro.meta["prototype"] = statement.text.strip()[:160]
+                macro_dsect = None
                 continue
             if operation == "MEND":
                 macro_depth -= 1
                 if macro_depth == 0 and macro is not None:
                     macro.end_line = statement.end_line
                     macro = None
+                    macro_dsect = None
                 continue
+            if macro is not None and macro_depth == 1:
+                macro_dsect = _macro_dsect(
+                    result, unit, macro, macro_dsect, statement, dialect, seen
+                )
             if macro is not None and macro_depth == 1 and _is_macro_call(operation, dialect):
                 result.macro_calls.append((macro, statement))
             continue
@@ -250,6 +257,51 @@ def build_structure(
                 + [f.statement.end_line for f in result.fields if f.parent_qname == item.qname]
             )
     return result
+
+
+def _macro_dsect(
+    result: Structure,
+    unit,
+    macro: Unit,
+    current: Unit | None,
+    statement: Statement,
+    dialect: Dialect,
+    seen: set[str],
+) -> Unit | None:
+    """Satzaufbau in einer Makrodefinition (``IECDSECS``, ``DCBD``): ``NAME DSECT`` mit festen Feldnamen, oder Felder
+    ohne eigenen Dummy-Abschnitt (``IECSDSL1``), die am Makro hängen.
+
+    Das Makro wird nicht expandiert; seine Felder stehen mit ihren Zeilen in der Makrodatei, so wie die Felder eines
+    ``COPY``-Members. Namen mit ``&`` entstehen erst beim Aufruf und bleiben draußen. Bedingte Assemblierung
+    (``AIF``/``AGO``) macht die Lage der Felder unbestimmbar, die Namen bleiben gültig.
+    """
+    operation = statement.operation
+    label = statement.label.upper()
+    fixed = bool(label and SYMBOL.match(label))
+    if operation in dialect.data_sections:
+        if not fixed:
+            return None
+        dsect = unit("asm_dsect", label, statement)
+        dsect.meta.setdefault("macro", macro.name)
+        dsect.end_line = max(dsect.end_line, statement.end_line)
+        return dsect
+    if operation in dialect.sections:
+        return None
+    if current is None:
+        # Felder ohne eigenen DSECT (``IECSDSL1 (1)`` erzeugt sie im Abschnitt des Aufrufers): Felder des Makros.
+        if fixed and operation in ("EQU", *dialect.storage):
+            _add_field(result, macro, macro.qname, macro.name, statement, dialect, seen)
+        return None
+    if operation in dialect.conditional_assembly or operation == "ORG":
+        current.offset = None
+        return current
+    if operation in ("EQU", *dialect.storage):
+        if fixed:
+            _add_field(result, current, current.qname, current.name, statement, dialect, seen)
+        elif operation in dialect.storage:
+            _place_offset(current, statement, _storage_meta(statement.operands.strip(), operation))
+        current.end_line = max(current.end_line, statement.end_line)
+    return current
 
 
 def _is_macro_call(operation: str, dialect: Dialect) -> bool:

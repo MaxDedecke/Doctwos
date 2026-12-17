@@ -135,3 +135,62 @@ def test_cobol_jcl_copy_and_macro_edges_resolve_to_assembler_members(db_session)
         assert all(e.resolution == "resolved" for e in reads + writes)
     finally:
         db_session.rollback()
+
+
+def test_field_from_a_macro_layout_resolves_through_nested_macro_calls(db_session):
+    """Stufe 3: PROG ruft IECDSECS, das IECSDSL1 holt; DS1DSNAM steht in der Definition von IECSDSL1."""
+    team_id = db_session.execute(
+        text("INSERT INTO teams (name, created_at) VALUES ('asm-team2', now()) RETURNING id")
+    ).scalar_one()
+    project_id = db_session.execute(
+        text(
+            "INSERT INTO projects (name, team_id, created_at) "
+            "VALUES ('asm-proj2', :t, now()) RETURNING id"
+        ),
+        {"t": team_id},
+    ).scalar_one()
+    source = KnowledgeSource(name="asm2", type="git", project_id=project_id, team_id=team_id)
+    db_session.add(source)
+    db_session.flush()
+    try:
+        files = {
+            "asm/PROG.asm": (
+                "PROG     CSECT\n"
+                "         USING DSCB,6\n"
+                "         MVC   DS1DSNAM,NAME\n"
+                "         CLI   OTHER,0\n"
+                "         BR    14\n"
+                "DSCB     DSECT\n"
+                "         IECDSECS DSCB\n"
+                "PROG2    CSECT\n"
+                "NAME     DS    CL44\n"
+                "         END\n"
+            ),
+            "maclib/IECDSECS.mac": "         MACRO\n         IECDSECS &A\n         IECSDSL1 (1)\n         MEND\n",
+            "maclib/IECSDSL1.mac": (
+                "         MACRO\n         IECSDSL1 &P\nDS1DSNAM DS    CL44\n         MEND\n"
+            ),
+            "maclib/UNUSED.mac": "         MACRO\n         UNUSED\nOTHER    DS    X\n         MEND\n",
+        }
+        for path, content in files.items():
+            persist_parse_result(
+                db_session,
+                project_id=project_id,
+                source_id=source.id,
+                file_path=path,
+                content_hash=path,
+                result=parse_assembler_file(content, path),
+            )
+        _resolve_name_edges(db_session, source.id)
+        edges = {
+            e.dst_name: e
+            for e in db_session.query(CodeEdge).filter(
+                CodeEdge.source_id == source.id, CodeEdge.type.in_(("READS", "WRITES"))
+            )
+        }
+        target = db_session.get(CodeEntity, edges["DS1DSNAM"].dst_entity_id)
+        assert (target.type, target.file_path) == ("asm_field", "maclib/IECSDSL1.mac")
+        # OTHER steht nur in einem Makro, das PROG nie aufruft: offen statt geraten.
+        assert edges["OTHER"].resolution == "unresolved" and edges["OTHER"].dst_entity_id is None
+    finally:
+        db_session.rollback()

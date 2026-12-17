@@ -8,9 +8,10 @@ Operand (``KDSALDO``, ``KDSALDO+2``, ``KDSALDO(4)``, ``REC.KDSALDO``) wird so au
   ersetzt das alte, ``LABEL USING`` qualifiziert Felder als ``LABEL.FELD``, ``USING X,FELD`` ist abhängig.
 - Ein Feld dieser Datei wird direkt verknüpft; gibt es den Namen mehrmals, entscheidet das aktive ``USING``
   (der Dummy-Abschnitt, auf den es zeigt). Bleibt es mehrdeutig, wird nicht geraten.
-- Ein Feld aus einem ``COPY``-Member bleibt hier offen und trägt die Member der Datei (``copy_members``) und die
-  Ziele der aktiven ``USING`` (``using_targets``); der Auflöser nach dem Sync verknüpft es nur, wenn genau ein Feld dieses
-  Namens in diesen Membern steht (``parser/tasks/edge_resolver.py``).
+- Ein Feld aus einem ``COPY``-Member oder dem Satzaufbau eines Makros (``IECSDSL1``, ``DCBD``; ``structure.py``) bleibt
+  hier offen und trägt die Member und Makros der Datei (``copy_members``, ``macro_members``) und die Ziele der aktiven
+  ``USING`` (``using_targets``); der Auflöser nach dem Sync verknüpft es nur, wenn genau ein Feld dieses Namens in diesen
+  Dateien steht (``parser/tasks/edge_resolver.py``).
 - Explizite Adressen (``0(R1)``, ``12(R13)``) nennen kein Feld; sie werden nur an der Routine gezählt
   (``meta.explicit_addresses``), damit die Lücke sichtbar bleibt.
 
@@ -28,12 +29,14 @@ from core.model import ParsedEdge
 
 from .dialects import Dialect
 from .statements import Statement, split_operands
-from .structure import SYMBOL, Field, Routine, Structure
+from .structure import SYMBOL, Field, Routine, Structure, _is_macro_call
 
 _OPERAND = re.compile(
     r"^(?:(?P<qualifier>[A-Z@#$_][A-Z0-9@#$_]*)\.)?(?P<symbol>[A-Z@#$_][A-Z0-9@#$_]*)"
     r"(?P<offset>[+-][^(]*)?(?P<base>\(.*\))?$"
 )
+# Selbstdefinierende Werte: ``EQU X'80'`` ist ein Bitwert, ``EQU DSCB+53`` dagegen eine Speicherstelle.
+_SELF_DEFINING = re.compile(r"^(?:\(?\d[0-9+\-/() ]*|[XBC]'[^']*'(?:[+\-]\d+)?)$", re.IGNORECASE)
 _EXPLICIT = re.compile(r"^[0-9][0-9A-Z+*-]*\(.*\)$|^\(.*\)$")
 _CONVENTIONAL_REGISTER = re.compile(r"^R(1[0-5]|[0-9])$")
 _ROLES = {
@@ -44,6 +47,7 @@ _ROLES = {
     "A": (("USES", "address"),),
 }
 _MAX_HINTS = 20
+_MAX_MACROS = 60
 _MAX_LINES = 10
 
 
@@ -70,12 +74,10 @@ class AccessBuilder:
         self.edges: list[ParsedEdge] = []
         self.fields: dict[str, list[Field]] = {}
         for item in structure.fields:
-            if (
-                item.meta.get("definition") == "EQU"
-                and item.meta.get("value") != "*"
-                and (item.meta.get("offset") is None)
+            if item.meta.get("definition") == "EQU" and _SELF_DEFINING.match(
+                str(item.meta.get("value", ""))
             ):
-                continue  # Gleichsetzung mit einem Wert, keine Speicherstelle
+                continue  # Gleichsetzung mit einem Wert (``X'80'``, ``12``), keine Speicherstelle
             self.fields.setdefault(item.name, []).append(item)
         self.units = {u.name: u for u in structure.units if u.kind in ("asm_section", "asm_dsect")}
         self.code_names = (
@@ -91,6 +93,15 @@ class AccessBuilder:
                 if s.operation == "COPY" and SYMBOL.match(s.operands.strip().strip("'"))
             }
         )[:_MAX_HINTS]
+        # Makros, die die Datei aufruft: ihre Definition kann den Satzaufbau beschreiben (``IECSDSL1``, ``DCBD``).
+        self.macro_members = sorted(
+            {
+                s.operation
+                for s in statements
+                if SYMBOL.match(s.operation) and _is_macro_call(s.operation, dialect)
+            }
+            - {"MACRO", "MEND"}
+        )[:_MAX_MACROS]
 
     def build(self) -> list[ParsedEdge]:
         if not self.dialect.storage_access:
@@ -249,6 +260,8 @@ class AccessBuilder:
                 meta["using_targets"] = hints[:_MAX_HINTS]
             if self.copy_members:
                 meta["copy_members"] = self.copy_members
+            if self.macro_members:
+                meta["macro_members"] = self.macro_members
         self.edges.append(
             ParsedEdge(
                 type=edge_type,

@@ -166,3 +166,54 @@ def test_bs2000_dialect_reads_the_same_instructions():
     assert result.edges[0].meta["dialect"] == "bs2000"
     assert (3, "WRITES", "KBNAME", "target", "TEIL.asm::KBREC.KBNAME") in _accesses(result)
     assert (3, "READS", "EINGABE", "source", "TEIL.asm::TEIL.EINGABE") in _accesses(result)
+
+
+def test_record_layout_in_a_macro_definition_becomes_fields_without_expansion():
+    source = _source(
+        "         MACRO",
+        "         IECSDSL1 &PARA",
+        "         AIF   ('&PARA' EQ '').END",
+        "IECSDSL1 EQU   *",
+        "DS1DSNAM DS    CL44",
+        "&L.FMT   DS    CL1",
+        "DS1FMTID DS    CL1",
+        ".END     MEND",
+        "         MACRO",
+        "         IECWORK",
+        "WORKAREA DSECT",
+        "WKSWITCH DS    X",
+        "WKCOUNT  DS    F",
+        "         MEND",
+    )
+    result = parse_assembler_file(source, "maclib/IECSDSL1.mac")
+    fields = {e.qualified_name: e for e in result.entities if e.type == "asm_field"}
+    assert set(fields) == {
+        "maclib/IECSDSL1.mac::macro.IECSDSL1.IECSDSL1",
+        "maclib/IECSDSL1.mac::macro.IECSDSL1.DS1DSNAM",
+        "maclib/IECSDSL1.mac::macro.IECSDSL1.DS1FMTID",
+        "maclib/IECSDSL1.mac::WORKAREA.WKSWITCH",
+        "maclib/IECSDSL1.mac::WORKAREA.WKCOUNT",
+    }
+    assert fields["maclib/IECSDSL1.mac::macro.IECSDSL1.DS1DSNAM"].start_line == 5
+    dsect = next(e for e in result.entities if e.type == "asm_dsect")
+    assert (dsect.name, dsect.meta["macro"]) == ("WORKAREA", "IECWORK")
+    assert fields["maclib/IECSDSL1.mac::WORKAREA.WKCOUNT"].meta["offset"] == 4
+
+
+def test_access_to_a_macro_field_names_the_macros_of_the_file():
+    source = _source(
+        "PROG     CSECT",
+        "         USING DSCB,R6",
+        "         MVC   DS1DSNAM,NAME",
+        "         BR    14",
+        "DSCB     DSECT",
+        "         IECSDSL1 (1)",
+        "PROG2    CSECT",
+        "NAME     DS    CL44",
+        "R6       EQU   6",
+        "         END",
+    )
+    result = parse_assembler_file(source, "PROG.asm")
+    write = next(e for e in result.edges if e.type == "WRITES")
+    assert write.dst_name == "DS1DSNAM" and write.resolution == "unresolved"
+    assert write.meta["macro_members"] == ["IECSDSL1"]
