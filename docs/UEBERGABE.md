@@ -37,17 +37,20 @@ Diese Dinge sind nicht versioniert und gehen verloren, wenn sie nicht ausdrückl
 | ☐ | Pilotmaschine beim Kunden (GPU) | Betrieb als Nutzer in der Gruppe `docker`, ohne sudo. Zugang läuft über den Kunden. |
 | ☐ | Ansprechpartner beim Pilotkunden und Lizenzverantwortlicher | Namen und Kanäle persönlich übergeben. |
 
-## 4. Pilotstand (10.12.2026)
+## 4. Pilotstand (17.12.2026)
 
-- Ausgerollt: Images `codena-*:pilot-20261205` mit Lizenzpflicht (`CODENA_LICENSE_REQUIRED=1`), Migrationen bis 0059.
-  Ollama 0.40.21 mit `OLLAMA_NO_CLOUD=1`.
+- Ausgerollt: Images `codena-*:pilot-20261217` (Commit `c338c96`) mit Lizenzpflicht (`CODENA_LICENSE_REQUIRED=1`),
+  Migrationen bis 0067. Seitdem vier Images: die Datenbank läuft im eigenen `codena-db` (pgvector 0.8.7) statt
+  `pgvector/pgvector:0.8.6`. Ollama 0.40.21 mit `OLLAMA_NO_CLOUD=1`. Asana, OpenProject, Teams-Bot und Auswertung sind
+  dort aus.
 - Modelle: Standardprofil `qwen3-coder:30b` (E-17), Embeddings `bge-m3`. Zusätzlich ein Testprofil „Qwen4 35B (Test)“;
   ein Vergleich gegen das Standardprofil steht aus.
 - **Lizenz läuft am 31.01.2027 ab**, die Nachfrist dauert 14 Tage, ab 15.02.2027 sperrt sich die Installation. Rechtzeitig
   eine neue Lizenz ausstellen (Abschnitt 2).
 - Auf der Pilotmaschine heißen einige Dinge noch nach dem alten Namen (`doctus-*`, Datenbankname `doctus`). Die Proxy-Datei
   `docker-compose.proxy.yml` liegt nur dort. `setup-env.sh` nie erneut ausführen.
-- Rückweg: nur mit DB-Sicherung von vor dem Update und dem vorherigen Image-Tag ([DEPLOYMENT.md](DEPLOYMENT.md), Abschnitt 12).
+- Rückweg: nur mit DB-Sicherung von vor dem Update und dem vorherigen Image-Tag ([DEPLOYMENT.md](DEPLOYMENT.md), Abschnitt 12);
+  für `pilot-20261205` zusätzlich dessen Compose-Stand aus dem Begleitrepo (README dort).
 
 ## 5. Einstieg für die neue Person
 
