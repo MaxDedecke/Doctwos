@@ -305,7 +305,7 @@ def test_java_class_entry_selection(db_session, test_project, test_team, mode):
         if mode in {"main", "single"}:
             assert flow["root"]["id"] == methods[0].id
             assert flow["entry_resolution"] == (
-                "unique_java_main" if mode == "main" else "only_method"
+                "main_routine" if mode == "main" else "only_routine"
             )
             assert flow["edges"][0]["resolution"] == "unresolved"
             assert "main (method)" in flow["mermaid"]
@@ -449,7 +449,7 @@ def test_direction_both_resolves_the_entry_and_keeps_callers_of_the_program(
         both = trace_call_flow(
             db_session, project_id=test_project, entity_id=program.id, direction="both", hops=1
         )
-        assert both["entry_resolution"] == "first_cobol_paragraph"
+        assert both["entry_resolution"] == "first_routine"
         assert both["root"]["id"] == entry.id and both["requested_root"]["id"] == program.id
         pairs = {(edge["source"], edge["target"]) for edge in both["edges"]}
         assert pairs == {(entry.id, step.id), (caller_para.id, program.id)}

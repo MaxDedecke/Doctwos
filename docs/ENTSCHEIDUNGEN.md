@@ -1062,7 +1062,9 @@ Schlüssel und alle Einstellungen bleiben dabei erhalten.
 4. **Kantennamen tragen ihre Rolle über Sprachen hinweg:** `CALL` verlässt das Programm, `PERFORM` ist ein interner
    Aufruf mit Rückkehr (`BAL`/`BAS`), `GOTO` ein Sprung. Damit funktionieren Ablaufansicht, Beweispaket und
    Graph ohne neuen Servercode.
-5. **Sprachübergreifende Aufrufziele stehen im Sprachprofil** (`callables`, `name_targets`), nicht in den Auflösern.
+5. **Sprachübergreifende Aufrufziele stehen im Sprachprofil** (`callables`, `name_targets`), nicht in den Auflösern;
+   ebenso, wo der Lauf einer Einheit beginnt (`entry_units`, `entry_routines`, `ordered`, `main_routine`), nicht in
+   Trace und Ablauf-View.
    COBOL-`CALL`, CICS `LINK`/`XCTL` und JCL `EXEC PGM=` treffen Programme jeder Sprache; eine weitere Sprache
    (z. B. PL/I) braucht nur ihren Profileintrag.
 6. **Routinen sind Marken** wie COBOL-Absätze; Unterprogramme werden über `BAL`/`BAS`-Ziele gekennzeichnet, nicht

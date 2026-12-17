@@ -19,8 +19,8 @@ from api.process_schemas import (
 from core.auth_dependency import get_current_user
 from core.db_setup import get_db
 from codena_models.database import CodeEdge, CodeEntity, KnowledgeSource, User
-from codena_models.language_profile import JAVA, REALIZATION_EDGES, role_of
-from services.call_flow import TEST_PATH_PATTERN, callable_entry_routine, cobol_entry_paragraph
+from codena_models.language_profile import PROFILES, REALIZATION_EDGES, role_of
+from services.call_flow import TEST_PATH_PATTERN, resolve_entry
 from services.provenance import build_provenance
 from services.job_schedule import schedule_evidence
 from services.shared_data import shared_data
@@ -82,9 +82,11 @@ _FIELD_EXPRESSION = re.compile(r"(?:this\.)?\w+")
 _ACCESSOR_MAX_LINES = 6
 # Ohne Rückgabeausdruck: abstrakte Methode oder unbekannter Rumpf.
 _ABSTRACT_MAX_LINES = 3
-# Eine Datei oder Klasse hat keinen eigenen Ablauf: Einstieg sind ihre Methoden.
-_ENTRY_LIST_ROOTS = JAVA.containers | {"compilation_unit"}
-_MEMBER_TYPES = JAVA.containers | JAVA.routines
+# Laufen die Routinen einer Sprache nicht in Textfolge (Java), hat eine Datei oder Klasse keinen eigenen Ablauf:
+# Einstieg sind ihre Routinen. ``compilation_unit`` ist die Java-Datei, sie steht in keinem Sprachprofil.
+_UNORDERED_CONTAINERS = frozenset().union(*(p.containers for p in PROFILES if not p.ordered))
+_ENTRY_LIST_ROOTS = _UNORDERED_CONTAINERS | {"compilation_unit"}
+_MEMBER_TYPES = _UNORDERED_CONTAINERS.union(*(p.routines for p in PROFILES if not p.ordered))
 _REALIZATION_DEPTH = 3
 _MAX_REALIZERS = 40
 
@@ -224,7 +226,7 @@ def _add_entry_routines(
     if root.type == "compilation_unit":
         types = (
             db.query(CodeEntity)
-            .filter(*same_unit, CodeEntity.type.in_(JAVA.containers))
+            .filter(*same_unit, CodeEntity.type.in_(_UNORDERED_CONTAINERS))
             .order_by(CodeEntity.start_line, CodeEntity.id)
             .all()
         )
@@ -921,10 +923,9 @@ def focus_process(
     if root is None:
         raise HTTPException(status_code=404, detail="Entity nicht gefunden")
     _assert_entity_visible(root, user, db, project_id)
-    if direction == "outgoing" and root.type in {"program", "cobol_program"}:
-        root = cobol_entry_paragraph(db, root) or root
-    elif direction == "outgoing":
-        root = callable_entry_routine(db, root) or root
+    if direction == "outgoing":
+        # Ohne Textfolge (Java) bleibt die Einheit; die Ansicht bietet ihre Routinen als Einstiege an.
+        root = resolve_entry(db, root, choose=False).root
     projection = _projection(
         db, root, direction, hops, node_limit, edge_limit, _requested_kinds(kinds)
     )

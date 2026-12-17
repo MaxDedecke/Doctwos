@@ -187,6 +187,13 @@ Namen dateiübergreifend auflöst, mit ihren Zieltypen, z. B. `COPY` → Member)
 `tasks/edge_resolver.py` lesen nur diese Felder; eine neue Sprache braucht dort keinen eigenen Zweig. Die Git-Ingestion verwendet beide
 Werte für Resume- und Reindex-Entscheidungen.
 
+Wo ein Lauf beginnt, sagt das Profil ebenfalls (seit 17.12.2026): `entry_units` (Container, die für eine ausführbare
+Einheit stehen; ohne Angabe die aufrufbaren Container), `entry_routines` (Routinen, an denen der Lauf beginnt und die
+ein bloßer Name meist meint; ohne Angabe alle), `ordered` (Routinen laufen in Textfolge, Einstieg ist die erste;
+sonst `main_routine`, die einzige oder Auswahl wie bei Java) und `local_data` (Parameter, lokale Variablen). Trace,
+Ablauf-View und Symbolauflösung (`services/call_flow.py::resolve_entry`, `language_profile.symbol_rank`) lesen nur
+diese Felder; COBOL, Java und Assembler haben dort keinen eigenen Zweig mehr.
+
 Der Registry-Schlüssel ist derselbe String wie in Schritt 1
 (`_DEFAULT_EXTENSIONS`). `GitConnector` kennt danach automatisch die neue
 Sprache — `_embed_document()`/`_run_prepare_hooks()` fragen generisch über

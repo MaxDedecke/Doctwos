@@ -8,6 +8,7 @@ direction and return a compact sequence that can be rendered in chat.
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from html import escape
 from typing import Literal
 
@@ -15,7 +16,7 @@ from sqlalchemy import case, or_
 from sqlalchemy.orm import Session, aliased
 
 from codena_models.database import CodeEdge, CodeEntity
-from codena_models.language_profile import CALLABLE_TYPES, profile_of
+from codena_models.language_profile import UNIT_TYPES, profile_of
 
 
 CALL_FLOW_MAX_HOPS = 5
@@ -78,7 +79,7 @@ _MAX_UNIT_EXITS = 40
 
 
 class _NoProfile:
-    containers: frozenset[str] = frozenset()
+    ordered = False
 
 
 _NO_PROFILE = _NoProfile()
@@ -170,28 +171,6 @@ def _to_mermaid(nodes: list[dict], edges: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def cobol_entry_paragraph(db: Session, program: CodeEntity) -> CodeEntity | None:
-    """Wo ein COBOL-Programm beginnt: beim ersten Paragraphen der PROCEDURE DIVISION.
-
-    Die Kanten hängen an Paragraphen, nicht am Programm. Paragraphen können auch in einer Section
-    liegen, deshalb entscheidet der Zeilenbereich des Programms statt `parent_id`; das unterscheidet
-    auch mehrere Programme in einer Datei."""
-    return (
-        db.query(CodeEntity)
-        .filter(
-            CodeEntity.project_id == program.project_id,
-            CodeEntity.source_id == program.source_id,
-            CodeEntity.variant_key == program.variant_key,
-            CodeEntity.file_path == program.file_path,
-            CodeEntity.start_line >= program.start_line,
-            CodeEntity.end_line <= program.end_line,
-            CodeEntity.type == "paragraph",
-        )
-        .order_by(CodeEntity.start_line, CodeEntity.id)
-        .first()
-    )
-
-
 def _unit_exits(db: Session, unit: CodeEntity, skip: set[int]) -> list[CodeEdge]:
     """Übergänge aus den Routinen einer aufrufbaren Einheit in eine andere Datei.
 
@@ -230,23 +209,57 @@ def _unit_exits(db: Session, unit: CodeEntity, skip: set[int]) -> list[CodeEdge]
     return query.order_by(CodeEdge.src_start_line, CodeEdge.id).limit(_MAX_UNIT_EXITS).all()
 
 
-def _callable_unit(db: Session, entity: CodeEntity) -> CodeEntity | None:
-    """Die aufrufbare Einheit, für die ``entity`` steht: sie selbst, die erste in einer Datei (Assembler-Quelle →
-    Abschnitt) oder die, deren Einstiegsroutine ``entity`` ist."""
-    profile = profile_of(entity.type)
-    if profile is None or entity.start_line is None:
-        return None
-    callable_units = (profile.callables & profile.containers) - {entity.type}
-    if entity.type in profile.callables and entity.type in profile.containers:
-        return entity
-    if not callable_units:
-        return None
-    scope = db.query(CodeEntity).filter(
+def _same_file(entity: CodeEntity) -> tuple:
+    return (
         CodeEntity.project_id == entity.project_id,
         CodeEntity.source_id == entity.source_id,
         CodeEntity.variant_key == entity.variant_key,
         CodeEntity.file_path == entity.file_path,
-        CodeEntity.type.in_(callable_units),
+    )
+
+
+def first_routine(db: Session, unit: CodeEntity) -> CodeEntity | None:
+    """Wo der Lauf einer Einheit beginnt, deren Routinen in Textfolge laufen: bei der ersten Einstiegsroutine
+    (COBOL: erster Paragraph der PROCEDURE DIVISION; Assembler: Marke am Anfang des Abschnitts).
+
+    Die Kanten hängen an den Routinen, nicht an der Einheit. Routinen können geschachtelt sein (Paragraphen in einer
+    Section), deshalb entscheidet der Zeilenbereich statt ``parent_id``; das unterscheidet auch mehrere Einheiten in
+    einer Datei."""
+    profile = profile_of(unit.type)
+    if (
+        profile is None
+        or not profile.ordered
+        or unit.type not in profile.unit_types
+        or unit.start_line is None
+        or unit.end_line is None
+    ):
+        return None
+    return (
+        db.query(CodeEntity)
+        .filter(
+            *_same_file(unit),
+            CodeEntity.start_line >= unit.start_line,
+            CodeEntity.end_line <= unit.end_line,
+            CodeEntity.type.in_(profile.entry_routine_types),
+        )
+        .order_by(CodeEntity.start_line, CodeEntity.id)
+        .first()
+    )
+
+
+def entry_unit(db: Session, entity: CodeEntity) -> CodeEntity | None:
+    """Die ausführbare Einheit, für die ``entity`` steht: sie selbst; bei Sprachen in Textfolge auch die erste
+    Einheit eines umfassenden Containers (Assembler-Quelle → Abschnitt) oder die, deren erste Routine ``entity``
+    ist. Welche Typen das sind, sagt das Sprachprofil."""
+    profile = profile_of(entity.type)
+    if profile is None or entity.start_line is None:
+        return None
+    if entity.type in profile.unit_types:
+        return entity
+    if not profile.ordered or not profile.unit_types:
+        return None
+    scope = db.query(CodeEntity).filter(
+        *_same_file(entity), CodeEntity.type.in_(profile.unit_types)
     )
     if entity.type in profile.containers:
         if entity.end_line is None:
@@ -258,43 +271,80 @@ def _callable_unit(db: Session, entity: CodeEntity) -> CodeEntity | None:
             .order_by(CodeEntity.start_line, CodeEntity.id)
             .first()
         )
-    if entity.type in profile.routines:
+    if entity.type in profile.entry_routine_types:
         for unit in scope.filter(
             CodeEntity.start_line <= entity.start_line, CodeEntity.end_line >= entity.start_line
         ):
-            if (entry := callable_entry_routine(db, unit)) is not None and entry.id == entity.id:
+            if (first := first_routine(db, unit)) is not None and first.id == entity.id:
                 return unit
     return None
 
 
-def callable_entry_routine(db: Session, unit: CodeEntity) -> CodeEntity | None:
-    """Erste Routine eines aufrufbaren Containers einer anderen Sprache (Assembler-Abschnitt → Eingangsroutine).
+@dataclass
+class Entry:
+    """Aufgelöster Einstieg: ``root`` ist die Routine, an der der Ablauf beginnt, ``unit`` die Einheit dazu."""
 
-    Wie bei COBOL hängen die Kanten an den Routinen; welche Typen Container, aufrufbar und Routine sind, sagt das
-    Sprachprofil."""
-    profile = profile_of(unit.type)
-    if (
-        profile is None
-        or unit.type not in profile.containers
-        or unit.type not in profile.callables
-        or unit.start_line is None
-        or unit.end_line is None
-    ):
-        return None
-    return (
+    root: CodeEntity
+    unit: CodeEntity | None
+    resolution: str
+    status: str | None = None
+    candidates: list[CodeEntity] = field(default_factory=list)
+    candidates_truncated: bool = False
+
+
+def resolve_entry(
+    db: Session, entity: CodeEntity, *, choose: bool = True, limit: int = 150
+) -> Entry:
+    """Wo der Lauf einer angefragten Einheit beginnt (Sprachprofil: ``unit_types``, ``entry_routines``, ``ordered``).
+
+    Eine Routine bleibt, was sie ist. Läuft die Sprache in Textfolge, beginnt die Einheit bei ihrer ersten Routine.
+    Sonst gilt die Hauptroutine (``main_routine``) oder die einzige; mit ``choose`` werden mehrere als Kandidaten
+    angeboten, ohne bleibt die Einheit selbst."""
+    profile = profile_of(entity.type)
+    if profile is None or entity.type not in profile.containers:
+        return Entry(entity, entry_unit(db, entity), "requested_entity")
+    unit = entry_unit(db, entity)
+    if unit is None:
+        return Entry(entity, None, "requested_entity")
+    if profile.ordered:
+        first = first_routine(db, unit)
+        if first is None:
+            return Entry(entity, unit, "missing_entry", status="entry_point_not_found")
+        return Entry(first, unit, "first_routine")
+    if not choose:
+        return Entry(entity, unit, "requested_entity")
+    members = (
         db.query(CodeEntity)
         .filter(
-            CodeEntity.project_id == unit.project_id,
-            CodeEntity.source_id == unit.source_id,
-            CodeEntity.variant_key == unit.variant_key,
-            CodeEntity.file_path == unit.file_path,
-            CodeEntity.start_line >= unit.start_line,
-            CodeEntity.end_line <= unit.end_line,
-            CodeEntity.type.in_(profile.routines),
+            *_same_file(unit),
+            CodeEntity.parent_id == unit.id,
+            CodeEntity.type.in_(profile.entry_routine_types),
         )
         .order_by(CodeEntity.start_line, CodeEntity.id)
-        .first()
+        .limit(limit + 1)
+        .all()
     )
+    truncated = len(members) > limit
+    mains = [
+        member
+        for member in members
+        if profile.main_routine is not None
+        and profile.main_routine(member.name or "", member.file_path or "", member.meta_json or {})
+    ]
+    if not truncated and len(mains) == 1:
+        return Entry(mains[0], unit, "main_routine")
+    if len(members) == 1:
+        return Entry(members[0], unit, "only_routine")
+    if members:
+        return Entry(
+            entity,
+            unit,
+            "requested_entity",
+            status="entry_point_selection_required",
+            candidates=members[:limit],
+            candidates_truncated=truncated,
+        )
+    return Entry(entity, unit, "requested_entity")
 
 
 def trace_call_flow(
@@ -340,76 +390,33 @@ def trace_call_flow(
 
     requested_root = root
     entry_resolution = "requested_entity"
-    # COBOL callers often select a program (or its source file) while the
-    # executable call edges are attached to internal paragraphs.
-    if direction in {"outgoing", "both"} and root.type in {"program", "cobol_program"}:
-        entry = cobol_entry_paragraph(db, root)
-        if entry is None:
+    unit = None
+    # Die Aufrufkanten hängen an Routinen (Paragraph, Methode, Marke), angefragt wird oft die Einheit oder Datei.
+    if direction in {"outgoing", "both"}:
+        entry = resolve_entry(db, root, limit=node_limit)
+        if entry.status is not None:
             return {
-                "status": "entry_point_not_found",
+                "status": entry.status,
                 "root": _node_json(root),
                 "requested_root": _node_json(requested_root),
-                "entry_resolution": "missing_cobol_entry",
-                "entry_candidates": [],
-                "truncated": False,
+                "entry_resolution": entry.resolution,
+                "entry_candidates": [_node_json(item) for item in entry.candidates],
+                "truncated": entry.candidates_truncated,
                 "nodes": [_node_json(root)],
                 "edges": [],
                 "mermaid": "",
-                "notice": "Unter diesem COBOL-Programm ist kein Einstieg-Paragraph indexiert.",
+                "notice": "Unter dieser Einheit ist keine Einstiegsroutine indexiert."
+                if entry.status == "entry_point_not_found"
+                else "Mehrere Einstiege vorhanden. Wähle den zur Frage passenden anhand der Quellen oder frage "
+                "nach; rufe trace_call_flow mit dessen ID erneut auf.",
             }
-        root = entry
-        entry_resolution = "first_cobol_paragraph"
-    elif direction in {"outgoing", "both"}:
-        # Eine Quelldatei steht für ihre erste aufrufbare Einheit (Assembler-Quelle → Abschnitt); eine Routine bleibt.
-        container = root.type in (profile_of(root.type) or _NO_PROFILE).containers
-        entry = callable_entry_routine(
-            db, (_callable_unit(db, root) if container else None) or root
-        )
-        if entry is not None:
-            root = entry
-            entry_resolution = "first_routine"
-    if direction in {"outgoing", "both"} and root.type in {"class", "interface", "enum", "record"}:
-        methods = (
-            db.query(CodeEntity)
-            .filter(
-                CodeEntity.project_id == project_id,
-                CodeEntity.source_id == root.source_id,
-                CodeEntity.variant_key == root.variant_key,
-                CodeEntity.parent_id == root.id,
-                CodeEntity.type == "method",
-            )
-            .order_by(CodeEntity.start_line, CodeEntity.id)
-            .limit(node_limit + 1)
-            .all()
-        )
-        candidates_truncated = len(methods) > node_limit
-        mains = [method for method in methods if _is_java_main(method)]
-        if not candidates_truncated and len(mains) == 1:
-            root = mains[0]
-            entry_resolution = "unique_java_main"
-        elif len(methods) == 1:
-            root = methods[0]
-            entry_resolution = "only_method"
-        elif methods:
-            return {
-                "status": "entry_point_selection_required",
-                "root": _node_json(root),
-                "requested_root": _node_json(root),
-                "entry_candidates": [_node_json(method) for method in methods[:node_limit]],
-                "truncated": candidates_truncated,
-                "nodes": [_node_json(root)],
-                "edges": [],
-                "mermaid": "",
-                "notice": "Mehrere Methoden vorhanden. Wähle den zur Frage passenden Einstieg "
-                "anhand der Quellen oder frage nach; rufe trace_call_flow mit dessen ID erneut auf.",
-            }
+        root, unit, entry_resolution = entry.root, entry.unit, entry.resolution
 
     seen = {root.id}
     frontier = {root.id}
     # Aufrufbare Einheiten im Ablauf: ihre Übergänge in andere Dateien gelten als ihre eigenen (``_unit_exits``).
     units: dict[int, CodeEntity] = {}
-    unit = _callable_unit(db, requested_root) if direction in {"outgoing", "both"} else None
-    if unit is not None:
+    if unit is not None and (profile_of(unit.type) or _NO_PROFILE).ordered:
         units[root.id] = unit
     if direction == "both" and root.id != requested_root.id:
         # Der aufgelöste Einstieg liefert die ausgehenden Aufrufe; Aufrufer zeigen auf das Programm bzw. die
@@ -491,9 +498,9 @@ def trace_call_flow(
                 {
                     entity.id: entity
                     for entity in db.query(CodeEntity).filter(
-                        CodeEntity.id.in_(frontier), CodeEntity.type.in_(CALLABLE_TYPES)
+                        CodeEntity.id.in_(frontier), CodeEntity.type.in_(UNIT_TYPES)
                     )
-                    if entity.type in (profile_of(entity.type) or _NO_PROFILE).containers
+                    if (profile_of(entity.type) or _NO_PROFILE).ordered
                 }
             )
             for unit_key in sorted(frontier & set(units)):
@@ -555,8 +562,7 @@ def trace_call_flow(
         + (
             " Programme und Klassen tragen die Aufrufe an Absätzen bzw. Methoden: "
             "direction=outgoing löst den Einstieg auf, sonst eine Methode/einen Absatz direkt wählen."
-            if direction == "incoming"
-            and root.type in {"program", "cobol_program", "class", "interface", "enum", "record"}
+            if direction == "incoming" and root.type in UNIT_TYPES
             else ""
         ),
         "hops": hops,
@@ -567,15 +573,3 @@ def trace_call_flow(
         "edges": edges,
         "mermaid": _to_mermaid(nodes, edges),
     }
-
-
-def _is_java_main(entity: CodeEntity) -> bool:
-    meta = entity.meta_json or {}
-    return (
-        entity.file_path.endswith(".java")
-        and entity.name == "main"
-        and {"public", "static"}.issubset(meta.get("modifiers") or [])
-        and meta.get("return_type") == "void"
-        and meta.get("parameter_types")
-        in (["String[]"], ["java.lang.String[]"], ["String..."], ["java.lang.String..."])
-    )

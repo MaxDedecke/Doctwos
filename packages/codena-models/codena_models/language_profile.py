@@ -9,7 +9,7 @@ parser contract (``docs/ENTSCHEIDUNGEN.md`` E-15); the server needs no new code 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Callable, Literal
 
 Role = Literal["container", "routine", "data"]
 
@@ -29,6 +29,37 @@ class LanguageProfile:
     # Edge types this language resolves by name across files, with the entity types they may hit.  ``CALL``
     # is absent on purpose: its targets are ``CALLABLE_TYPES`` of every language.
     name_targets: tuple[tuple[str, frozenset[str]], ...] = ()
+    # Where a run of a unit starts (call-flow trace, process view).  ``entry_units`` are the containers that stand
+    # for an executable unit (default: the callable containers); the run starts at one of their ``entry_routines``
+    # (default: all routines), which are also what a bare name usually means.  ``ordered`` languages run their
+    # routines in text order from the first one, which is the entry; otherwise it is the direct member
+    # ``main_routine`` accepts (name, path, meta), the only member, or the caller chooses.
+    entry_units: frozenset[str] = frozenset()
+    entry_routines: frozenset[str] = frozenset()
+    ordered: bool = True
+    main_routine: Callable[[str, str, dict[str, Any]], bool] | None = None
+    # Data that only lives inside a routine (parameters, local variables): a bare name rarely means it.
+    local_data: frozenset[str] = frozenset()
+
+    @property
+    def unit_types(self) -> frozenset[str]:
+        return self.entry_units or (self.callables & self.containers)
+
+    @property
+    def entry_routine_types(self) -> frozenset[str]:
+        return self.entry_routines or self.routines
+
+
+def _java_main(name: str, path: str, meta: dict[str, Any]) -> bool:
+    """``public static void main(String[])``: where a Java program starts."""
+    return (
+        path.endswith(".java")
+        and name == "main"
+        and {"public", "static"}.issubset(meta.get("modifiers") or [])
+        and meta.get("return_type") == "void"
+        and meta.get("parameter_types")
+        in (["String[]"], ["java.lang.String[]"], ["String..."], ["java.lang.String..."])
+    )
 
 
 COBOL = LanguageProfile(
@@ -41,6 +72,9 @@ COBOL = LanguageProfile(
     include_edges=frozenset({"COPY", "INCLUDES"}),
     callables=frozenset({"program"}),
     name_targets=(("COPY", frozenset({"copybook"})), ("STARTS_TAC", frozenset({"utm_tac"}))),
+    # The PROCEDURE DIVISION starts at its first paragraph; sections only group paragraphs.
+    entry_units=frozenset({"program", "cobol_program"}),
+    entry_routines=frozenset({"paragraph"}),
 )
 JAVA = LanguageProfile(
     name="java",
@@ -52,6 +86,11 @@ JAVA = LanguageProfile(
     control_edges=frozenset({"CALLS", "EXPOSES", "DISPATCHES_TO"}),
     include_edges=frozenset({"IMPORTS", "IMPORTS_MODULE", "EXTENDS", "IMPLEMENTS", "INJECTS"}),
     realization_edges=frozenset({"EXTENDS", "IMPLEMENTS"}),
+    entry_units=frozenset({"class", "interface", "enum", "record"}),
+    entry_routines=frozenset({"method"}),
+    ordered=False,
+    main_routine=_java_main,
+    local_data=frozenset({"local_variable", "parameter", "record_component"}),
 )
 JCL = LanguageProfile(
     name="jcl",
@@ -155,6 +194,12 @@ ROUTINE_TYPES = frozenset().union(*(profile.routines for profile in PROFILES))
 CONTAINER_TYPES = frozenset().union(*(profile.containers for profile in PROFILES))
 DATA_TYPES = frozenset().union(*(profile.data for profile in PROFILES))
 CALLABLE_TYPES = frozenset().union(*(profile.callables for profile in PROFILES))
+UNIT_TYPES = frozenset().union(*(profile.unit_types for profile in PROFILES))
+# Units and routines of the languages that have executable units (COBOL, Java, Assembler): what a call names.
+UNIT_ROUTINE_TYPES = UNIT_TYPES.union(
+    *(profile.routines | profile.callables for profile in PROFILES if profile.unit_types)
+)
+LOCAL_DATA_TYPES = frozenset().union(*(profile.local_data for profile in PROFILES))
 NAME_EDGE_TYPES = frozenset({"CALL"}).union(
     *({kind for kind, _ in profile.name_targets} for profile in PROFILES)
 )
@@ -194,3 +239,15 @@ def role_of(entity_type: str | None) -> Role | None:
     if entity_type in profile.routines:
         return "routine"
     return "data"
+
+
+def symbol_rank(entity_type: str | None) -> int | None:
+    """How likely a bare name means an entity of this type, for languages with executable units: 0 a callable unit
+    or an entry routine (program, paragraph, method, Assembler section), 1 another unit or routine, 2 data;
+    ``None`` for local data and types outside these languages (no preference)."""
+    profile = profile_of(entity_type)
+    if profile is None or not profile.unit_types or entity_type in profile.local_data:
+        return None
+    if entity_type in CALLABLE_TYPES or entity_type in profile.entry_routine_types:
+        return 0
+    return 2 if entity_type in profile.data else 1

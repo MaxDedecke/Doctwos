@@ -12,6 +12,7 @@ from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from api import entities as entity_api
+from codena_models.language_profile import ROUTINE_TYPES
 from codena_models.database import (
     CodeEdge,
     CodeEntity,
@@ -51,18 +52,14 @@ _USED_BY_TYPES = [
 def _used_by(db: Session, user: User, entity: CodeEntity, limit: int = 12) -> list[dict]:
     """Source units that reference this entity (callers, COPY users, subclasses); overloads count together."""
     dst_ids = [entity.id]
-    if (
-        entity.type in {"method", "constructor"}
-        and entity.qualified_name
-        and "(" in entity.qualified_name
-    ):
+    if entity.type in ROUTINE_TYPES and entity.qualified_name and "(" in entity.qualified_name:
         prefix = entity.qualified_name.split("(", 1)[0] + "("
         dst_ids += [
             row.id
             for row in db.query(CodeEntity.id)
             .filter(
                 CodeEntity.project_id == entity.project_id,
-                CodeEntity.type.in_(["method", "constructor"]),
+                CodeEntity.type.in_(ROUTINE_TYPES),
                 CodeEntity.qualified_name.like(prefix + "%"),
                 ~CodeEntity.qualified_name.like("%@%"),
                 CodeEntity.id != entity.id,

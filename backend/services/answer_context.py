@@ -23,7 +23,7 @@ from codena_models.database import (
 from services.ai_settings import get_active_embedding_profile
 from services.index_state import compact_status, stale_sources
 from services.ollama_client import embed_text
-from codena_models.language_profile import role_of
+from codena_models.language_profile import ROUTINE_TYPES, role_of
 from services import evidence as evidence_blocks
 from services.concept_search import DOCUMENT_INTENT, concept_hits, document_passages
 from services.evidence_overview import OVERVIEW_INTENT, project_overview
@@ -320,7 +320,7 @@ def _build_code_answer_context(
                 )
         return _with_index_status(db, project_id, result)
     # Method-level references first, then the rest; at most three entities share the budget.
-    resolved.sort(key=lambda row: 0 if row[1].type in {"method", "paragraph"} else 1)
+    resolved.sort(key=lambda row: 0 if row[1].type in ROUTINE_TYPES else 1)
     primary = resolved[:3]
     per_entity = max(2500, max_chars // len(primary))
     evidence = []

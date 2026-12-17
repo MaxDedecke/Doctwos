@@ -15,7 +15,13 @@ from core.projects import (
     get_visible_project_ids,
 )
 from core.teams import get_visible_team_ids
-from codena_models.language_profile import CALLABLE_TYPES
+from codena_models.language_profile import (
+    CALLABLE_TYPES,
+    LOCAL_DATA_TYPES,
+    UNIT_ROUTINE_TYPES,
+    UNIT_TYPES,
+    symbol_rank,
+)
 from codena_models.database import (
     CodeEntity,
     Project,
@@ -150,7 +156,7 @@ def _symbol_name_matches(entity: CodeEntity, term: str) -> bool:
 
 
 _DOTTED = re.compile(r"^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+$")
-_NOISE_TYPES = {"parameter", "local_variable", "local", "record_component"}
+_NOISE_TYPES = LOCAL_DATA_TYPES
 _STOPWORDS = {
     "wie",
     "was",
@@ -169,36 +175,21 @@ _STOPWORDS = {
     "von",
     "mit",
 }
-_STRUCTURAL = {
-    "program",
-    "cobol_program",
-    "section",
-    "paragraph",
-    "class",
-    "interface",
-    "enum",
-    "record",
-    "method",
-    "constructor",
-    # Aufrufbare Einheiten jeder Sprache (Sprachprofil), z. B. Assembler-Abschnitte: ein Name, den ein CALL trifft.
-    *CALLABLE_TYPES,
-}
-_TYPE_RANK = {
-    **dict.fromkeys(CALLABLE_TYPES, 0),
-    "method": 0,
-    "paragraph": 0,
-    "constructor": 1,
-    "program": 0,
-    "cobol_program": 0,
-    "section": 1,
-    "class": 1,
-    "interface": 1,
-    "enum": 1,
-    "record": 1,
-    "field": 2,
-    "data_item": 2,
-    "compilation_unit": 3,
-}
+# Ausführbare Einheiten und ihre Routinen (Sprachprofil): ein Name, den ein Aufruf oder Sprung trifft.
+_STRUCTURAL = UNIT_ROUTINE_TYPES
+
+
+def _type_rank(entity_type: str | None) -> int:
+    """Rang eines Typs für einen bloßen Namen (Sprachprofil); die Java-Datei kommt nach allem aus den Profilen."""
+    rank = symbol_rank(entity_type)
+    if rank is not None:
+        return rank
+    return 3 if entity_type == "compilation_unit" else 4
+
+
+def _unit_first(entity_type: str | None) -> int:
+    """Gleiche Zeile, gleicher Name: die Einheit vor ihrer ersten Routine (Assembler-CSECT und Eingangsmarke)."""
+    return 0 if entity_type in UNIT_TYPES | CALLABLE_TYPES else 1
 
 
 def _query_variants(term: str) -> list[str]:
@@ -325,9 +316,10 @@ def _find_entities(
     found.sort(
         key=lambda e: (
             0 if _symbol_matches(e, term) else 1,
-            _TYPE_RANK.get(e.type, 4),
+            _type_rank(e.type),
             e.file_path or "",
             e.start_line or 0,
+            _unit_first(e.type),
         )
     )
     return found, suggestions[:5], mode
@@ -364,15 +356,11 @@ def _pick_entity(structural: list[CodeEntity]) -> tuple[CodeEntity | None, list[
         non_test = [e for e in pool if "/test/" not in (e.file_path or "")]
         pool = non_test or pool
     if len({e.file_path for e in pool}) > 1:
-        declaring = [
-            e
-            for e in pool
-            if e.type in {"class", "interface", "enum", "record", "cobol_program", *CALLABLE_TYPES}
-        ]
+        declaring = [e for e in pool if e.type in UNIT_TYPES | CALLABLE_TYPES]
         pool = declaring or pool
     if len({e.file_path for e in pool}) > 1:
         return None, structural
-    pool = sorted(pool, key=lambda e: (_TYPE_RANK.get(e.type, 4), e.start_line or 0))
+    pool = sorted(pool, key=lambda e: (_type_rank(e.type), e.start_line or 0, _unit_first(e.type)))
     return pool[0], [e for e in structural if e is not pool[0]]
 
 

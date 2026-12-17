@@ -27,6 +27,7 @@ from core.db_setup import SessionLocal
 from core.projects import (
     get_visible_projects_page,
 )
+from codena_models.language_profile import DATA_TYPES
 from codena_models.database import (
     CodeEdge,
     CodeEntity,
@@ -423,11 +424,7 @@ def search_code(
             wants_source = (
                 include_source and exact and not any("source_excerpt" in v for v in visible)
             )
-            if wants_source and entity.type in _STRUCTURAL | {
-                "field",
-                "compilation_unit",
-                "data_item",
-            }:
+            if wants_source and entity.type in _STRUCTURAL | DATA_TYPES | {"compilation_unit"}:
                 result = entity_api.get_entity(
                     entity_id=entity.id, project_id=project_id, db=db, user=user
                 )
@@ -462,7 +459,7 @@ def search_code(
                     "reason": "Source, callers, callees and data access of this symbol in one call.",
                 }
             )
-            if item["type"] in {"data_item", "sql_table", "file_fd", "record"}:
+            if item["type"] in DATA_TYPES:
                 follow_up_actions.append(
                     {
                         "tool": "trace_data_access",
@@ -834,7 +831,7 @@ def trace_data_access(ctx: Context, project_id: int, entity_id: int, limit: int 
             CodeEdge.project_id == project_id,
             CodeEdge.type.in_(["READS", "WRITES"]),
         )
-        if entity.type in {"data_item", "sql_table", "file_fd", "record"}:
+        if entity.type in DATA_TYPES:
             access_query = access_query.filter(CodeEdge.dst_entity_id == entity_id)
         else:
             access_query = access_query.filter(CodeEdge.src_entity_id == entity_id)
