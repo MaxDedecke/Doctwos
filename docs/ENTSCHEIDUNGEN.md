@@ -1071,8 +1071,9 @@ Schlüssel und alle Einstellungen bleiben dabei erhalten.
 **Stufen:** 1 Bestand und Verknüpfung, 2 Kontrollfluss (umgesetzt für HLASM und BS2000); 3 Datenzugriffe über
 `USING`/DSECT, Grundfall seit 17.12.2026 (Befehlstabelle je Operand, `USING`/`DROP` in Textfolge, Felder aus
 `COPY`-Membern und Satzaufbauten in Makrodefinitionen, ohne Expansion; offen bleiben `&`-Felder und explizite
-Adressen, O-395). Weitere Dialekte mit Kundenbestand. Stand und
-Grenzen: `docs/PARSER.md`, Abschnitt 4.
+Adressen, O-395). Weitergaben über eine Modultabelle (`XCTLTABL`/`IECRES LOAD`, IBM-Systemcode) sind Dialektdaten
+(`module_tables`, `module_transfers`) und werden zu `CALL`-Kanten; die Marke, die `LA` lädt, gilt nur innerhalb der
+Routine als Ziel. Weitere Dialekte mit Kundenbestand. Stand und Grenzen: `docs/PARSER.md`, Abschnitt 4.
 
 ## E-23 — Datenbankschema und Scheduler: Namen werden beim Lesen zugeordnet (11.12.2026)
 

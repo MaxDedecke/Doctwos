@@ -484,3 +484,154 @@ def test_the_diagram_shows_each_resolved_pair_once_and_names_what_it_leaves_out(
     assert diagram.splitlines().count("  n0 -->|CALLS| n1") == 1
     assert "println" not in diagram
     assert "Nicht dargestellt: 19 weitere Kanten, 1 unaufgelöste Aufrufe" in diagram
+
+
+def _asm_module(db_session, project, source, name, routines):
+    """Assembler-Modul: Quelle, Abschnitt und Routinen (Name, Start, Ende) in ``asm/NAME.asm``."""
+    path = f"asm/{name}.asm"
+    end = max(stop for _n, _s, stop in routines)
+    entities = [
+        CodeEntity(
+            project_id=project,
+            source_id=source.id,
+            file_path=path,
+            name=name,
+            qualified_name=path,
+            type="asm_source",
+            start_line=1,
+            end_line=end,
+        ),
+        CodeEntity(
+            project_id=project,
+            source_id=source.id,
+            file_path=path,
+            name=name,
+            qualified_name=f"{path}::{name}",
+            type="asm_section",
+            start_line=1,
+            end_line=end,
+        ),
+    ] + [
+        CodeEntity(
+            project_id=project,
+            source_id=source.id,
+            file_path=path,
+            name=routine,
+            qualified_name=f"{path}::{name}.{routine}",
+            type="asm_routine",
+            start_line=start,
+            end_line=stop,
+        )
+        for routine, start, stop in routines
+    ]
+    db_session.add_all(entities)
+    db_session.flush()
+    return {entity.qualified_name: entity for entity in entities}
+
+
+def _edge(db_session, project, source, kind, src, dst, line, **meta):
+    db_session.add(
+        CodeEdge(
+            project_id=project,
+            source_id=source.id,
+            type=kind,
+            src_entity_id=src.id,
+            dst_entity_id=dst.id if dst is not None else None,
+            dst_name=dst.name if dst is not None else meta.pop("name"),
+            resolution="resolved" if dst is not None else "unresolved",
+            src_start_line=line,
+            src_end_line=line,
+            meta_json={"language": "assembler", **meta},
+        )
+    )
+
+
+@pytest.mark.parametrize("start", ["asm_source", "asm_section", "asm_routine"])
+def test_module_transfers_deep_in_a_module_carry_the_flow_to_the_next_module(
+    db_session, test_project, test_team, start
+):
+    """MVS 3.8j DADSM (17.12.2026): Die Einstiegsroutine läuft ohne Kante in den Code weiter; die Weitergabe an das
+    nächste Modul (``IECRES LOAD`` über die Modultabelle) steht tief darin. Der Ablauf führt trotzdem weiter."""
+    source = KnowledgeSource(
+        name="dadsm",
+        type="Git",
+        url="file:///dadsm",
+        branch="main",
+        project_id=test_project,
+        team_id=test_team,
+    )
+    db_session.add(source)
+    db_session.flush()
+    first = _asm_module(
+        db_session,
+        test_project,
+        source,
+        "IGG0290A",
+        [("IGG0290A", 1, 9), ("BEGIN", 10, 40), ("EXITMOD", 41, 50), ("NOPURGE", 51, 60)],
+    )
+    second = _asm_module(
+        db_session, test_project, source, "IGG0299A", [("IGG0299A", 1, 5), ("FINISH", 6, 30)]
+    )
+    third = _asm_module(db_session, test_project, source, "IGG0290B", [("IGG0290B", 1, 30)])
+    a = "asm/IGG0290A.asm::IGG0290A"
+    _edge(db_session, test_project, source, "GOTO", first[f"{a}.BEGIN"], first[f"{a}.NOPURGE"], 20)
+    _edge(
+        db_session,
+        test_project,
+        source,
+        "CALL",
+        first[f"{a}.EXITMOD"],
+        second["asm/IGG0299A.asm::IGG0299A"],
+        42,
+        invocation_kind="xctl",
+        module_table="LOAD3",
+    )
+    _edge(
+        db_session,
+        test_project,
+        source,
+        "CALL",
+        first[f"{a}.NOPURGE"],
+        None,
+        52,
+        name="SECLOADA",
+        invocation_kind="xctl",
+    )
+    _edge(
+        db_session,
+        test_project,
+        source,
+        "CALL",
+        second["asm/IGG0299A.asm::IGG0299A.FINISH"],
+        third["asm/IGG0290B.asm::IGG0290B"],
+        20,
+        invocation_kind="xctl",
+    )
+    db_session.commit()
+    root = {
+        "asm_source": first["asm/IGG0290A.asm"],
+        "asm_section": first[a],
+        "asm_routine": first[f"{a}.IGG0290A"],
+    }[start]
+
+    result = trace_call_flow(db_session, project_id=test_project, entity_id=root.id, hops=3)
+
+    pairs = {
+        (edge["source"], edge["target"], edge["target_name"])
+        for edge in result["edges"]
+        if edge["type"] == "CALL"
+    }
+    assert result["status"] == "ok"
+    assert (first[f"{a}.EXITMOD"].id, second["asm/IGG0299A.asm::IGG0299A"].id, "IGG0299A") in pairs
+    assert (first[f"{a}.NOPURGE"].id, None, "SECLOADA") in pairs
+    # Das nächste Modul gibt seinerseits weiter: der Ablauf geht über Modulgrenzen.
+    assert (
+        second["asm/IGG0299A.asm::IGG0299A.FINISH"].id,
+        third["asm/IGG0290B.asm::IGG0290B"].id,
+        "IGG0290B",
+    ) in pairs
+    # Der Sprung innerhalb des Moduls bleibt eine normale Kante, kein Modulübergang.
+    assert all(
+        edge["target"] != first[f"{a}.NOPURGE"].id or edge["type"] == "GOTO"
+        for edge in result["edges"]
+    )

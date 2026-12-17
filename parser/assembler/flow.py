@@ -67,6 +67,13 @@ class FlowBuilder:
         }
         self._utm: dict[str, tuple[str, bool]] = {}
         self._utm_operations = self._operations_in_file() if dialect.utm_call else []
+        # Marke der Modultabelle -> (Modulname, Zeile der Tabelle), für die Weitergabe an Folgemodule.
+        self._modules = self._module_table()
+        self._selects = frozenset(
+            operation
+            for transfer in dialect.module_transfers.values()
+            for operation in transfer.selects
+        )
 
     def build(self) -> list[ParsedEdge]:
         for routine in self.structure.routines:
@@ -94,6 +101,10 @@ class FlowBuilder:
             ends = False
             if operation == "MVC" and self.dialect.utm_call:
                 self._utm_move(operands)
+            if operation in self._selects and len(operands) >= 2:
+                label = operands[1].strip().upper()
+                if label in self._modules:
+                    self._module_edge(routine, statement, label, "xctl")
             if self.dialect.is_instruction(operation):
                 ends = self._instruction(routine, statement, operation, operands, registers)
             elif operation == "EXEC":
@@ -271,7 +282,21 @@ class FlowBuilder:
         if operation.startswith("&"):
             return False
         self._macro(routine.qname, statement)
-        if operation in dialect.call_keyword:
+        transfer = dialect.module_transfers.get(operation)
+        if transfer is not None and operands and operands[0].strip().upper() == transfer.function:
+            values = keywords(statement.operands)
+            kind = (
+                "link"
+                if values.get(transfer.mode_keyword, "").upper() in transfer.returns
+                else "xctl"
+            )
+            for key in transfer.keywords:
+                label = values.get(key, "").strip().upper()
+                if label in self._modules:
+                    self._module_edge(routine, statement, label, kind)
+            # Mit Register (``MODID=(R2)``) gilt die zuvor geladene Marke; die Kante steht dort.
+            ends = kind == "xctl"
+        elif operation in dialect.call_keyword:
             values = keywords(statement.operands)
             kind, key = dialect.call_keyword[operation]
             meta = {"instruction": operation, "invocation_kind": kind}
@@ -461,6 +486,69 @@ class FlowBuilder:
             )
             return True
         return False
+
+    # --- Modultabelle ---------------------------------------------------------------------------------------
+    def _module_table(self) -> dict[str, tuple[str, int]]:
+        if not self.dialect.module_tables:
+            return {}
+        statements = [s for r in self.structure.routines for s in r.statements] + [
+            s for _unit, s in self.structure.unit_statements
+        ]
+        csect = next((u.name.upper() for u in self.structure.units if u.kind == "asm_section"), "")
+        found: dict[str, tuple[str, int]] = {}
+        for statement in statements:
+            table = self.dialect.module_tables.get(statement.operation)
+            if table is None:
+                continue
+            values = keywords(statement.operands)
+            # ``keywords`` kürzt lange Werte; die Liste wird ungekürzt aus den Operanden gelesen.
+            listed = next(
+                (
+                    item.strip()[len(table.keyword) + 1 :]
+                    for item in split_operands(statement.operands)
+                    if item.strip().upper().startswith(f"{table.keyword}=")
+                ),
+                "",
+            )
+            if not (listed.startswith("(") and listed.endswith(")")):
+                continue
+            items = [item.strip().upper() for item in split_operands(listed[1:-1])]
+            svc = values.get(table.svc_keyword, "").strip() or table.svc_default
+            base = csect[:3] if len(csect) == table.full_length else ""
+            prefix = (
+                base
+                if base in {"IFG", "IGG"}
+                else ("IFG" if svc in table.ifg_svcs else "IGG")
+                if base == "IGC"
+                else ""
+            )
+            for label, ident in zip(items[0::2], items[1::2]):
+                if ident == table.switch_marker:
+                    prefix = "IGG" if prefix else ""
+                    continue
+                if ident == table.skip_marker or not label or not SYMBOL.match(label):
+                    continue
+                if len(ident) == table.full_length and SYMBOL.match(ident):
+                    name = ident
+                elif len(ident) == table.short_length and prefix:
+                    name = f"{prefix}{svc}{ident}"
+                else:
+                    continue  # Präfix nicht bestimmbar: kein Name raten
+                if len(name) == table.full_length:
+                    found[label] = (name, statement.start_line)
+        return found
+
+    def _module_edge(self, routine: Routine, statement: Statement, label: str, kind: str) -> None:
+        module, line = self._modules[label]
+        if any(u.kind == "asm_section" and u.name.upper() == module for u in self.structure.units):
+            return  # das Modul lädt sich selbst (``IECRES LOAD,MODNM=…,BRANCH=NO`` zum Festhalten)
+        meta = {
+            "instruction": statement.operation,
+            "invocation_kind": kind,
+            "module_table": label,
+            "table_line": line,
+        }
+        self._edge("CALL", routine.qname, module, "unresolved", statement, meta)
 
     # --- Register -------------------------------------------------------------------------------------------
     def _register(self, text: str) -> int | None:

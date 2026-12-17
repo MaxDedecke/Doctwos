@@ -15,7 +15,7 @@ from sqlalchemy import case, or_
 from sqlalchemy.orm import Session, aliased
 
 from codena_models.database import CodeEdge, CodeEntity
-from codena_models.language_profile import profile_of
+from codena_models.language_profile import CALLABLE_TYPES, profile_of
 
 
 CALL_FLOW_MAX_HOPS = 5
@@ -72,6 +72,16 @@ CALL_FLOW_EDGE_PRIORITY = {
     "READS": 1,
     "WRITES": 1,
 }
+# Übergänge, mit denen eine aufrufbare Einheit (Programm, Assembler-Modul) die Kontrolle an eine andere abgibt.
+UNIT_EXIT_EDGE_TYPES = CALL_EXECUTION_EDGE_TYPES - {"PERFORM", "GOTO"}
+_MAX_UNIT_EXITS = 40
+
+
+class _NoProfile:
+    containers: frozenset[str] = frozenset()
+
+
+_NO_PROFILE = _NoProfile()
 CallFlowDirection = Literal["outgoing", "incoming", "both"]
 CallFlowScope = Literal["execution", "dependencies", "all"]
 
@@ -182,6 +192,81 @@ def cobol_entry_paragraph(db: Session, program: CodeEntity) -> CodeEntity | None
     )
 
 
+def _unit_exits(db: Session, unit: CodeEntity, skip: set[int]) -> list[CodeEdge]:
+    """Übergänge aus den Routinen einer aufrufbaren Einheit in eine andere Datei.
+
+    Innerhalb eines Moduls läuft der Code oft ohne Kante von Marke zu Marke weiter (Assembler: Durchlauf statt
+    Sprung), und die Weitergabe an das nächste Modul steht tief darin. Für den Ablauf über Einheiten hinweg zählt sie
+    deshalb als Übergang der Einheit; welche Typen Einheit und Routine sind, sagt das Sprachprofil."""
+    profile = profile_of(unit.type)
+    if profile is None or unit.start_line is None or unit.end_line is None:
+        return []
+    members = (
+        db.query(CodeEntity.id)
+        .filter(
+            CodeEntity.project_id == unit.project_id,
+            CodeEntity.source_id == unit.source_id,
+            CodeEntity.variant_key == unit.variant_key,
+            CodeEntity.file_path == unit.file_path,
+            CodeEntity.start_line >= unit.start_line,
+            CodeEntity.end_line <= unit.end_line,
+            CodeEntity.type.in_(profile.routines),
+        )
+        .subquery()
+    )
+    target = aliased(CodeEntity)
+    query = (
+        db.query(CodeEdge)
+        .outerjoin(target, target.id == CodeEdge.dst_entity_id)
+        .filter(
+            CodeEdge.project_id == unit.project_id,
+            CodeEdge.src_entity_id.in_(db.query(members.c.id)),
+            CodeEdge.type.in_(UNIT_EXIT_EDGE_TYPES),
+            or_(target.id.is_(None), target.file_path != unit.file_path),
+        )
+    )
+    if skip:
+        query = query.filter(CodeEdge.id.notin_(skip))
+    return query.order_by(CodeEdge.src_start_line, CodeEdge.id).limit(_MAX_UNIT_EXITS).all()
+
+
+def _callable_unit(db: Session, entity: CodeEntity) -> CodeEntity | None:
+    """Die aufrufbare Einheit, für die ``entity`` steht: sie selbst, die erste in einer Datei (Assembler-Quelle →
+    Abschnitt) oder die, deren Einstiegsroutine ``entity`` ist."""
+    profile = profile_of(entity.type)
+    if profile is None or entity.start_line is None:
+        return None
+    callable_units = (profile.callables & profile.containers) - {entity.type}
+    if entity.type in profile.callables and entity.type in profile.containers:
+        return entity
+    if not callable_units:
+        return None
+    scope = db.query(CodeEntity).filter(
+        CodeEntity.project_id == entity.project_id,
+        CodeEntity.source_id == entity.source_id,
+        CodeEntity.variant_key == entity.variant_key,
+        CodeEntity.file_path == entity.file_path,
+        CodeEntity.type.in_(callable_units),
+    )
+    if entity.type in profile.containers:
+        if entity.end_line is None:
+            return None
+        return (
+            scope.filter(
+                CodeEntity.start_line >= entity.start_line, CodeEntity.end_line <= entity.end_line
+            )
+            .order_by(CodeEntity.start_line, CodeEntity.id)
+            .first()
+        )
+    if entity.type in profile.routines:
+        for unit in scope.filter(
+            CodeEntity.start_line <= entity.start_line, CodeEntity.end_line >= entity.start_line
+        ):
+            if (entry := callable_entry_routine(db, unit)) is not None and entry.id == entity.id:
+                return unit
+    return None
+
+
 def callable_entry_routine(db: Session, unit: CodeEntity) -> CodeEntity | None:
     """Erste Routine eines aufrufbaren Containers einer anderen Sprache (Assembler-Abschnitt → Eingangsroutine).
 
@@ -275,7 +360,11 @@ def trace_call_flow(
         root = entry
         entry_resolution = "first_cobol_paragraph"
     elif direction in {"outgoing", "both"}:
-        entry = callable_entry_routine(db, root)
+        # Eine Quelldatei steht für ihre erste aufrufbare Einheit (Assembler-Quelle → Abschnitt); eine Routine bleibt.
+        container = root.type in (profile_of(root.type) or _NO_PROFILE).containers
+        entry = callable_entry_routine(
+            db, (_callable_unit(db, root) if container else None) or root
+        )
         if entry is not None:
             root = entry
             entry_resolution = "first_routine"
@@ -317,6 +406,11 @@ def trace_call_flow(
 
     seen = {root.id}
     frontier = {root.id}
+    # Aufrufbare Einheiten im Ablauf: ihre Übergänge in andere Dateien gelten als ihre eigenen (``_unit_exits``).
+    units: dict[int, CodeEntity] = {}
+    unit = _callable_unit(db, requested_root) if direction in {"outgoing", "both"} else None
+    if unit is not None:
+        units[root.id] = unit
     if direction == "both" and root.id != requested_root.id:
         # Der aufgelöste Einstieg liefert die ausgehenden Aufrufe; Aufrufer zeigen auf das Programm bzw. die
         # Klasse selbst, deshalb bleibt die angefragte Wurzel Startpunkt für die eingehende Richtung.
@@ -392,6 +486,35 @@ def trace_call_flow(
                     continue
                 seen.add(candidate)
                 next_frontier.add(candidate)
+        if direction in {"outgoing", "both"} and scope != "dependencies":
+            units.update(
+                {
+                    entity.id: entity
+                    for entity in db.query(CodeEntity).filter(
+                        CodeEntity.id.in_(frontier), CodeEntity.type.in_(CALLABLE_TYPES)
+                    )
+                    if entity.type in (profile_of(entity.type) or _NO_PROFILE).containers
+                }
+            )
+            for unit_key in sorted(frontier & set(units)):
+                for edge in _unit_exits(db, units[unit_key], set(edge_rows)):
+                    if len(edge_rows) >= edge_limit:
+                        truncated = True
+                        break
+                    edge_rows[edge.id] = edge
+                    # Die Routine mit dem Übergang wird gezeigt, aber nicht weiter verfolgt; das Ziel schon.
+                    for candidate, follow in (
+                        (edge.src_entity_id, False),
+                        (edge.dst_entity_id, True),
+                    ):
+                        if candidate is None or candidate in seen:
+                            continue
+                        if len(seen) >= node_limit:
+                            truncated = True
+                            continue
+                        seen.add(candidate)
+                        if follow:
+                            next_frontier.add(candidate)
         frontier = next_frontier
         if truncated:
             break

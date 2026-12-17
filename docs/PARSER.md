@@ -765,7 +765,7 @@ zweiter Dialekt, vorab aus Herstellerdoku (Abschnitt 7.5). Stufe 3 (Datenzugriff
 |---|---|---|
 | `GOTO` | Sprünge `B`, `BC`, `BE`/`BNE` …, `J…`, `BCT`, `BXH`/`BXLE`, `CIJ…`/`CRJ…` | lokal; Sprungtabellen `B TAB(R15)` mit `indexed`; Register-Sprünge `dynamic` |
 | `PERFORM` | `BAL`/`BAS`/`BRAS`/`JAS` auf eine Marke | lokal |
-| `CALL` | `BALR`/`BASR` nach `L R15,=V(PROG)` oder `L R15,ADRFELD` mit `DC V(PROG)`; Makros `CALL`, `LINK`/`XCTL`/`LOAD`/`ATTACH` `EP=`; `EXEC CICS LINK/XCTL PROGRAM('…')` | global über `callables` aller Sprachen; ohne belegtes Ziel `dynamic` |
+| `CALL` | `BALR`/`BASR` nach `L R15,=V(PROG)` oder `L R15,ADRFELD` mit `DC V(PROG)`; Makros `CALL`, `LINK`/`XCTL`/`LOAD`/`ATTACH` `EP=`; `EXEC CICS LINK/XCTL PROGRAM('…')`; Weitergabe über eine Modultabelle (`XCTLTABL`/`IECRES LOAD`, unten) | global über `callables` aller Sprachen; ohne belegtes Ziel `dynamic` |
 | `COPY` | `COPY MEMBER` | global auf `asm_source` |
 | `USES_MACRO` | Makroaufruf (je Quelle und Makro eine Kante mit `count`/`lines`) | lokal auf eine Definition derselben Datei, sonst global auf `asm_macro`; Systemmakros `external` (`zos`, `vsam`, `cics` …) |
 | `READS`/`WRITES`/`USES` | Speicheroperand eines Befehls (Stufe 3, Abschnitt 4.5) | lokal über `USING`; Felder aus `COPY`-Membern nach dem Sync; sonst offen |
@@ -773,6 +773,21 @@ zweiter Dialekt, vorab aus Herstellerdoku (Abschnitt 7.5). Stufe 3 (Datenzugriff
 Rücksprünge (`BR R14`, `BCR 15,R14`, `RETURN`, `ABEND`, `XCTL`) stehen in `meta.exits`; läuft eine Routine ohne
 unbedingten Sprung in die nächste Marke weiter, steht das in `meta.falls_through`. Strukturierte Makros des HLASM
 Toolkit (`IF`/`DO`/`SELECT`) erzeugen keine Kanten.
+
+**Weitergabe über eine Modultabelle** (IBM-Systemcode: Open/Close/EOV/DADSM, Dialektdaten `module_tables` und
+`module_transfers`). Ein Modul nennt seine Folgemodule in `XCTLTABL ID=(LOAD3,IGG0299A,ALLOCA3,5E),SVC=032`: volle
+Namen oder Kurz-IDs, die mit Präfix aus dem CSECT-Namen und SVC-Nummer den Namen ergeben (`IGG`+`032`+`5E` =
+`IGG0325E`; `IGC` wird je nach SVC zu `IFG` oder `IGG`, wie im Makro). `IECRES LOAD,MODNM=LOAD3` gibt direkt an das
+Modul der Marke weiter; mit `MODID=(R2)` gilt die Marke, die `LA R2,LOAD3` geladen hat, und die Kante steht an dieser
+Stelle (`invocation_kind` `xctl`, `meta.module_table`, `meta.table_line`); `BRANCH=NO` lädt und kehrt zurück (`link`).
+Ohne bestimmbares Präfix wird kein Name geraten. An MVS 3.8j DADSM: 101 Weitergaben in 46 von 52 Modulen, 91 davon auf
+Module im Bestand aufgelöst; die Scratch-Kette IGG0290E → IGG0290A → IGG0299A → IGG0290B → IGG0290C → IGG0290D
+stimmt mit dem Logikhandbuch überein.
+
+Im Ablauf (`trace_call_flow`, Chat-Diagramm) gelten die Übergänge aus den Routinen einer aufrufbaren Einheit in eine
+andere Datei als Übergänge der Einheit (`services/call_flow.py::_unit_exits`): Die Einstiegsroutine eines Moduls läuft
+ohne Kante weiter, die Weitergabe steht tief im Modul. Eine Quelldatei oder Einstiegsroutine steht dabei für ihre
+Einheit; für COBOL ändert das nichts, dort hängen die Aufrufe an erreichbaren Paragraphen.
 
 Umgekehrt finden COBOL-`CALL`, CICS `LINK`/`XCTL` und JCL `EXEC PGM=` die Abschnitte und Einsprungpunkte, weil die
 Auflöser die aufrufbaren Typen aller Sprachen nehmen. Gleichnamige Ziele in zwei Sprachen bleiben `unresolved`
@@ -790,7 +805,8 @@ Auflöser die aufrufbaren Typen aller Sprachen nehmen. Gleichnamige Ziele in zwe
 
 Abnahme: `parser/tests/test_assembler_parse.py` (Golden-Dateien unter `parser/tests/assembler_corpus/`, neu erzeugt
 mit `parser/tests/update_assembler_goldens.py`), `parser/tests/test_assembler_resolution.py` (COBOL/JCL → Assembler,
-`COPY`, Makros, Systemmakros, Felder aus `COPY`-Membern), `parser/tests/test_assembler_access.py` (Datenzugriffe) und
+`COPY`, Makros, Systemmakros, Felder aus `COPY`-Membern), `parser/tests/test_assembler_access.py` (Datenzugriffe),
+`parser/tests/test_assembler_module_table.py` (Modultabelle), `backend/tests/test_call_flow.py` (Ablauf über Module) und
 `backend/tests/test_mcp_server.py` (Rollen, Zieltypen, Kontrollfluss-Baustein, Datenherkunft); Eval-Fall E-A4.
 
 ### 4.5 Datenzugriffe (Stufe 3, `parser/assembler/access.py`)

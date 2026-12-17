@@ -19,6 +19,40 @@ def _words(text: str) -> frozenset[str]:
 
 
 @dataclass(frozen=True)
+class ModuleTable:
+    """Tabelle der Folgemodule (IBM Open/Close/EOV/DADSM: ``LOAD3 … XCTLTABL ID=(LOAD3,IGG0299A,ALLOCA3,5E),SVC=032``).
+
+    ``ID`` nennt Paare aus Marke und Modul. Ein voller Name hat ``full_length`` Zeichen; eine Kurz-ID ergibt mit
+    Präfix und SVC-Nummer den Namen (``IGG`` + ``032`` + ``5E`` = ``IGG0325E``). Das Präfix steht im Namen der CSECT;
+    ``IGC`` wird bei den SVCs in ``ifg_svcs`` zu ``IFG``, sonst zu ``IGG``. ``switch_marker`` wechselt von ``IFG`` auf
+    ``IGG``, ``skip_marker`` ist ein leerer Eintrag."""
+
+    keyword: str = "ID"
+    svc_keyword: str = "SVC"
+    svc_default: str = "019"
+    short_length: int = 2
+    full_length: int = 8
+    switch_marker: str = "FFFF"
+    skip_marker: str = "#"
+    ifg_svcs: frozenset[str] = frozenset({"019", "020", "022", "023", "031", "055"})
+
+
+@dataclass(frozen=True)
+class ModuleTransfer:
+    """Makro, das an ein Modul der Tabelle weitergibt (``IECRES LOAD,MODNM=LOAD3,BRANCH=DIRECT``).
+
+    Das Ziel steht als Marke der Tabelle in einem der ``keywords`` oder, in Klammern, als Register; dann gilt die
+    Marke, die ``selects`` (``LA R2,LOAD3``) zuvor geladen hat. Mit einem Wert aus ``returns`` unter ``mode_keyword``
+    kehrt die Kontrolle zurück (Laden und Aufrufen), sonst ist es eine Weitergabe wie ``XCTL``."""
+
+    function: str = "LOAD"
+    keywords: tuple[str, ...] = ("MODNM", "MODID")
+    mode_keyword: str = "BRANCH"
+    returns: frozenset[str] = frozenset({"NO"})
+    selects: frozenset[str] = frozenset({"LA", "LAY"})
+
+
+@dataclass(frozen=True)
 class Dialect:
     name: str
     # Sprünge: Ziel als erster Operand (erweiterte Mnemonics), als Operand nach der Maske, nach dem Zählregister
@@ -80,6 +114,10 @@ class Dialect:
     # Speicherzugriff je Befehl und Operandenstelle (Stufe 3, ``access.py``): ``R`` liest, ``W`` schreibt, ``RW``
     # liest und schreibt, ``C`` liest zum Vergleich, ``A`` nimmt nur die Adresse, ``None`` ist Register oder Direktwert.
     storage_access: dict[str, tuple[str | None, ...]] = field(default_factory=dict)
+    # Weitergabe über eine Modultabelle (IBM-Systemcode, ``XCTLTABL`` mit ``IECRES LOAD``): Makro der Tabelle und
+    # Makro der Weitergabe.
+    module_tables: dict[str, ModuleTable] = field(default_factory=dict)
+    module_transfers: dict[str, ModuleTransfer] = field(default_factory=dict)
 
     def is_instruction(self, operation: str) -> bool:
         return (
@@ -262,6 +300,8 @@ HLASM = Dialect(
     },
     call_positional={"CALL": "call_macro"},
     returns=_words("RETURN ABEND DFHEIRET"),
+    module_tables={"XCTLTABL": ModuleTable()},
+    module_transfers={"IECRES": ModuleTransfer()},
     markers=_words(
         "DCB ACB RPL GETMAIN FREEMAIN STORAGE WTO WTOR LINK LINKX XCTL ATTACH ESTAE ESTAEX YREGS DFHEIENT"
     ),
