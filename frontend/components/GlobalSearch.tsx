@@ -8,6 +8,7 @@ import { useFeatures } from '@/lib/FeaturesContext';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { getAvailablePanelViewTypes } from '@/lib/panelViewTypes';
 import { ProjectPicker } from './ProjectPicker';
+import { DEFAULT_SIDEBAR_WIDTH } from '@/lib/designTokens';
 import { cn } from "@/lib/utils";
 import { ChevronDown, Database, FileCode, FileText, Filter, Folder, Loader2, Moon, Network, Plus, Save, Search, Settings, Share2, Sun, X } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
@@ -377,7 +378,10 @@ export function GlobalSearch({
         <CodenaMenuGlyph className="codena-menu-icon absolute inset-0 m-auto w-4 h-4" />
       </Button>
 
-      <div className="shrink-0 select-none">
+      {/* Bündig mit der rechten Kante der Sidebar in Standardbreite: Sidebar endet bei Breite − pr-1 (0,25rem), die
+          Auswahl beginnt nach px-4, Menüknopf (w-9) und gap-3, also bei 4rem. */}
+      <div className="shrink-0 select-none md:w-[calc(var(--sidebar-default-width)-4.25rem)]"
+        style={{ '--sidebar-default-width': `${DEFAULT_SIDEBAR_WIDTH}px` } as React.CSSProperties}>
         <ProjectPicker theme={theme} projects={projects} selectedProject={selectedProject} onSelect={onProjectSelect} />
       </div>
       <div className="flex min-w-0 flex-1 items-center px-2">{focusIndicator}</div>

@@ -17,3 +17,6 @@ export const canvasColor = (token: string, alpha?: number) => {
   const color = resolveDsColor(dsColor(token));
   return alpha === undefined ? color : color.replace(/^rgb\((.*)\)$/, `rgb($1 / ${alpha})`);
 };
+
+/** Standardbreite der geöffneten Sidebar in px; die Projektauswahl im Header schließt bündig damit ab. */
+export const DEFAULT_SIDEBAR_WIDTH = 336;

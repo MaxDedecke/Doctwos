@@ -1,5 +1,6 @@
 "use client";
 import type { ChatSession, KnowledgeSource, Project, User, WorkspaceDocument } from '@/types/domain';
+import { DEFAULT_SIDEBAR_WIDTH } from '@/lib/designTokens';
 
 import { api } from '@/app/services/api';
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,7 @@ interface SidebarProps {
   currentUser?: Partial<User> | null;
 }
 
+
 export function Sidebar({
   theme,
   isSidebarOpen,
@@ -75,7 +77,7 @@ export function Sidebar({
   const { t } = useLanguage();
   const branding = useBranding();
   const features = useFeatures();
-  const [sidebarWidth, setSidebarWidth] = useState(336);
+  const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
   const [isResizingSidebar, setIsResizingSidebar] = useState(false);
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(true);
   const [isHistorySearchOpen, setIsHistorySearchOpen] = useState(false);

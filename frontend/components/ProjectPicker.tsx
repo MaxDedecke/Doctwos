@@ -141,7 +141,7 @@ export function ProjectPicker({ theme, projects, selectedProject, onSelect }: Pr
           if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); openList(); }
         }}
         className={cn(
-          'flex h-9 min-w-[160px] max-w-[240px] items-center gap-2 rounded-lg border pl-1.5 pr-2 text-[0.8125rem] font-medium outline-none transition-colors',
+          'flex h-9 w-full min-w-[160px] max-w-[240px] md:max-w-none items-center gap-2 rounded-lg border pl-1.5 pr-2 text-[0.8125rem] font-medium outline-none transition-colors',
           'focus-visible:ring-2 focus-visible:ring-ds-indigo-500/40',
           isDark
             ? 'border-ds-zinc-800 bg-ds-zinc-900 text-ds-zinc-100 hover:border-ds-zinc-700 hover:bg-ds-zinc-850'
