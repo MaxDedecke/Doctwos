@@ -29,6 +29,18 @@ def _positive_int_env(name: str, default: int) -> int:
         return default
 
 
+def _similarity_env(name: str, default: float) -> float:
+    try:
+        return min(0.99, max(0.0, float(os.getenv(name, str(default)))))
+    except (TypeError, ValueError):
+        return default
+
+
+# Untergrenze der Kosinusähnlichkeit, ab der eine Textstelle nach Beschreibung ins Belegpaket darf (Textstellen-Treffer,
+# Dokumentstellen). Gemessen mit bge-m3 (17.12.2026, MVS 3.8j DADSM): passende Stellen 0,58–0,69, Fragen ohne Bezug
+# zum Bestand bis 0,51. Ein anderes Einbettungsmodell braucht einen eigenen Wert.
+EVIDENCE_MIN_SIMILARITY: float = _similarity_env("CODENA_EVIDENCE_MIN_SIMILARITY", 0.55)
+
 # MCP audit entries are retained for a bounded period so the audit table cannot
 # grow without limit. Deployments can choose a stricter customer policy via env.
 MCP_AUDIT_RETENTION_DAYS: int = _positive_int_env("MCP_AUDIT_RETENTION_DAYS", 90)

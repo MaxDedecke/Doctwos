@@ -25,7 +25,7 @@ from services.index_state import compact_status, stale_sources
 from services.ollama_client import embed_text
 from codena_models.language_profile import role_of
 from services import evidence as evidence_blocks
-from services.concept_search import concept_hits
+from services.concept_search import DOCUMENT_INTENT, concept_hits, document_passages
 from services.evidence_overview import OVERVIEW_INTENT, project_overview
 from services.source_access import site_excerpt as _site_excerpt
 from services.evidence_fit import fit_evidence as _fit_evidence
@@ -665,4 +665,15 @@ def build_answer_context(
         overview=overview,
     )
     text = " ".join([question, topic, *(symbols or [])]).strip()
+    if use_embeddings:
+        asked = " ".join(part for part in (question, topic) if part).strip() or text
+        skip = {
+            (hit.get("file"), (hit.get("lines") or [None])[0])
+            for hit in (result.get("concept_hits") or {}).get("hits") or []
+        }
+        documents = document_passages(
+            db, user, project_id, asked, asked=bool(DOCUMENT_INTENT.search(asked)), skip=skip
+        )
+        if documents:
+            result["documents"] = documents
     return augment_answer_context(db, user, project_id, text, result, max_chars)

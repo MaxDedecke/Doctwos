@@ -39,18 +39,27 @@ def read_indexed_document(
     visible_projects = get_visible_project_ids(user, db)
     if visible_projects is not None and project_id not in visible_projects:
         return None
-    query = (
+    base = (
         db.query(DocumentChunk, KnowledgeSource)
         .join(KnowledgeSource, KnowledgeSource.id == DocumentChunk.source_id)
-        .filter(
-            DocumentChunk.project_id == project_id,
-            func.lower(DocumentChunk.file_path) == key.lower(),
-        )
+        .filter(DocumentChunk.project_id == project_id)
     )
     visible_teams = get_visible_team_ids(user, db)
     if visible_teams is not None:
-        query = query.filter(KnowledgeSource.team_id.in_(visible_teams))
-    rows = query.order_by(DocumentChunk.start_line, DocumentChunk.id).all()
+        base = base.filter(KnowledgeSource.team_id.in_(visible_teams))
+    # Ordnerquellen speichern absolute Pfade (`/watched/docs/x.pdf`); der Schlüssel kommt ohne führenden Schrägstrich.
+    stored = func.lower(func.ltrim(DocumentChunk.file_path, "./"))
+    rows = (
+        base.filter(stored == key.lower())
+        .order_by(DocumentChunk.start_line, DocumentChunk.id)
+        .all()
+    )
+    if not rows and "/" not in key:
+        # Nur der Dateiname (so zitiert das Modell ein Handbuch): gilt, wenn genau ein Dokument so heißt.
+        pattern = key.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        named = base.filter(stored.like("%/" + pattern, escape="\\")).all()
+        if len({chunk.file_path for chunk, _source in named}) == 1:
+            rows = sorted(named, key=lambda row: (row[0].start_line or 0, row[0].id))
     if not rows:
         return None
 

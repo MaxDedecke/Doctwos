@@ -586,6 +586,11 @@ Projektdatei. Das SDK prüft Host- und Origin-Header: `API_URL`, Loopback und `F
 abweichender IDE-Host gehört nach `MCP_ALLOWED_HOSTS`, Browser-Clients nach `MCP_ALLOWED_ORIGINS`. Ausgehandelt wird
 Protokollversion `2025-11-25`. IDE-Erweiterungen: `ide/README.md`.
 
+Das Beweispaket (`answer_context`, auch im Chat) nimmt Stellen nach Beschreibung – Textstellen-Treffer und Stellen aus
+Handbüchern, Tickets und Wiki – erst ab einer Kosinusähnlichkeit von 0,55 auf (`CODENA_EVIDENCE_MIN_SIMILARITY` am
+Backend, E-31). Der Wert ist für bge-m3 gemessen; wer ein anderes Einbettungsmodell nutzt, prüft ihn mit einer Frage
+ohne Bezug zum Bestand (darf nichts liefern) und einer passenden (muss die richtige Stelle liefern).
+
 ## 10. Quellen im Pilot anlegen
 
 Alle Quellen werden im Konfigurationsdialog unter Wissensquellen angelegt; die Bedienung beschreibt das

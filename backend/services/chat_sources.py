@@ -167,7 +167,21 @@ def extract_tool_sources(event: dict, agent_sources: list, source_id: Optional[i
         for item in concept.get("hits") or []:
             lines = item.get("lines") if isinstance(item, dict) else None
             if lines and item.get("file"):
-                record_agent_source(agent_sources, item["file"], lines[0], lines[1], source_id)
+                record_agent_source(
+                    agent_sources,
+                    item["file"],
+                    lines[0],
+                    lines[1],
+                    item.get("source_id") or source_id,
+                )
+        documents = result.get("documents") if isinstance(result.get("documents"), dict) else {}
+        for item in documents.get("passages") or []:
+            if not isinstance(item, dict) or ":" not in str(item.get("cite") or ""):
+                continue
+            path, lines = str(item["cite"]).rsplit(":", 1)[0], item.get("lines")
+            if path and lines:
+                # Dokumentstelle (PDF, Jira-Schlüssel …): Quelle ist die Wissensquelle, nicht das Repository.
+                record_agent_source(agent_sources, path, lines[0], lines[1], item.get("source_id"))
         for entry in result.get("evidence", []):
             if not isinstance(entry, dict):
                 continue

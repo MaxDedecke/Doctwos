@@ -93,6 +93,13 @@ def evaluate_evidence(client, project_id, fact):
         return False, f"Fehler: {str(pack['error'])[:100]}"
     entries = pack.get("evidence") or []
     block, expect = fact["block"], fact["expect"]
+    if block == "documents":
+        # Dokumentstellen hängen am Paket, nicht an einer Einheit (E-31).
+        passages = (pack.get("documents") or {}).get("passages") or []
+        if expect.get("absent"):
+            return not passages, f"{len(passages)} Dokumentstellen" + (f" ({passages[0]['cite']})" if passages else "")
+        hit = next((p for p in passages if p["cite"].startswith(expect["cite"])), None)
+        return hit is not None, hit["cite"] if hit else f"{expect['cite']} fehlt ({[p['cite'] for p in passages][:4]})"
     if not entries or block not in entries[0]:
         return False, f"Baustein {block!r} fehlt im Paket"
     data = entries[0][block]

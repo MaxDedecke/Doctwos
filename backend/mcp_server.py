@@ -264,7 +264,7 @@ def answer_context(
     ] = None,
     max_chars: Annotated[int, Field(description="Evidence budget, 3000-14000.")] = 8000,
 ) -> dict:
-    """FIRST CHOICE for any question about code: pass the symbol names and a short topic. Returns, in one call, the source with line numbers, callers, callees (two hops), data access and users of each symbol. Answer from it and cite file:line."""
+    """FIRST CHOICE for any question about code: pass the symbol names and a short topic. Returns, in one call, the source with line numbers, callers, callees (two hops), data access and users of each symbol; if the project has documents (manuals, tickets, wiki), also the passages closest to the question as ``documents``. Answer from it and cite file:line."""
     max_chars = max(3000, min(max_chars, 14000))
     with _tool_context(ctx, "answer_context", project_id, {"max_chars": max_chars}) as (db, user):
         response = build_answer_context(

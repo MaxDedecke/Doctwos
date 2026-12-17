@@ -139,3 +139,19 @@ def test_a_document_that_was_not_retrieved_is_still_rejected():
     text, consistent = evidence.validate("Siehe `3_getting-started.pdf:120`.", [], "")
 
     assert not consistent
+
+
+def test_a_handbook_passage_from_the_evidence_pack_is_not_removed_as_an_invented_path(repository):
+    """Chat-Probe 17.12.2026: Ein Zitat auf das Logikhandbuch wurde als „im Repository nicht gefunden“ entfernt."""
+    evidence = _evidence()
+    pdf = "/watched/docs/dadsm/SY26-3828-2_DADSM_Logic.pdf"
+    evidence.sources.append({"file": pdf, "lines": [532, 560], "source_id": 4068})
+    answer = (
+        f"`doUpdate` beginnt hier (`{_LOGIC}:121`). Das Handbuch beschreibt den Ablauf "
+        "(`SY26-3828-2_DADSM_Logic.pdf:540`) und nennt weitere Schritte (`SY26-3828-2_DADSM_Logic.pdf:700`)."
+    )
+
+    text, _consistent = evidence.validate(answer, [], "")
+
+    assert "Fundstelle im Repository nicht gefunden" not in text
+    assert "`SY26-3828-2_DADSM_Logic.pdf:540`" in text

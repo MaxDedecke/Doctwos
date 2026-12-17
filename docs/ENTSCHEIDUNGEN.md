@@ -1283,3 +1283,30 @@ Verhaltenskontrolle (§87 BetrVG) und scheiterte beim Kunden an der DSGVO. Löst
 
 **Folgen:** Der Kunde braucht für den Betrieb eine Betriebsvereinbarung bzw. Zustimmung des Datenschutzes; Textbaustein
 in `docs/DEPLOYMENT.md`, Abschnitt 22. MCP-Aufrufe zählen noch nicht mit (O-420).
+
+## E-31 — Dokumentstellen im Beweispaket, Mindestähnlichkeit 0,55 (17.12.2026)
+
+**Anlass:** Chat-Probe am Messbestand MVS 3.8j DADSM mit IBM-Logikhandbuch als Ordnerquelle. Die Antworten zum Code waren
+richtig, das Handbuch las der Agent aber nie: `answer_context` lieferte Dokumentstellen nur ohne benanntes Symbol und
+höchstens eine je Datei, `search_knowledge` sucht nur Titel. Der Agent schrieb „laut Handbuch“ ohne Beleg, die
+Zitatprüfung entfernte seine Handbuchzitate als „im Repository nicht gefunden“.
+
+**Entscheidung:**
+
+1. **Dokument-Baustein `documents`** im Beweispaket (`services/concept_search.py::document_passages`), nur wenn das Projekt
+   Dokumentquellen hat (jede Wissensquelle außer Git: Ordner, Upload, Jira, Confluence, GitLab Issues …). Ohne solche
+   Quellen wird die Frage gar nicht eingebettet. Bis zu drei Stellen, höchstens zwei je Dokument; klingt die Frage nach
+   Dokumentation („Handbuch“, „laut“, „Ticket“, „manual“ …), bis zu sechs, höchstens drei je Dokument. Jede Stelle trägt
+   `cite` und die Quelle; sie wird als Quelle der Wissensquelle verlinkt, nicht des Repositorys.
+2. **Eine Mindestähnlichkeit für die Zusammenstellung des Pakets:** Kosinusähnlichkeit 0,55 für Dokumentstellen und
+   Textstellen-Treffer (`concept_hits`), einstellbar über `CODENA_EVIDENCE_MIN_SIMILARITY`. Gemessen mit bge-m3: passende
+   Stellen 0,58–0,69, Fragen ohne Bezug zum Bestand bis 0,51. Liegt nichts darüber, bleibt der Baustein leer, statt
+   schwache Treffer zu zeigen. Erkenntnisse behalten ihre eigene Schwelle (0,45, `insight_relevance.py`). Code zu
+   genannten Namen hängt weiter am eindeutigen Namen, nicht an einer Ähnlichkeit.
+3. **Gesucht wird nur in den Dokumentquellen, exakt über einen Index auf `document_chunks.source_id`** (Migration 0068).
+   Der gefilterte Vektorindex tastete sonst alle Code-Abschnitte ab (Syncope mit Jira: 1,4–3 s statt unter 0,7 s).
+4. **Zitate auf Dokumente**, die ein Werkzeug geliefert hat, entfernt die Zitatprüfung nicht mehr; `read_document` findet
+   Ordnerdokumente auch über den absoluten Pfad oder nur den Dateinamen.
+
+**Wann neu entscheiden:** Ein anderes Einbettungsmodell (eigener Wert messen), oder Dokumentquellen mit sehr vielen
+Abschnitten machen die exakte Suche langsam (dann gefilterter Vektorindex je Quelle).

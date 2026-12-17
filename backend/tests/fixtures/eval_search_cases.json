@@ -1189,6 +1189,44 @@
         "after": "CLOSEFIL",
         "before": "COMBTRAN"
       }
+    },
+    {
+      "id": "E-J20",
+      "project": "syncope",
+      "kind": "evidence",
+      "case": "Dokumentstellen Java: das Jira-Issue zur Frage neben dem Code (E-31)",
+      "symbols": [],
+      "topic": "Warum werden uidOnCreate-Attribute bei der Propagation nicht korrekt gefüllt?",
+      "block": "documents",
+      "expect": {
+        "cite": "SYNCOPE-2013:"
+      }
+    },
+    {
+      "id": "E-J21",
+      "project": "syncope",
+      "kind": "evidence",
+      "case": "Dokumentstellen Java: Frage ohne Bezug zum Bestand liefert nichts (Mindestähnlichkeit)",
+      "symbols": [],
+      "topic": "Wie backe ich ein Sauerteigbrot?",
+      "block": "documents",
+      "expect": {
+        "absent": true
+      }
+    },
+    {
+      "id": "E-C11",
+      "project": "carddemo",
+      "kind": "evidence",
+      "case": "Dokumentstellen COBOL: Projekt ohne Dokumentquelle bekommt keinen Baustein",
+      "symbols": [
+        "COACTUPC"
+      ],
+      "topic": "Was steht in der Dokumentation zur Kontoaktualisierung?",
+      "block": "documents",
+      "expect": {
+        "absent": true
+      }
     }
   ]
 }

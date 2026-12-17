@@ -259,7 +259,7 @@ class DocumentChunk(Base):
     id = Column(Integer, primary_key=True, index=True)
     project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=True)
     source_id = Column(
-        Integer, ForeignKey("knowledge_sources.id", ondelete="CASCADE"), nullable=True
+        Integer, ForeignKey("knowledge_sources.id", ondelete="CASCADE"), nullable=True, index=True
     )
     file_path = Column(String, index=True)
     content = Column(EncryptedString)

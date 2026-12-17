@@ -20,6 +20,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
+import core.config as cfg
 from core.projects import assert_knowledge_source_visible
 from codena_models.database import CodeEntity, DocumentChunk, KnowledgeSource, User
 from codena_models.language_profile import CONTAINER_TYPES, ROUTINE_TYPES
@@ -177,7 +178,13 @@ def concept_hits(
     seen_files: set[str] = set()
     vector = _embed_query(db, project_id, query)
     pool = (
-        nearest_project_chunks(db, project_id, vector, limit=limit * _POOL_PER_HIT)
+        nearest_project_chunks(
+            db,
+            project_id,
+            vector,
+            limit=limit * _POOL_PER_HIT,
+            max_distance=1.0 - cfg.EVIDENCE_MIN_SIMILARITY,
+        )
         if vector
         else []
     )
@@ -199,23 +206,27 @@ def concept_hits(
         if k:
             taken[k] += 1
         chunks.append(chunk)
+    documents = _document_source_ids(db, project_id)
     for chunk in chunks:
         if chunk.file_path in seen_files or not chunk_in_project(db, user, project_id, chunk):
             continue
         seen_files.add(chunk.file_path)
         unit = _unit_of(db, project_id, chunk)
         start = chunk.start_line or 1
-        hits.append(
-            {
-                "cite": f"{chunk.file_path}:{start}",
-                "file": chunk.file_path,
-                "lines": [start, chunk.end_line or start],
-                "unit": (unit.qualified_name or unit.name) if unit else None,
-                "unit_type": unit.type if unit else None,
-                "via": "semantic",
-                "excerpt": (chunk.content or "").strip()[:360],
-            }
-        )
+        hit = {
+            "cite": f"{chunk.file_path}:{start}",
+            "file": chunk.file_path,
+            "lines": [start, chunk.end_line or start],
+            "unit": (unit.qualified_name or unit.name) if unit else None,
+            "unit_type": unit.type if unit else None,
+            "via": "semantic",
+            "excerpt": (chunk.content or "").strip()[:360],
+        }
+        if chunk.source_id in documents:
+            hit["source_id"] = (
+                chunk.source_id
+            )  # Fundstelle in einer Wissensquelle, nicht im Repository
+        hits.append(hit)
         if len(hits) >= limit:
             break
     named = 0
@@ -247,5 +258,111 @@ def concept_hits(
             "No symbol was named, so these are the best passages for the description, one per file, with the unit "
             "each belongs to. They are retrieval hints, not verified conclusions: name the unit in answer_context "
             "(symbols=[...]) or explain_symbol for its source, callers and data access, and cite the `cite` fields."
+        ),
+    }
+
+
+# Fragen, die ausdrücklich nach Dokumentation klingen, bekommen mehr Dokumentstellen.
+DOCUMENT_INTENT = re.compile(
+    r"handbuch|dokument|\bdoku\b|beschreib|\blaut\b|spezifikation|konzept|anforderung|richtlinie|wiki|ticket|"
+    r"manual|documentation|\bdocs?\b|specification|requirement|guide|according to",
+    re.IGNORECASE,
+)
+
+
+def _document_source_ids(db: Session, project_id: int) -> set[int]:
+    """Wissensquellen des Projekts, die keine Code-Repositories sind (Ordner, Uploads, Jira, Confluence …)."""
+    return {
+        source_id
+        for (source_id,) in db.query(KnowledgeSource.id)
+        .filter(
+            KnowledgeSource.project_id == project_id,
+            func.lower(func.coalesce(KnowledgeSource.type, "")) != "git",
+        )
+        .all()
+    }
+
+
+def document_passages(
+    db: Session,
+    user: User,
+    project_id: int,
+    query: str,
+    *,
+    asked: bool = False,
+    skip: frozenset[tuple[str, int]] | set[tuple[str, int]] = frozenset(),
+) -> dict | None:
+    """Stellen aus den Dokumenten des Projekts (Handbücher, Tickets, Wiki), die der Frage ähnlich genug sind.
+
+    Nur wenn das Projekt Dokumente hat und eine Stelle die Mindestähnlichkeit erreicht; sonst None, ohne die Frage
+    einzubetten. Je Dokument mehrere Stellen, weil ein Handbuch viele Themen hat. ``skip`` sind Stellen, die das Paket
+    schon trägt (``(Datei, Startzeile)``)."""
+    query = (query or "").strip()
+    if not query:
+        return None
+    sources: dict[int, KnowledgeSource] = {}
+    for source in (
+        db.query(KnowledgeSource)
+        .filter(KnowledgeSource.id.in_(_document_source_ids(db, project_id)))
+        .all()
+    ):
+        try:
+            assert_knowledge_source_visible(source, user, db)
+        except HTTPException:
+            continue
+        sources[source.id] = source
+    if (
+        not sources
+        or db.query(DocumentChunk.id).filter(DocumentChunk.source_id.in_(list(sources))).first()
+        is None
+    ):
+        return None
+    vector = _embed_query(db, project_id, query)
+    if not vector:
+        return None
+    limit, per_document, excerpt = (6, 3, 900) if asked else (3, 2, 600)
+    pool = nearest_project_chunks(
+        db,
+        project_id,
+        vector,
+        limit=limit * 4,
+        max_distance=1.0 - cfg.EVIDENCE_MIN_SIMILARITY,
+        source_ids=list(sources),
+    )
+    passages: list[dict] = []
+    taken: dict[str, int] = {}
+    for chunk in pool:
+        start = chunk.start_line or 1
+        source = sources.get(chunk.source_id)
+        if (
+            source is None
+            or (chunk.file_path, start) in skip
+            or taken.get(chunk.file_path, 0) >= per_document
+        ):
+            continue
+        taken[chunk.file_path] = taken.get(chunk.file_path, 0) + 1
+        meta = chunk.metadata_json or {}
+        passages.append(
+            {
+                "cite": f"{chunk.file_path}:{start}",
+                "document": meta.get("title") or (chunk.file_path or "").rsplit("/", 1)[-1],
+                "source": source.name,
+                "source_type": meta.get("source_type") or source.type,
+                "source_id": source.id,
+                "lines": [start, chunk.end_line or start],
+                "excerpt": (chunk.content or "").strip()[:excerpt],
+            }
+        )
+        if len(passages) >= limit:
+            break
+    if not passages:
+        return None
+    return {
+        "passages": passages,
+        "min_similarity": cfg.EVIDENCE_MIN_SIMILARITY,
+        "notice": (
+            "Passages from the project's documents (manuals, tickets, wiki pages) that are close to the question. "
+            "They say what the documentation states, not what the code does: cite each one as its `cite`, attribute "
+            "it to the document, and name it when code and document disagree. read_document reads more of a document."
         ),
     }

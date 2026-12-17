@@ -113,6 +113,16 @@ def _covered(path: str, line: int, sources: list[dict]) -> Optional[str]:
     return None
 
 
+def _document_of(path: str, sources: list[dict]) -> bool:
+    """Ob ein Werkzeug in diesem Durchgang eine Stelle aus diesem Dokument geliefert hat (Zeilen egal)."""
+    key = path.replace("\\", "/").lstrip("./").lower()
+    for source in sources:
+        file = str(source.get("file") or "").replace("\\", "/").lstrip("./").lower()
+        if file and (file == key or ("/" not in key and file.endswith("/" + key))):
+            return True
+    return False
+
+
 def _fits(window: str, sentence: str, path: str) -> bool:
     text = window.casefold()
     stem = os.path.splitext(os.path.basename(path))[0].casefold()
@@ -154,6 +164,8 @@ def reconcile_citations(
             continue
         if len(candidates) > 1:
             continue  # mehrdeutiger Dateiname: nicht raten, die Quellenprüfung markiert ihn
+        if _document_of(path, sources):
+            continue  # Dokument einer Wissensquelle (Handbuch, Ticket), das ein Werkzeug geliefert hat: kein Repository-Pfad
         # Den Pfad gibt es im Repository nicht: nicht als Fundstelle stehen lassen.
         name = os.path.basename(path)
         logger.warning("Entferne erfundenen Zitatpfad %s", raw)

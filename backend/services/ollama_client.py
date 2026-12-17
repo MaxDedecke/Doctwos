@@ -132,10 +132,15 @@ def nearest_project_chunks(
     metadata_filters: Optional[dict] = None,
     max_distance: Optional[float] = None,
     embedding_model: Optional[str] = None,
+    source_ids: Optional[list[int]] = None,
 ) -> list[DocumentChunk]:
     """Nächste DocumentChunks eines Projekts zu einem fertigen Anfragevektor (synchroner Datenbankteil
-    von ``search_project_chunks``; der Aufrufer bettet die Anfrage selbst ein)."""
-    source_ids = [
+    von ``search_project_chunks``; der Aufrufer bettet die Anfrage selbst ein).
+
+    Mit ``source_ids`` wird nur in diesen Quellen gesucht, exakt über den Quellindex statt über den Vektorindex: Der
+    gefilterte Vektorindex tastet sonst die Abschnitte aller Quellen ab, bis genug aus den gewünschten passen (Syncope mit
+    Jira: 1,4–3 s statt Millisekunden)."""
+    project_sources = [
         s.id
         for s in db.query(KnowledgeSource.id).filter(KnowledgeSource.project_id == project_id).all()
     ]
@@ -143,15 +148,17 @@ def nearest_project_chunks(
     # it with model/dimension alternatives in a flat OR: those conditions must
     # narrow the already scoped set, never broaden it to other projects.
     project_scope = DocumentChunk.project_id == project_id
-    if source_ids:
+    if project_sources:
         project_scope = or_(
             project_scope,
             and_(
                 DocumentChunk.project_id.is_(None),
-                DocumentChunk.source_id.in_(source_ids),
+                DocumentChunk.source_id.in_(project_sources),
             ),
         )
     filters = [project_scope]
+    if source_ids is not None:
+        filters.append(DocumentChunk.source_id.in_(source_ids))
     selected_model = (embedding_model or cfg.OLLAMA_EMBED_MODEL).strip()
     if selected_model == cfg.OLLAMA_EMBED_MODEL:
         model_scope = or_(
@@ -164,7 +171,7 @@ def nearest_project_chunks(
     # Die HNSW-Indizes liegen je Dimension auf (embedding)::vector(n) bzw. ::halfvec(n) mit Teilprädikat (vector_index).
     # Nur mit derselben Umwandlung nutzt die Abfrage den Index; ohne sie liest sie alle Abschnitte (Camel: 6,8 s statt 0,1 s).
     dimension = len(query_embedding)
-    indexed_type = vector_indexed_type(dimension)
+    indexed_type = vector_indexed_type(dimension) if source_ids is None else None
     column = (
         cast(DocumentChunk.embedding, indexed_type)
         if indexed_type is not None

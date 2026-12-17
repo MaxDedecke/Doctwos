@@ -178,4 +178,6 @@ def augment_answer_context(db, user, project_id, question, result, max_chars):
             json.dumps(evidence, ensure_ascii=False)
         )
         fit_evidence(evidence, max(max_chars // 2, max_chars - rest - 50))
-    return fit_result(merged, max_chars, keep={("evidence",), ("resolved",)})
+    return fit_result(
+        merged, max_chars, keep={("evidence",), ("resolved",), ("documents", "passages")}
+    )

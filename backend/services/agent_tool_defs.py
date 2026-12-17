@@ -180,7 +180,9 @@ def local_tool_definitions(
                     "Returns in one call the source with line numbers, callers, callees, data access and users "
                     "of each symbol. An evidence pack for the symbols named in the question is usually already "
                     "in the conversation; call this again only for further symbols. Without symbols and with "
-                    "only a topic it returns the project overview (documentation, inventory, entry points)."
+                    "only a topic it returns the project overview (documentation, inventory, entry points). If the "
+                    "project has documents (manuals, tickets, wiki), `documents` holds the passages closest to the "
+                    "question; cite them like code."
                 ),
                 "inputSchema": {
                     "type": "object",
