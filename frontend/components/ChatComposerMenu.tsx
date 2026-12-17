@@ -33,7 +33,8 @@ interface ChatComposerMenuProps {
 /**
  * Alles, was man nur gelegentlich braucht, hinter einem „+“: Datei anhängen, Wissensquelle,
  * Topics und gespeicherte Abfragen. Aktive Auswahl bleibt als Chip über dem Eingabefeld sichtbar;
- * der Punkt am „+“ sagt, dass etwas gewählt ist.
+ * der Punkt am „+“ sagt, dass etwas gewählt ist. Untermenüs hängen an der Unterkante ihres Eintrags und wachsen
+ * nur nach oben, weil die Leiste am unteren Bildschirmrand sitzt.
  */
 export function ChatComposerMenu({ theme, selectedProject, selectedSource, sources, onSourceChange, onAttach, onSavedQueries }: ChatComposerMenuProps) {
   const { t } = useLanguage();
@@ -67,7 +68,7 @@ export function ChatComposerMenu({ theme, selectedProject, selectedSource, sourc
             <Database className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{selectedSource ? t('chatView.menuSourceChosen', { name: selectedSource.name }) : t('chatView.menuSource')}</span>
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className={cn('max-h-96 w-64 overflow-y-auto', panel)}>
+          <DropdownMenuSubContent align="end" className={cn('max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] w-64 overflow-y-auto', panel)}>
             <DropdownMenuLabel className="text-[0.5625rem] font-bold uppercase tracking-wider text-ds-zinc-500">
               {selectedProject ? t('chatView.sourcesForProject', { name: selectedProject.name }) : t('chatView.globalSources')}
             </DropdownMenuLabel>
@@ -92,7 +93,7 @@ export function ChatComposerMenu({ theme, selectedProject, selectedSource, sourc
               <span className="truncate">{t('chatView.topicFilterTitle')}</span>
               {chosenTopics.length > 0 && <span className="ml-1 rounded-full bg-ds-violet-500 px-1.5 text-[0.5625rem] font-bold text-ds-white">{chosenTopics.length}</span>}
             </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className={cn('max-h-96 w-72 overflow-y-auto', panel)}>
+            <DropdownMenuSubContent align="end" className={cn('max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] w-72 overflow-y-auto', panel)}>
               <p className="px-2 py-1 text-[0.625rem] text-ds-zinc-500">{t('chatView.topicFilterHint')}</p>
               {orderTopicTree(topics).map(({ topic, depth }) => {
                 const checked = chosenTopics.some(entry => entry.id === topic.id);
