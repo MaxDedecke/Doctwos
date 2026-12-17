@@ -1387,7 +1387,6 @@
       }
     },
     "generatingResponse": "Antwort wird generiert...",
-    "agentWorking": "Agent arbeitet...",
     "sourcesCount": "Quellen · {{count}}",
     "moreSources": "+{{count}} weitere",
     "fewerSources": "Weniger",

@@ -331,14 +331,15 @@ describe('ChatView', () => {
       expect(screen.getByText('Antwort wird generiert...')).toBeTruthy();
     });
 
-    it('zeigt "Agent arbeitet..." statt der Aktionsleiste, solange die letzte Antwort noch streamt', () => {
+    it('zeigt keinen zweiten Ladehinweis und noch keine Aktionsleiste, solange die letzte Antwort streamt', () => {
       const chatMessages = [
         { id: 2, role: 'assistant' as const, content: 'Teilantwort...' },
       ];
 
       renderChat({ chatMessages, isLoading: true });
 
-      expect(screen.getByText('Agent arbeitet...')).toBeTruthy();
+      // Den Fortschritt zeigen die Arbeitsschritte und der wachsende Text; ein eigener Hinweis darunter wäre doppelt.
+      expect(screen.queryByText('Agent arbeitet...')).toBeNull();
       // Aktionszeile (Copy/Feedback/Retry) erscheint erst nach Abschluss des Streams.
       expect(screen.queryByTitle('Antwort wiederholen')).toBeNull();
     });
@@ -405,7 +406,7 @@ describe('ChatView', () => {
 
       renderChat({ chatMessages, isLoading: true });
 
-      // Während des Streams zeigt der Zweig nur "Agent arbeitet..." -- die
+      // Während des Streams fehlt die
       // Aktionsleiste (und damit der Retry-Button) erscheint erst danach, siehe
       // "Streaming-Anzeige"-Block. Hier zusätzlich mit einer weiteren
       // *abgeschlossenen* vorherigen Nachricht abgesichert, dass ein bereits

@@ -1387,7 +1387,6 @@
       }
     },
     "generatingResponse": "Generating response...",
-    "agentWorking": "Agent working...",
     "sourcesCount": "Sources · {{count}}",
     "moreSources": "+{{count}} more",
     "fewerSources": "Show less",

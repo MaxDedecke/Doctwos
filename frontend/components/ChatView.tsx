@@ -411,13 +411,6 @@ export function ChatView({
                             />
                           )}
 
-                          {isLoading && i === chatMessages.length - 1 && (m.content || (m.metadata?.agent_steps && m.metadata.agent_steps.length > 0)) && (
-                            <div className="flex items-center gap-2 text-ds-zinc-500/70 mt-3 py-1 font-medium select-none animate-pulse">
-                              <Loader2 className="w-3.5 h-3.5 animate-spin text-ds-indigo-500 shrink-0" />
-                              <span className="text-[0.6875rem] italic">{t('chatView.agentWorking')}</span>
-                            </div>
-                          )}
-
                           {/* Call Graph Prompt Card if an execution trace was produced */}
                           {(() => {
                             const callFlow = extractCallFlowData(m);
