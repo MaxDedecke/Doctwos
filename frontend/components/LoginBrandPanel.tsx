@@ -9,7 +9,8 @@ import { useBranding } from '@/lib/branding';
 const QUESTION_KEYS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7'];
 // Gleiches Tempo wie die getippte Überschrift im leeren Chat (ChatEmptyState).
 const TYPING_MS_PER_CHAR = 45;
-const HOLD_MS = 3800;
+// Alle 20 s eine neue Frage, gezählt ab Beginn des Tippens.
+const CYCLE_MS = 20_000;
 
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined'
@@ -42,7 +43,7 @@ function useRotatingQuestion(questions: string[]) {
         if (pos >= statement.length) {
           if (typing) clearInterval(typing);
           setIsTyping(false);
-          hold = setTimeout(type, HOLD_MS);
+          hold = setTimeout(type, Math.max(0, CYCLE_MS - statement.length * TYPING_MS_PER_CHAR));
         }
       }, TYPING_MS_PER_CHAR);
     };
