@@ -144,9 +144,19 @@ def _resolve_name_edges(db: Session, source_id: int) -> int:
         ).append(row)
 
     resolved = 0
+    assembler_fields: dict[tuple[str, str], list[CodeEntity]] | None = None
     for edge in candidates:
         if edge.type in _DATA_REFERENCE_EDGE_TYPES:
             meta = edge.meta_json or {}
+            if meta.get("language") == "assembler":
+                if assembler_fields is None:
+                    assembler_fields = _assembler_fields(db, source_id)
+                target = _assembler_field(edge, meta, assembler_fields)
+                if target is not None:
+                    edge.dst_entity_id = target.id
+                    edge.resolution = "resolved"
+                    resolved += 1
+                continue
             target_qname = meta.get("target_qualified_name")
             target_path = meta.get("copybook_path")
             if not target_qname or not target_path:
@@ -185,6 +195,45 @@ def _resolve_name_edges(db: Session, source_id: int) -> int:
             resolved += 1
 
     return resolved
+
+
+def _assembler_fields(db: Session, source_id: int) -> dict[tuple[str, str], list[CodeEntity]]:
+    rows = (
+        db.query(CodeEntity)
+        .filter(CodeEntity.source_id == source_id, CodeEntity.type == "asm_field")
+        .all()
+    )
+    out: dict[tuple[str, str], list[CodeEntity]] = {}
+    for row in rows:
+        out.setdefault((row.variant_key, row.name.upper()), []).append(row)
+    return out
+
+
+def _assembler_field(
+    edge: CodeEdge, meta: dict, fields: dict[tuple[str, str], list[CodeEntity]]
+) -> CodeEntity | None:
+    """Feld eines ``COPY``-Members für einen Assembler-Datenzugriff (``parser/assembler/access.py``).
+
+    Nur Member, die die Datei per ``COPY`` holt; bei mehreren Treffern entscheidet der Dummy-Abschnitt eines aktiven
+    ``USING``. Genau ein Treffer oder keiner (E-1, kein Raten).
+    """
+    members = {str(name).upper() for name in meta.get("copy_members") or []}
+    if not members:
+        return None
+    matches = [
+        row
+        for row in fields.get((edge.variant_key, edge.dst_name.upper()), [])
+        if Path(row.file_path or "").stem.upper() in members
+    ]
+    if len(matches) > 1:
+        targets = {str(name).upper() for name in meta.get("using_targets") or []}
+        narrowed = [
+            row
+            for row in matches
+            if any(f"::{target}." in (row.qualified_name or "").upper() for target in targets)
+        ]
+        matches = narrowed or matches
+    return matches[0] if len(matches) == 1 else None
 
 
 def _java_parse_results(

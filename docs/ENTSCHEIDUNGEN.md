@@ -678,7 +678,9 @@ Server eine Angabe, wird der Parser erweitert** – nicht im Server geraten und 
 3. **Datenzugriffe mit Anweisungsbezug.** `READS`/`WRITES` zwischen Routinen und Datenelementen. Die Struktur einer
    Anweisung (Ziel, Quellen, Operation) kommt in einer von zwei Formen:
    a. **Kantenmetadaten** `operation`, `operand_role` (`target`, `source`, `result`) an `READS`/`WRITES` (COBOL:
-      `MOVE`, `COMPUTE`, `UNSTRING`, …); der Server findet die Operanden einer Anweisung neben der Schreibkante.
+      `MOVE`, `COMPUTE`, `UNSTRING`, …); der Server findet die Operanden einer Anweisung neben der Schreibkante. Trägt
+      die Kante zusätzlich `statement_line` (Assembler: `MVC`, `ZAP`, `AP` …), gehören genau die Lesekanten mit derselben
+      Zeile zur Anweisung.
    b. **Tabelle `meta.data_flow` an der Routine** (Java): je Anweisung `{line, end_line, operation, target, sources, text}`;
       `target` und `sources[]` tragen `kind` (`field`, `local_variable`, `parameter`, `call`, `new`, `literal`, …), `name`
       und, wo auflösbar, `qualified_name` (Namen werden über die lexikalische Sichtbarkeit aufgelöst, `java/variables.py`).
@@ -1066,8 +1068,10 @@ Schlüssel und alle Einstellungen bleiben dabei erhalten.
 6. **Routinen sind Marken** wie COBOL-Absätze; Unterprogramme werden über `BAL`/`BAS`-Ziele gekennzeichnet, nicht
    anders geschnitten. Registerinhalte werden nur innerhalb einer Routine und nur für Adresskonstanten verfolgt.
 
-**Stufen:** 1 Bestand und Verknüpfung, 2 Kontrollfluss (umgesetzt für HLASM); 3 Datenzugriffe über `USING`/DSECT
-(offen, O-395); weitere Dialekte mit Kundenbestand. Stand und Grenzen: `docs/PARSER.md`, Abschnitt 4.
+**Stufen:** 1 Bestand und Verknüpfung, 2 Kontrollfluss (umgesetzt für HLASM und BS2000); 3 Datenzugriffe über
+`USING`/DSECT, Grundfall seit 17.12.2026 (Befehlstabelle je Operand, `USING`/`DROP` in Textfolge, Felder aus
+`COPY`-Membern; offen bleiben Makro-Felder und explizite Adressen, O-395). Weitere Dialekte mit Kundenbestand. Stand und
+Grenzen: `docs/PARSER.md`, Abschnitt 4.
 
 ## E-23 — Datenbankschema und Scheduler: Namen werden beim Lesen zugeordnet (11.12.2026)
 

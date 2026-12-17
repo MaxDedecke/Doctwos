@@ -2164,6 +2164,68 @@ def test_answer_context_follows_a_data_field_back_to_its_origin(
     )
 
 
+def test_assembler_data_origin_takes_the_operands_of_the_same_statement(
+    db_session, mcp_project_context, monkeypatch
+):
+    """Stufe 3 (O-395): `statement_line` ordnet die Quelle eines MVC zu, die nächste Zeile zählt nicht mit."""
+    _use_test_session(monkeypatch, db_session)
+    user, _outsider, project_id, _foreign = mcp_project_context
+    routine = _method(
+        project_id, "VALIDIN1", "asm/X.asm::X.VALIDIN1", "asm/X.asm", 10, 14, kind="asm_routine"
+    )
+    out = _method(project_id, "COOUTDT", "m/C.mac::C.COOUTDT", "m/C.mac", 3, 3, kind="asm_field")
+    inp = _method(project_id, "COINPDT", "m/C.mac::C.COINPDT", "m/C.mac", 2, 2, kind="asm_field")
+    msg = _method(project_id, "COERMSG", "m/C.mac::C.COERMSG", "m/C.mac", 4, 4, kind="asm_field")
+    db_session.add_all([routine, out, inp, msg])
+    db_session.flush()
+
+    def edge(kind, dst, line, role):
+        return CodeEdge(
+            project_id=project_id,
+            src_entity_id=routine.id,
+            dst_entity_id=dst.id,
+            dst_name=dst.name,
+            type=kind,
+            resolution="resolved",
+            src_start_line=line,
+            src_end_line=line,
+            meta_json={
+                "language": "assembler",
+                "operation": "MVC",
+                "operand_role": role,
+                "statement_line": line,
+            },
+        )
+
+    db_session.add_all(
+        [
+            _chunk(
+                project_id,
+                "asm/X.asm",
+                ["         MVC   COOUTDT(4),COINPDT", "         MVC   COERMSG,COOUTDT"],
+                11,
+            ),
+            edge("WRITES", out, 11, "target"),
+            edge("READS", inp, 11, "source"),
+            edge("WRITES", msg, 12, "target"),
+            edge("READS", out, 12, "source"),
+        ]
+    )
+    db_session.commit()
+
+    result = mcp_server.answer_context(
+        _context(user.id),
+        project_id=project_id,
+        symbols=["COOUTDT"],
+        question="Woher stammt COOUTDT?",
+    )
+    chain = result["evidence"][0]["data_origin"]
+    assert [(step["field"], step["operation"], step["reads"]) for step in chain][:1] == [
+        ("COOUTDT", "MVC", ["COINPDT"])
+    ]
+    assert chain[0]["cite"] == "asm/X.asm:11"
+
+
 def test_language_profile_gives_cobol_java_and_jcl_the_same_roles():
     from codena_models.language_profile import CONTROL_EDGES, INCLUDE_EDGES, profile_of, role_of
 

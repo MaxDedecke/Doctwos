@@ -734,7 +734,8 @@ die angehobene Java-Parserversion invalidiert dabei die bisherigen Analyse-Finge
 
 Auftrag vom 09.12.2026; Entscheidung E-22. Assembler ist **eine** Sprache (`assembler`) mit Dialekten als Daten.
 Stand: IBM HLASM, Stufe 1 (Bestand und Verknüpfung) und Stufe 2 (Kontrollfluss); BS2000-Assembler (ASSEMBH) als
-zweiter Dialekt, vorab aus Herstellerdoku (Abschnitt 7.5).
+zweiter Dialekt, vorab aus Herstellerdoku (Abschnitt 7.5). Stufe 3 (Datenzugriffe) als Grundfall seit 17.12.2026
+(Abschnitt 4.5).
 
 ### 4.1 Aufbau (`parser/assembler/`)
 
@@ -767,6 +768,7 @@ zweiter Dialekt, vorab aus Herstellerdoku (Abschnitt 7.5).
 | `CALL` | `BALR`/`BASR` nach `L R15,=V(PROG)` oder `L R15,ADRFELD` mit `DC V(PROG)`; Makros `CALL`, `LINK`/`XCTL`/`LOAD`/`ATTACH` `EP=`; `EXEC CICS LINK/XCTL PROGRAM('…')` | global über `callables` aller Sprachen; ohne belegtes Ziel `dynamic` |
 | `COPY` | `COPY MEMBER` | global auf `asm_source` |
 | `USES_MACRO` | Makroaufruf (je Quelle und Makro eine Kante mit `count`/`lines`) | lokal auf eine Definition derselben Datei, sonst global auf `asm_macro`; Systemmakros `external` (`zos`, `vsam`, `cics` …) |
+| `READS`/`WRITES`/`USES` | Speicheroperand eines Befehls (Stufe 3, Abschnitt 4.5) | lokal über `USING`; Felder aus `COPY`-Membern nach dem Sync; sonst offen |
 
 Rücksprünge (`BR R14`, `BCR 15,R14`, `RETURN`, `ABEND`, `XCTL`) stehen in `meta.exits`; läuft eine Routine ohne
 unbedingten Sprung in die nächste Marke weiter, steht das in `meta.falls_through`. Strukturierte Makros des HLASM
@@ -778,9 +780,8 @@ Auflöser die aufrufbaren Typen aller Sprachen nehmen. Gleichnamige Ziele in zwe
 
 ### 4.4 Grenzen und nächste Stufen
 
-- **Nicht modelliert:** Datenzugriffe (`READS`/`WRITES` über symbolische Operanden und `USING`/DSECT, Stufe 3),
-  Registerinhalte über Marken hinweg, Blocksteuerung der strukturierten Makros, Makroexpansion (bewusst nie, sonst
-  verschieben sich die Zeilennummern).
+- **Nicht modelliert:** Registerinhalte über Marken hinweg, Blocksteuerung der strukturierten Makros, Makroexpansion
+  (bewusst nie, sonst verschieben sich die Zeilennummern). Datenzugriffe: Grenzen in Abschnitt 4.5.
 - **Befehlstabelle:** allgemeine z/Architecture-Befehle aus Anwendungsprogrammen. Ein fehlender Befehl wird als
   Makroaufruf gelesen und bleibt eine unaufgelöste `USES_MACRO`-Kante; er wird nicht erfunden.
 - **Weitere Dialekte:** z/VSE kommt als weitere Tabelle, sobald ein Kundenbestand vorliegt; freies Format (x86/ARM)
@@ -789,7 +790,35 @@ Auflöser die aufrufbaren Typen aller Sprachen nehmen. Gleichnamige Ziele in zwe
 
 Abnahme: `parser/tests/test_assembler_parse.py` (Golden-Dateien unter `parser/tests/assembler_corpus/`, neu erzeugt
 mit `parser/tests/update_assembler_goldens.py`), `parser/tests/test_assembler_resolution.py` (COBOL/JCL → Assembler,
-`COPY`, Makros, Systemmakros) und `backend/tests/test_mcp_server.py` (Rollen, Zieltypen, Kontrollfluss-Baustein).
+`COPY`, Makros, Systemmakros, Felder aus `COPY`-Membern), `parser/tests/test_assembler_access.py` (Datenzugriffe) und
+`backend/tests/test_mcp_server.py` (Rollen, Zieltypen, Kontrollfluss-Baustein, Datenherkunft); Eval-Fall E-A4.
+
+### 4.5 Datenzugriffe (Stufe 3, `parser/assembler/access.py`)
+
+Auftrag vom 17.12.2026, Grundfall; Rest in O-395. Welcher Befehl welchen Operanden liest oder schreibt, steht als
+Tabelle im Dialekt (`storage_access`, nach den Principles of Operation, für HLASM und BS2000 gleich):
+
+| Art | Befehle (Auswahl) | Kanten |
+|---|---|---|
+| Ziel schreiben, Quelle lesen | `MVC`, `ZAP`, `PACK`, `UNPK`, `ED`, `MVN`/`MVZ`/`MVO`; `ST`, `STH`, `STC`, `STM`, `CVD` | `WRITES` (`target`), `READS` (`source`) |
+| Ziel lesen und schreiben | `AP`/`SP`/`MP`/`DP`, `NC`/`OC`/`XC`, `TR`; `NI`/`OI`/`XI`, `CS` | `READS` + `WRITES` (`target`) |
+| Vergleichen, testen | `CLC`, `CP`, `CLI`, `TM`, `C`, `CH`, `CL`, `CLM`, `TRT` | `READS` (`condition`) |
+| Laden, rechnen | `L`, `LH`, `LM`, `IC`, `ICM`, `A`, `S`, `M`, `D`, `N`, `O`, `X`, `CVB` … | `READS` (`source`) |
+| Adresse nehmen | `LA`, `LAY` | `USES` (`address`) |
+
+Jede Kante trägt `operation` (den Befehl), `operand_role` und `statement_line`; die Datenherkunft im Beweispaket nimmt
+genau die Lesekanten derselben Anweisung (E-15, 3a). Aufgelöst wird wie der Assembler: `USING`/`DROP` in Textfolge
+der Datei (ein neues `USING` auf dasselbe Register ersetzt das alte, `LABEL USING` qualifiziert `LABEL.FELD`, abhängige
+`USING` über ein Feld). Ein Feld der Datei wird sofort verknüpft; steht der Name in mehreren Dummy-Abschnitten,
+entscheidet das aktive `USING`, sonst bleibt die Kante offen (`ambiguous`). Ein Feld aus einem `COPY`-Member trägt
+`copy_members` und `using_targets`; der Auflöser nach dem Sync verknüpft es, wenn genau ein Feld dieses Namens in
+diesen Membern steht (`parser/tasks/edge_resolver.py::_assembler_field`). An CardDemo (`COBDATFT` mit `USING COREC,R2`
+auf `COCDATFT`) sind alle 24 Zugriffe aufgelöst.
+
+**Grenzen (O-395):** Explizite Adressen (`0(R1)`, `12(R13)`) nennen kein Feld; sie stehen nur gezählt an der Routine
+(`meta.explicit_addresses`). Felder, die ein Makro erzeugt (`DCBD`, openUTM `KCPAA`/`KCOPA`), gibt es im Index nicht,
+weil Makros nie expandiert werden; Zugriffe darauf bleiben offen. Makros, die selbst Felder schreiben, erzeugen keine
+Kante. Geschachtelte `COPY` und Registerinhalte über Marken hinweg werden nicht verfolgt.
 
 ## 5. Datenbankschema und Spaltenzugriffe (O-043)
 

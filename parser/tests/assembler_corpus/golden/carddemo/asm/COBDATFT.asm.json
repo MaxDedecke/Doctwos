@@ -38,7 +38,15 @@
         "language": "assembler",
         "dialect": "hlasm",
         "section": "COBDATFT",
-        "section_entry": true
+        "section_entry": true,
+        "explicit_addresses": {
+          "count": 3,
+          "lines": [
+            19,
+            22,
+            27
+          ]
+        }
       }
     },
     {
@@ -100,7 +108,13 @@
             "statement": "BR R14",
             "line": 62
           }
-        ]
+        ],
+        "explicit_addresses": {
+          "count": 1,
+          "lines": [
+            60
+          ]
+        }
       }
     },
     {
@@ -266,6 +280,555 @@
         "language": "assembler",
         "dialect": "hlasm",
         "instruction": "COPY"
+      }
+    },
+    {
+      "type": "USES",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.COBDATFT",
+      "dst": "SAVE",
+      "resolution": "resolved",
+      "lines": [
+        20,
+        20
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "LA",
+        "operation": "LA",
+        "operand_role": "address",
+        "statement_line": 20,
+        "target_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.SAVE",
+        "using": {
+          "target": "COBDATFT",
+          "base": "R15"
+        }
+      }
+    },
+    {
+      "type": "WRITES",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.COBDATFT",
+      "dst": "SAVE",
+      "resolution": "resolved",
+      "lines": [
+        21,
+        21
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "ST",
+        "operation": "ST",
+        "operand_role": "target",
+        "statement_line": 21,
+        "target_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.SAVE",
+        "using": {
+          "target": "COBDATFT",
+          "base": "R15"
+        }
+      }
+    },
+    {
+      "type": "READS",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.COBDATFT",
+      "dst": "COINTYPE",
+      "resolution": "unresolved",
+      "lines": [
+        30,
+        30
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "CLI",
+        "operation": "CLI",
+        "operand_role": "condition",
+        "statement_line": 30,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "READS",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.COBDATFT",
+      "dst": "COINTYPE",
+      "resolution": "unresolved",
+      "lines": [
+        32,
+        32
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "CLI",
+        "operation": "CLI",
+        "operand_role": "condition",
+        "statement_line": 32,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "READS",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1",
+      "dst": "COINPDT",
+      "resolution": "unresolved",
+      "lines": [
+        36,
+        36
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "CLC",
+        "operation": "CLC",
+        "operand_role": "condition",
+        "statement_line": 36,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "READS",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1",
+      "dst": "COOUTYPE",
+      "resolution": "unresolved",
+      "lines": [
+        38,
+        38
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "CLI",
+        "operation": "CLI",
+        "operand_role": "condition",
+        "statement_line": 38,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "WRITES",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1",
+      "dst": "COOUTDT",
+      "resolution": "unresolved",
+      "lines": [
+        40,
+        40
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVC",
+        "operation": "MVC",
+        "operand_role": "target",
+        "statement_line": 40,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "READS",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1",
+      "dst": "COINPDT",
+      "resolution": "unresolved",
+      "lines": [
+        40,
+        40
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVC",
+        "operation": "MVC",
+        "operand_role": "source",
+        "statement_line": 40,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "WRITES",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1",
+      "dst": "COOUTDT",
+      "resolution": "unresolved",
+      "lines": [
+        41,
+        41
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVI",
+        "operation": "MVI",
+        "operand_role": "target",
+        "statement_line": 41,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "WRITES",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1",
+      "dst": "COOUTDT",
+      "resolution": "unresolved",
+      "lines": [
+        42,
+        42
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVC",
+        "operation": "MVC",
+        "operand_role": "target",
+        "statement_line": 42,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "READS",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1",
+      "dst": "COINPDT",
+      "resolution": "unresolved",
+      "lines": [
+        42,
+        42
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVC",
+        "operation": "MVC",
+        "operand_role": "source",
+        "statement_line": 42,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "WRITES",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1",
+      "dst": "COOUTDT",
+      "resolution": "unresolved",
+      "lines": [
+        43,
+        43
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVI",
+        "operation": "MVI",
+        "operand_role": "target",
+        "statement_line": 43,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "WRITES",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1",
+      "dst": "COOUTDT",
+      "resolution": "unresolved",
+      "lines": [
+        44,
+        44
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVC",
+        "operation": "MVC",
+        "operand_role": "target",
+        "statement_line": 44,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "READS",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN1",
+      "dst": "COINPDT",
+      "resolution": "unresolved",
+      "lines": [
+        44,
+        44
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVC",
+        "operation": "MVC",
+        "operand_role": "source",
+        "statement_line": 44,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "READS",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN2",
+      "dst": "COOUTYPE",
+      "resolution": "unresolved",
+      "lines": [
+        49,
+        49
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "CLI",
+        "operation": "CLI",
+        "operand_role": "condition",
+        "statement_line": 49,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "WRITES",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN2",
+      "dst": "COOUTDT",
+      "resolution": "unresolved",
+      "lines": [
+        51,
+        51
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVC",
+        "operation": "MVC",
+        "operand_role": "target",
+        "statement_line": 51,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "READS",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN2",
+      "dst": "COINPDT",
+      "resolution": "unresolved",
+      "lines": [
+        51,
+        51
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVC",
+        "operation": "MVC",
+        "operand_role": "source",
+        "statement_line": 51,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "WRITES",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN2",
+      "dst": "COOUTDT",
+      "resolution": "unresolved",
+      "lines": [
+        52,
+        52
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVC",
+        "operation": "MVC",
+        "operand_role": "target",
+        "statement_line": 52,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "READS",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN2",
+      "dst": "COINPDT",
+      "resolution": "unresolved",
+      "lines": [
+        52,
+        52
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVC",
+        "operation": "MVC",
+        "operand_role": "source",
+        "statement_line": 52,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "WRITES",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN2",
+      "dst": "COOUTDT",
+      "resolution": "unresolved",
+      "lines": [
+        53,
+        53
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVC",
+        "operation": "MVC",
+        "operand_role": "target",
+        "statement_line": 53,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "READS",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.VALIDIN2",
+      "dst": "COINPDT",
+      "resolution": "unresolved",
+      "lines": [
+        53,
+        53
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVC",
+        "operation": "MVC",
+        "operand_role": "source",
+        "statement_line": 53,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "WRITES",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.GOTOERR",
+      "dst": "COERMSG",
+      "resolution": "unresolved",
+      "lines": [
+        56,
+        56
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "MVC",
+        "operation": "MVC",
+        "operand_role": "target",
+        "statement_line": 56,
+        "using_targets": [
+          "COREC"
+        ],
+        "copy_members": [
+          "COCDATFT"
+        ]
+      }
+    },
+    {
+      "type": "READS",
+      "src": "carddemo/asm/COBDATFT.asm::COBDATFT.EXITL",
+      "dst": "SAVE",
+      "resolution": "resolved",
+      "lines": [
+        59,
+        59
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "L",
+        "operation": "L",
+        "operand_role": "source",
+        "statement_line": 59,
+        "target_qualified_name": "carddemo/asm/COBDATFT.asm::COBDATFT.SAVE",
+        "using": {
+          "target": "COBDATFT",
+          "base": "R12"
+        }
       }
     }
   ]

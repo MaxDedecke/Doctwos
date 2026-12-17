@@ -148,7 +148,7 @@ STRUCTURE_PARSERS: dict[str, ParserEntry] = {
     "assembler": ParserEntry(
         parse=parse_assembler_file,
         root_entity_types=("asm_source",),
-        parser_version="assembler-structure-3",
+        parser_version="assembler-structure-4",
     ),
     "properties": ParserEntry(
         parse=parse_properties_file,

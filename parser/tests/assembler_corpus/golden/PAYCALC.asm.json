@@ -63,6 +63,12 @@
         "falls_through": {
           "paragraph": "PAYCALC.asm::PAYCALC.LOOP",
           "certain": true
+        },
+        "explicit_addresses": {
+          "count": 1,
+          "lines": [
+            15
+          ]
         }
       }
     },
@@ -652,6 +658,144 @@
         "language": "assembler",
         "dialect": "hlasm",
         "instruction": "COPY"
+      }
+    },
+    {
+      "type": "READS",
+      "src": "PAYCALC.asm::PAYCALC.PAYCALC",
+      "dst": "TAXADDR",
+      "resolution": "resolved",
+      "lines": [
+        19,
+        19
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "L",
+        "operation": "L",
+        "operand_role": "source",
+        "statement_line": 19,
+        "target_qualified_name": "PAYCALC.asm::PAYCALC.TAXADDR",
+        "using": {
+          "target": "PAYCALC",
+          "base": "R12"
+        }
+      }
+    },
+    {
+      "type": "READS",
+      "src": "PAYCALC.asm::PAYCALC.LOOP",
+      "dst": "WORKAREA",
+      "resolution": "resolved",
+      "lines": [
+        27,
+        27
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "CLC",
+        "operation": "CLC",
+        "operand_role": "condition",
+        "statement_line": 27,
+        "target_qualified_name": "PAYCALC.asm::PAYCALC.WORKAREA",
+        "using": {
+          "target": "PAYCALC",
+          "base": "R12"
+        }
+      }
+    },
+    {
+      "type": "READS",
+      "src": "PAYCALC.asm::PAYCALC.LOOP",
+      "dst": "KEYFLD",
+      "resolution": "resolved",
+      "lines": [
+        27,
+        27
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "CLC",
+        "operation": "CLC",
+        "operand_role": "condition",
+        "statement_line": 27,
+        "target_qualified_name": "PAYCALC.asm::PAYCALC.KEYFLD",
+        "using": {
+          "target": "PAYCALC",
+          "base": "R12"
+        }
+      }
+    },
+    {
+      "type": "READS",
+      "src": "PAYCALC.asm::PAYCALC.LOOP",
+      "dst": "OPTION",
+      "resolution": "resolved",
+      "lines": [
+        30,
+        30
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "L",
+        "operation": "L",
+        "operand_role": "source",
+        "statement_line": 30,
+        "target_qualified_name": "PAYCALC.asm::PAYCALC.OPTION",
+        "using": {
+          "target": "PAYCALC",
+          "base": "R12"
+        }
+      }
+    },
+    {
+      "type": "READS",
+      "src": "PAYCALC.asm::PAYCALC.SUMUP",
+      "dst": "TOTAL",
+      "resolution": "resolved",
+      "lines": [
+        39,
+        39
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "AP",
+        "operation": "AP",
+        "operand_role": "target",
+        "statement_line": 39,
+        "target_qualified_name": "PAYCALC.asm::PAYCALC.TOTAL",
+        "using": {
+          "target": "PAYCALC",
+          "base": "R12"
+        }
+      }
+    },
+    {
+      "type": "WRITES",
+      "src": "PAYCALC.asm::PAYCALC.SUMUP",
+      "dst": "TOTAL",
+      "resolution": "resolved",
+      "lines": [
+        39,
+        39
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "AP",
+        "operation": "AP",
+        "operand_role": "target",
+        "statement_line": 39,
+        "target_qualified_name": "PAYCALC.asm::PAYCALC.TOTAL",
+        "using": {
+          "target": "PAYCALC",
+          "base": "R12"
+        }
       }
     }
   ]

@@ -124,5 +124,14 @@ def test_cobol_jcl_copy_and_macro_edges_resolve_to_assembler_members(db_session)
             .all()
         )
         assert len(gotos) == 2 and {target(g)[:2] for g in gotos} == {("asm_routine", "EXITL")}
+
+        # Stufe 3: Felder des COPY-Members COCDATFT, adressiert über USING COREC,R2.
+        writes = db_session.query(CodeEdge).filter_by(source_id=source.id, type="WRITES").all()
+        by_field = {(e.dst_name, target(e)) for e in writes}
+        assert ("COOUTDT", ("asm_field", "COOUTDT", "carddemo/maclib/COCDATFT.mac")) in by_field
+        assert ("COERMSG", ("asm_field", "COERMSG", "carddemo/maclib/COCDATFT.mac")) in by_field
+        assert ("SAVE", ("asm_field", "SAVE", "carddemo/asm/COBDATFT.asm")) in by_field
+        reads = db_session.query(CodeEdge).filter_by(source_id=source.id, type="READS").all()
+        assert all(e.resolution == "resolved" for e in reads + writes)
     finally:
         db_session.rollback()

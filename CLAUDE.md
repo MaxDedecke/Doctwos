@@ -143,7 +143,8 @@ Regeln dafür:
 - **Expliziter Auftrag 09.12.2026 (Assembler):** Assembler als eigene Sprachfamilie neben COBOL und Java, Dialekte als
   Daten (E-22, `docs/PARSER.md`, Abschnitt 4). Zuerst die Sprachschnittstelle schärfen (aufrufbare Einheiten und
   Namensziele im `LanguageProfile`), dann IBM HLASM Stufe 1+2 (Bestand, Verknüpfung, Kontrollfluss). Weitere Dialekte
-  und Datenzugriffe (Stufe 3) folgen.
+  und Datenzugriffe (Stufe 3) folgen. Nachtrag 17.12.: Grundfall Stufe 3 beauftragt und gebaut (Datenzugriffe über
+  `USING`/DSECT an CardDemo, `parser/assembler/access.py`); Messbestand mit PDF-Doku als Wissensquelle wird gesucht.
 
 - **Expliziter Auftrag 11.12.2026 (Datenbank und Scheduler):** DB2-Schema aus DDL, `db2look` und DCLGEN mit
   Spaltenzugriffen aus eingebettetem SQL und JPA-Abbildung (O-043); Job-Scheduler-Exporte (Control-M, IBM Workload

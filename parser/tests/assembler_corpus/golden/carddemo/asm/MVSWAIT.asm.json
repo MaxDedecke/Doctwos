@@ -43,7 +43,17 @@
             "statement": "BR 14",
             "line": 27
           }
-        ]
+        ],
+        "explicit_addresses": {
+          "count": 5,
+          "lines": [
+            19,
+            20,
+            21,
+            24,
+            25
+          ]
+        }
       }
     },
     {
@@ -80,6 +90,29 @@
         "lines": [
           23
         ]
+      }
+    },
+    {
+      "type": "WRITES",
+      "src": "carddemo/asm/MVSWAIT.asm::MVSWAIT.INIT",
+      "dst": "BINLBL",
+      "resolution": "resolved",
+      "lines": [
+        22,
+        22
+      ],
+      "meta": {
+        "language": "assembler",
+        "dialect": "hlasm",
+        "instruction": "ST",
+        "operation": "ST",
+        "operand_role": "target",
+        "statement_line": 22,
+        "target_qualified_name": "carddemo/asm/MVSWAIT.asm::MVSWAIT.BINLBL",
+        "using": {
+          "target": "MVSWAIT",
+          "base": "R15"
+        }
       }
     }
   ]

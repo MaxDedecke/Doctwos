@@ -1091,6 +1091,21 @@
       }
     },
     {
+      "id": "E-A4",
+      "project": "carddemo",
+      "kind": "evidence",
+      "case": "Datenherkunft Assembler: MVC in ein Feld des COPY-Members (USING)",
+      "symbols": [
+        "app/maclib/COCDATFT.mac::COCDATFT.COOUTDT"
+      ],
+      "topic": "Woher stammt der Wert von COOUTDT?",
+      "block": "data_origin",
+      "expect": {
+        "cite": "COBDATFT.asm:40",
+        "operation": "MVC"
+      }
+    },
+    {
       "id": "E-C7",
       "project": "carddemo",
       "kind": "evidence",

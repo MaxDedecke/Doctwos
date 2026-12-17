@@ -115,8 +115,9 @@ def test_register_branch_is_dynamic_and_unknown_call_register_stays_dynamic():
         "R15      EQU   15\n",
         "PROG.asm",
     )
-    calls = [(e.type, e.dst_name, e.resolution) for e in result.edges]
+    calls = [(e.type, e.dst_name, e.resolution) for e in result.edges if e.type in ("CALL", "GOTO")]
     assert calls == [("CALL", "R15", "dynamic"), ("GOTO", "R3", "dynamic")]
+    assert [(e.type, e.dst_name) for e in result.edges if e.type == "READS"] == [("READS", "ADDR")]
 
 
 def test_macro_definition_is_never_expanded_and_its_calls_point_to_it():

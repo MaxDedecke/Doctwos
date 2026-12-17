@@ -77,6 +77,9 @@ class Dialect:
     quiet_categories: frozenset[str] = frozenset({"hlasm_toolkit"})
     # Makroaufrufe, an denen sich der Dialekt erkennen lässt (``detect_dialect``).
     markers: frozenset[str] = frozenset()
+    # Speicherzugriff je Befehl und Operandenstelle (Stufe 3, ``access.py``): ``R`` liest, ``W`` schreibt, ``RW``
+    # liest und schreibt, ``C`` liest zum Vergleich, ``A`` nimmt nur die Adresse, ``None`` ist Register oder Direktwert.
+    storage_access: dict[str, tuple[str | None, ...]] = field(default_factory=dict)
 
     def is_instruction(self, operation: str) -> bool:
         return (
@@ -168,6 +171,41 @@ _STRUCTURED_MACROS = _words(
     """
 )
 
+
+def _access(spec: tuple[str | None, ...], names: str) -> dict[str, tuple[str | None, ...]]:
+    return dict.fromkeys(_words(names), spec)
+
+
+# Welcher Operand eines Befehls Speicher liest oder schreibt (z/Architecture Principles of Operation). Dieselbe
+# Befehlssemantik gilt für HLASM und den BS2000-Assembler; Makros fehlen hier, sie werden nie expandiert.
+_STORAGE_ACCESS = {
+    **_access(
+        (None, "R"),
+        """
+        L LH LG LGF LGH LLGF LLGH LLGC LLC LLH LB LGB LT LTG LTGF LY LHY IC ICY CVB CVBY CVBG A AH AL AY AHY ALY
+        AG AGF ALG ALGF ALC ALCG S SH SL SY SHY SLY SG SGF SLG SLGF SLB SLBG M MH MHY MS MSY MSG MSGF ML MLG D DL
+        DLG DSG DSGF N NY NG O OY OG X XY XG LD LE LDY LEY AD AE AU AW SD SE SU SW MD ME DD DE LRV LRVG LRVH ADB
+        AEB SDB SEB MDB MEEB DDB DEB LDEB
+        """,
+    ),
+    **_access((None, "C"), "C CH CL CY CHY CLY CG CGF CGH CLG CLGF CD CE CDB CEB"),
+    **_access(
+        (None, "W"),
+        "ST STH STC STY STHY STCY STG CVD CVDY CVDG STD STE STDY STEY STRV STRVG STRVH",
+    ),
+    **_access((None, "A"), "LA LAY LAE LAEY"),
+    **_access((None, None, "R"), "LM LMY LMG LMH ICM ICMY ICMH LAM LAMY"),
+    **_access((None, None, "C"), "CLM CLMY CLMH"),
+    **_access((None, None, "W"), "STM STMY STMG STMH STCM STCMY STCMH STAM STAMY"),
+    **_access((None, None, "RW"), "CS CSY CSG CDS CDSY CDSG"),
+    **_access(("W", "R"), "MVC MVCIN MVN MVZ MVO PACK UNPK ZAP ED EDMK PKA PKU UNPKA UNPKU"),
+    **_access(("RW", "R"), "NC OC XC TR AP SP MP DP"),
+    **_access(("C", "C"), "CLC CP TRT TRTR"),
+    **_access(("W", None), "MVI MVIY MVHHI MVHI MVGHI"),
+    **_access(("C", None), "CLI CLIY TM TMY TP CHHSI CHSI CGHSI CLHHSI CLFHSI CLGHSI"),
+    **_access(("RW", None, None), "NI NIY OI OIY XI XIY ASI AGSI ALSI ALGSI SRP"),
+}
+
 HLASM = Dialect(
     name="hlasm",
     branch_first=_BRANCH_FIRST,
@@ -198,6 +236,7 @@ HLASM = Dialect(
     data_sections=_words("DSECT DXD"),
     storage=_words("DS DC"),
     conditional_assembly=_HLASM_CONDITIONAL,
+    storage_access=_STORAGE_ACCESS,
     system_macros={
         **dict.fromkeys(_ZOS_MACROS, "zos"),
         **dict.fromkeys(_VSAM_MACROS, "vsam"),
@@ -276,6 +315,7 @@ BS2000 = Dialect(
     data_sections=HLASM.data_sections,
     storage=HLASM.storage,
     conditional_assembly=HLASM.conditional_assembly,
+    storage_access=HLASM.storage_access,
     system_macros={
         **dict.fromkeys(_BS2000_MACROS, "bs2000"),
         **dict.fromkeys(_BS2000_DMS_MACROS, "bs2000_dms"),

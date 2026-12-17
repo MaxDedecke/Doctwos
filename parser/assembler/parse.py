@@ -12,6 +12,7 @@ from pathlib import PurePosixPath
 from code_parser import CodeParser
 from core.model import Chunk, Entity, ParseResult
 
+from .access import AccessBuilder
 from .dialects import detect_dialect, dialect_named
 from .flow import FlowBuilder
 from .statements import read_statements
@@ -30,6 +31,7 @@ def parse_assembler_file(
     rules = dialect_named(dialect or detect_dialect(s.operation for s in statements))
     structure = build_structure(statements, normalized, name, rules)
     edges = FlowBuilder(structure, rules, normalized).build()
+    edges += AccessBuilder(structure, rules, statements, normalized).build()
 
     base = {"language": LANGUAGE, "dialect": rules.name}
     entities = [

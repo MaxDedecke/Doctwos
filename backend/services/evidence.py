@@ -331,8 +331,8 @@ def control_flow(
 
 # ----------------------------------------------------------------------------------------------------- data origin
 # Parser contract (docs/ENTSCHEIDUNGEN.md E-15): statement-level data flow reaches the server in one of two shapes.
-#   (a) READS/WRITES edge metadata `operation` + `operand_role` (COBOL): the operands of one statement are found next
-#       to the write edge;
+#   (a) READS/WRITES edge metadata `operation` + `operand_role` (COBOL, Assembler): the operands of one statement are
+#       found next to the write edge, or exactly by `statement_line` where the parser names the statement;
 #   (b) a table `meta["data_flow"]` on the routine (Java): one row per statement with target and sources.
 # A routine that carries the table is read through (b), every other through (a); no language is named here.
 def _entity_by_qname(db: Session, project_id: int, qualified_name: str | None) -> CodeEntity | None:
@@ -388,12 +388,18 @@ def _origin_edge_statements(
             .all()
         )
         operands: dict[int, str] = {}
+        statement_line = (write.meta_json or {}).get("statement_line")
         for read in reads:
             meta = read.meta_json or {}
             if meta.get("operation") != operation or read.dst_entity_id in (None, current.id):
                 continue
             read_line = read.src_start_line or 0
-            if operation in {"STRING", "UNSTRING"}:
+            if statement_line is not None:
+                # The parser names the statement: reads of the same statement are its operands, nothing else.
+                near = meta.get("statement_line") == statement_line and meta.get(
+                    "operand_role"
+                ) in {"source", "target"}
+            elif operation in {"STRING", "UNSTRING"}:
                 near = meta.get("operand_role") == "source" and read_line <= line
             elif operation == "MOVE":
                 near = read_line == line  # a MOVE is one line; neighbours are other statements
