@@ -323,12 +323,12 @@ export const CorporateSettingsTab: React.FC = () => {
 
         <aside className="space-y-3 min-w-0">
           <span className={sectionTitleClass(theme)}>{t('settings.corporateTab.preview.title')}</span>
-          <div className="codena-brand-panel rounded-lg px-5 py-6 flex items-center gap-4 overflow-hidden">
+          <div className={cn('codena-brand-panel rounded-lg px-5 py-6 flex items-center gap-4 overflow-hidden', theme !== 'dark' && 'codena-brand-panel-light')}>
             <CodenaLogo gradient className="text-[1.4rem]" />
             {hasCustomerIdentity(draft) && (
               <>
-                <span className="h-6 w-px bg-[rgb(236_238_232/0.2)]" />
-                <CustomerLogo surface="dark" branding={draft} boxClassName="h-6 max-w-[120px]" className="text-[rgb(236_238_232/0.8)]" />
+                <span className="h-6 w-px bg-[rgb(var(--ds-foreground)/0.2)]" />
+                <CustomerLogo surface={theme === 'dark' ? 'dark' : 'light'} branding={draft} boxClassName="h-6 max-w-[120px]" className="text-[rgb(var(--ds-foreground)/0.8)]" />
               </>
             )}
           </div>

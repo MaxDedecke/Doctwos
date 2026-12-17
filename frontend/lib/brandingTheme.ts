@@ -183,7 +183,7 @@ export function brandingCss(branding: Pick<Branding, 'accent_color'> & Partial<P
   if (!tokens && !mark) return '';
   const block = (selector: string, vars: Record<string, string>) =>
     `${selector}{${Object.entries(vars).map(([k, v]) => `${k}:${v};`).join('')}}`;
-  // Die Markenfläche des Logins ist immer dunkel und bekommt deshalb die dunklen Stufen.
+  // Die dunkle Markenfläche des Logins bekommt auch im hellen Theme die dunklen Stufen; die helle erbt von :root.
   return block(':root', { ...tokens?.light, ...mark?.light })
     + block(':root.dark', { ...tokens?.dark, ...mark?.dark })
     + (mark ? block('.codena-brand-panel', mark.dark) : '');

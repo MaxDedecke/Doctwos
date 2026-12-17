@@ -136,7 +136,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onAuthenticated, theme = '
       isDark ? "bg-ds-zinc-950 text-ds-zinc-200" : "bg-ds-zinc-50 text-ds-zinc-900",
     )}>
       <div className="absolute inset-x-0 top-0 h-1 z-20 codena-brand-gradient" />
-      <LoginBrandPanel className="hidden lg:flex lg:w-[54%] xl:w-[56%] shrink-0" />
+      <LoginBrandPanel theme={theme} className="hidden lg:flex lg:w-[54%] xl:w-[56%] shrink-0" />
       <div className="relative flex-1 flex items-center justify-center p-6 sm:p-12 codena-canvas">
       <div className="relative z-10 w-full max-w-[420px] space-y-10">
 

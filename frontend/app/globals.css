@@ -199,7 +199,7 @@ html {
   background-color: #0b1210;
 }
 
-/* Markenfläche (Login): in beiden Themes tiefes Nachtblau mit gedämpftem Schein im Markenverlauf.
+/* Markenfläche (Login): im Dark Mode tiefes Nachtblau mit gedämpftem Schein im Markenverlauf.
    --ds-foreground wird umgestellt, damit CodenaMark und text-foreground darin hell zeichnen. */
 .codena-brand-panel {
   --ds-foreground: 238 240 248;
@@ -217,6 +217,25 @@ html {
     linear-gradient(rgb(238 240 248 / 0.035) 1px, transparent 1px),
     linear-gradient(90deg, rgb(238 240 248 / 0.035) 1px, transparent 1px);
   background-size: auto, auto, auto, 40px 40px, 40px 40px;
+}
+
+/* Hell: kühles Weiß mit leiserem Schein; das Zeichen nimmt die hellen Stufen (auch aus dem Kundenbranding)
+   von :root, statt der dunklen der Markenfläche. */
+.codena-brand-panel.codena-brand-panel-light {
+  --ds-foreground: 22 26 48;
+  --ds-mark-1: inherit;
+  --ds-mark-2: inherit;
+  --ds-mark-3: inherit;
+  --ds-mark-4: inherit;
+  --bp-trace: 70 90 230;
+  background-color: #f2f3fa;
+  color: rgb(22 26 48);
+  background-image:
+    radial-gradient(60% 55% at 8% 100%, rgb(228 0 43 / 0.09), transparent 70%),
+    radial-gradient(55% 50% at 55% 85%, rgb(112 71 235 / 0.08), transparent 70%),
+    radial-gradient(60% 55% at 100% 0%, rgb(0 100 210 / 0.10), transparent 70%),
+    linear-gradient(rgb(22 26 48 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(22 26 48 / 0.045) 1px, transparent 1px);
 }
 
 /* Codena-Zeichen im Menüknopf: blüht beim Laden auf, dreht beim Überfahren eine Blattbreite weiter

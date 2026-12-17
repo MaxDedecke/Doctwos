@@ -57,7 +57,8 @@ function useRotatingQuestion(questions: string[]) {
   return { text, isTyping };
 }
 
-export function LoginBrandPanel({ className }: { className?: string }) {
+export function LoginBrandPanel({ className, theme = 'dark' }: { className?: string; theme?: string }) {
+  const isDark = theme === 'dark';
   const { t } = useLanguage();
   const questions = React.useMemo(
     () => QUESTION_KEYS.map((k) => t(`loginView.brandQuestions.${k}`)),
@@ -69,7 +70,7 @@ export function LoginBrandPanel({ className }: { className?: string }) {
   return (
     <aside
       aria-hidden="true"
-      className={cn("codena-brand-panel relative items-center overflow-hidden border-r border-[rgb(238_240_248/0.08)] px-12 xl:px-20 select-none", className)}
+      className={cn("codena-brand-panel relative items-center overflow-hidden border-r border-[rgb(var(--ds-foreground)/0.08)] px-12 xl:px-20 select-none", !isDark && "codena-brand-panel-light", className)}
     >
       <CodenaMark gradient className="pointer-events-none absolute -right-[18%] -bottom-[22%] !w-[62%] !h-auto opacity-[0.09]" />
 
@@ -78,8 +79,8 @@ export function LoginBrandPanel({ className }: { className?: string }) {
         <CodenaLogo gradient className="text-[2.6rem]" />
         {hasCustomerIdentity(branding) && (
           <>
-            <span className="h-10 w-px bg-[rgb(238_240_248/0.2)]" />
-            <CustomerLogo surface="dark" boxClassName="h-10 max-w-[200px]" className="text-[rgb(238_240_248/0.8)]" />
+            <span className="h-10 w-px bg-[rgb(var(--ds-foreground)/0.2)]" />
+            <CustomerLogo surface={isDark ? 'dark' : 'light'} boxClassName="h-10 max-w-[200px]" className="text-[rgb(var(--ds-foreground)/0.8)]" />
           </>
         )}
       </div>
