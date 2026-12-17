@@ -21,13 +21,15 @@
     --ds-ui-scale: 1.1;
     --ds-white: 255 255 255;
     --ds-black: 0 0 0;
-    --ds-background: 239 241 234;
-    --ds-surface: 250 251 247;
-    --ds-surface-muted: 225 230 221;
-    --ds-foreground: 16 34 32;
-    --ds-foreground-muted: 78 96 91;
-    --ds-border: 174 187 179;
-    --ds-input: 159 176 166;
+    /* Grundtokens (Hintergrund, Flächen, Hover der Menüs, Rahmen) folgen der blaugrauen Neutral-Skala;
+       sie waren noch petrolgrün aus der ersten Palette. */
+    --ds-background: 245 247 250;
+    --ds-surface: 255 255 255;
+    --ds-surface-muted: 233 237 244;
+    --ds-foreground: 16 19 25;
+    --ds-foreground-muted: 78 87 101;
+    --ds-border: 195 202 214;
+    --ds-input: 169 178 192;
     /* Fujitsu Blue statt Fujitsu Rot als Akzent — Rot ist an hunderten Stellen
        (ds-indigo-*) für Fokus/aktive Zustände im Einsatz und wurde dort mit
        --ds-danger (echte Fehlerzustände) verwechselt. Gleicher Ton wie
@@ -98,13 +100,13 @@
        dem ersten Entwurf aufgehellt, damit Komponentengrenzen sichtbar bleiben und sekundärer
        Text lesbar ist. Die Neutral-Skala wird nur hier überschrieben (Light Mode unverändert);
        die Reihenfolge der Stufen bleibt monoton. */
-    --ds-background: 14 30 30;
-    --ds-surface: 20 40 39;
-    --ds-surface-muted: 30 58 54;
-    --ds-foreground: 236 247 242;
-    --ds-foreground-muted: 172 197 188;
-    --ds-border: 58 92 86;
-    --ds-input: 70 106 98;
+    --ds-background: 17 20 27;
+    --ds-surface: 22 26 35;
+    --ds-surface-muted: 38 43 55;
+    --ds-foreground: 236 239 245;
+    --ds-foreground-muted: 158 168 184;
+    --ds-border: 56 63 78;
+    --ds-input: 66 74 90;
     --ds-accent: 96 165 250;
     --ds-on-accent: 8 18 33;
     --ds-brand-core: 96 165 250;

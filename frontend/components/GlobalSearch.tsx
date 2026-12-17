@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useFeatures } from '@/lib/FeaturesContext';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import { getAvailablePanelViewTypes } from '@/lib/panelViewTypes';
+import { ProjectPicker } from './ProjectPicker';
 import { cn } from "@/lib/utils";
 import { ChevronDown, Database, FileCode, FileText, Filter, Folder, Loader2, Moon, Network, Plus, Save, Search, Settings, Share2, Sun, X } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
@@ -376,36 +377,8 @@ export function GlobalSearch({
         <CodenaMenuGlyph className="codena-menu-icon absolute inset-0 m-auto w-4 h-4" />
       </Button>
 
-      {/* Project Selector */}
-      <div className="flex items-center gap-3 select-none shrink-0">
-        <Select
-          value={selectedProject ? String(selectedProject.id) : "general"}
-          onValueChange={(val) => {
-            if (val === "general") {
-              onProjectSelect(null);
-            } else {
-              const proj = projects.find(p => String(p.id) === val);
-              if (proj) onProjectSelect(proj);
-            }
-          }}
-        >
-          <SelectTrigger id="project-selector" aria-label={t('page.projectSelectorLabel') || "Projekt auswählen"} className={cn(
-            "h-9 text-[0.6875rem] border rounded-md w-auto min-w-[155px] max-w-[220px] font-mono font-semibold uppercase tracking-wide px-2.5 gap-2",
-            theme === 'dark' ? "bg-ds-zinc-900 border-ds-zinc-800 text-ds-zinc-200" : "bg-ds-white border-ds-zinc-200 text-ds-zinc-800"
-          )}>
-            <SelectValue placeholder={t('page.generalContext') || "Allgemein"} />
-          </SelectTrigger>
-          <SelectContent className={theme === 'dark' ? "bg-ds-zinc-950 border-ds-zinc-900 text-ds-zinc-200" : "bg-ds-white border-ds-zinc-200 text-ds-zinc-850"}>
-            <SelectItem value="general" className="text-xs">
-              {t('page.generalContext') || "Allgemein"}
-            </SelectItem>
-            {projects.filter(p => !p.is_archived).map(p => (
-              <SelectItem key={p.id} value={String(p.id)} className="text-xs">
-                {p.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="shrink-0 select-none">
+        <ProjectPicker theme={theme} projects={projects} selectedProject={selectedProject} onSelect={onProjectSelect} />
       </div>
       <div className="flex min-w-0 flex-1 items-center px-2">{focusIndicator}</div>
 

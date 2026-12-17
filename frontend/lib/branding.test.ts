@@ -26,7 +26,7 @@ describe('deriveAccentTokens', () => {
     (hex) => {
       const tokens = deriveAccentTokens(hex)!;
       expect(contrast(parse(tokens.light['--ds-accent']), [255, 255, 255])).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(parse(tokens.dark['--ds-accent']), [14, 30, 30])).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(parse(tokens.dark['--ds-accent']), [17, 20, 27])).toBeGreaterThanOrEqual(4.5);
       expect(contrast(parse(tokens.dark['--ds-accent']), parse(tokens.dark['--ds-on-accent']))).toBeGreaterThanOrEqual(4.5);
     },
   );
@@ -69,8 +69,8 @@ describe('brandingCss and title', () => {
     expect(css).toContain('.codena-brand-panel{--ds-mark-1:');
     const tokens = deriveMarkTokens('#ffffff', '#000000')!;
     const rgb = (value: string) => value.split(' ').map(Number) as [number, number, number];
-    expect(contrast(rgb(tokens.light['--ds-mark-1']), [250, 251, 247])).toBeGreaterThanOrEqual(3);
-    expect(contrast(rgb(tokens.dark['--ds-mark-4']), [14, 30, 30])).toBeGreaterThanOrEqual(3);
+    expect(contrast(rgb(tokens.light['--ds-mark-1']), [255, 255, 255])).toBeGreaterThanOrEqual(3);
+    expect(contrast(rgb(tokens.dark['--ds-mark-4']), [17, 20, 27])).toBeGreaterThanOrEqual(3);
   });
 
   it('adds the customer name to the title', () => {

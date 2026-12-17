@@ -57,7 +57,7 @@ type Rgb = [number, number, number];
 const WHITE: Rgb = [255, 255, 255];
 const BLACK: Rgb = [0, 0, 0];
 // Hintergrund im Dark Mode (--ds-background in globals.css).
-const DARK_BACKGROUND: Rgb = [14, 30, 30];
+const DARK_BACKGROUND: Rgb = [17, 20, 27];
 const DARK_ON_ACCENT: Rgb = [8, 18, 33];
 const MIN_CONTRAST = 4.5;
 
@@ -160,7 +160,7 @@ export function statusColorConflict(hex: string): 'danger' | 'warning' | 'succes
 
 // Kontrast für Grafik (WCAG 1.4.11), nicht für Text: das Zeichen soll auf beiden Flächen erkennbar bleiben.
 const MARK_CONTRAST = 3;
-const LIGHT_SURFACE: Rgb = [250, 251, 247];
+const LIGHT_SURFACE: Rgb = [255, 255, 255];
 
 /** Vier Verlaufsstufen des Codena-Zeichens aus Anfangs- und Endfarbe, je Theme kontrastgeprüft. */
 export function deriveMarkTokens(start: string, end: string): { light: Record<string, string>; dark: Record<string, string> } | null {

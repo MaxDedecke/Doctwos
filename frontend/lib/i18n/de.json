@@ -154,6 +154,9 @@
     "fallbackContent": "Inhalt",
     "generalContext": "Allgemein",
     "projectSelectorLabel": "Projekt auswählen",
+    "projectSearch": "Projekt suchen …",
+    "projectNoMatch": "Kein Projekt gefunden",
+    "projectsHeading": "Projekte",
     "toggleSidebarLabel": "Seitenleiste ein-/ausblenden",
     "panelTypeSelectorLabel": "Panel-Ansicht wählen",
     "defaultLlmProfiles": {
